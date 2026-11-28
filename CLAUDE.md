@@ -25,6 +25,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 
 個別に回すとき: `node tests/<name>.test.mjs`、e2e は `node e2e/e2e.mjs http://$(dfx canister id todo_app_frontend).localhost:4943/`。
 画面を変えたら e2e まで回す。ことばを足したら `i18n-keys`、画面の文字を変えたら `no-emoji` が落ちないか見る。
+**検査を 弱めない。** 項目を 消す・条件を ゆるめる・語や ファイルを 見張りから 外すときは、PR に 理由を 書く（通す ために 検査を 直すのは だめ）。
 
 クラウド環境で分かっている落とし穴（スクリプトで手当て済み）:
 - dfx の公式インストーラ（dfxvm）はプロキシ越しで失敗する → tarball を curl で落とす
@@ -41,7 +42,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 - **画面に絵文字を出さない**（端末によって豆腐になる）。顔などは自前の SVG（`faces.js`）。コメント中の 🔴 ⚠️ は可
 - アクセス解析は GA4 だけ、本番ホストでだけ動く（`analytics.js`）。CI・ローカルでは 1 本も送らない
 - 見やすさは数で担保（押すところ 44px 以上・コントラスト基準・320〜1280px で横あふれ 0）。e2e が全数検査する
-- **WBC など 野球の ものは キマルに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト）
+- **WBC など 野球の ものは キマルに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
 - TypeScript 7 は ts-loader が使えないので上げない（Dependabot で止めている）
 - **クラウドのセッションから強制 push しない**（自動承認で止められる）。PR がマージ済みのブランチを作り直すときは、古いリモートブランチを取り込んで（merge）から普通に push する
 

@@ -15,7 +15,7 @@ cd "$ROOT"
 PATH="$HOME/.local/bin:$PATH"
 
 echo "==> node の検算"
-for t in shogi-rules shogi-ai shogi-endings sky-astro sky-names i18n-keys no-emoji analytics shogi-vs-oss; do
+for t in shogi-rules shogi-ai shogi-endings sky-astro sky-names i18n-keys no-emoji no-baseball analytics shogi-vs-oss; do
   node "tests/$t.test.mjs" > /dev/null || { echo "FAIL tests/$t.test.mjs" >&2; node "tests/$t.test.mjs" | tail -20 >&2; exit 1; }
   echo "  ok  $t"
 done
