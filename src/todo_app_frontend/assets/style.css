@@ -708,7 +708,7 @@ input[readonly] { color: var(--muted); }
 .unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
 .unit-card {
   display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
-  min-height: 92px; padding: 16px; cursor: pointer; text-align: left;
+  min-height: 92px; padding: 16px 12px; cursor: pointer; text-align: left;
   border: 3px solid var(--line-strong); border-radius: 22px; background: var(--card);
 }
 .unit-card:hover { border-color: var(--grape); transform: translateY(-2px); }
@@ -873,7 +873,7 @@ input[readonly] { color: var(--muted); }
 :root[data-size="l"] { font-size: 112.5%; }
 :root[data-size="xl"] { font-size: 125%; }
 
-.size-btn { display: inline-flex; align-items: baseline; justify-content: center; gap: 1px; font-weight: 900; }
+.size-btn { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; justify-content: center; gap: 1px; font-weight: 900; }
 .size-btn .size-small { font-size: 0.75rem; }
 .size-btn .size-large { font-size: 1.05rem; }
 
@@ -933,8 +933,15 @@ rt {
   -webkit-user-select: none; user-select: none;
 }
 /* 読みは字として置かず、ここで描く（読み上げと、写した文に混ざらない） */
-rt::before { content: attr(data-r); }
+/* 上へずらして、読みと漢字の間を空ける。詰まるとくっついて見える（2026-12-21 持ち主の指摘）。
+   行の高さでは変わらず、inline-block＋余白にすると文節での改行が「手番／を」のように崩れる */
+rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .lede { text-wrap: balance; }
+/* 2 行になる所は、上の行と読みがぶつからないように行間を足す */
+.unit-name:lang(ja), .unit-name:lang(ja) ruby-text { line-height: 1.9; }
+.who-text:lang(ja) { display: grid; gap: 7px; }
+:root[lang="ja"]:not([data-ruby="off"]) :is(p, li, dd):not(.pick-note) { line-height: 2.15; }
+.pick-name { margin-top: 4px; }
 :root[data-ruby="off"] rt { display: none; }
 
 .ruby-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 900; }
@@ -1186,13 +1193,13 @@ rt::before { content: attr(data-r); }
 .pick-note {
   color: var(--muted);
   font-size: 0.95rem;
-  line-height: 1.35;
+  line-height: 1.5;
   /* 🔴 列が せまく なった ので、既定の まま だと 「ぶんし / ょうだい」 のように
      小さい かなが 行あたまに 落ちる（2026-09-20 に 実寸で 見て 気づいた）。
      ことばの 切れ目で 折り返す */
   word-break: normal; word-break: auto-phrase;
   overflow-wrap: break-word;
-  min-height: 2.7em;
+  min-height: 3em;
   text-align: center; text-wrap: balance; max-width: 100%;
 }
 /* ふりがなの付く行と付かない行で高さが変わるので、ボタンはカードの下にそろえる */
@@ -1409,6 +1416,8 @@ rt::before { content: attr(data-r); }
   .who-right .btn-ghost { padding-inline: 10px; }
   .who-right { gap: 6px; }
   .pick-note { overflow-wrap: anywhere; font-size: 0.78rem; }
+  .pick-note:lang(ja) { line-height: 1.95; }
+  .unit-name { font-size: 0.95rem; }
   .lang select { width: 84px; padding: 7px 4px 7px 8px; font-size: 0.85rem; }
 }
 
