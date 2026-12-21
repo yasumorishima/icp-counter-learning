@@ -4,23 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#fff8f3">
-    <meta name="description" content="小学 1〜6年の さんすうドリル、ひとりで あそべる しょうぎ、いまの 星空を そのまま 出す そら。広告なし、登録なし。記録は端末の中だけに残ります。">
-    <meta property="og:title" content="さんすう しょうぎ そら">
+    <meta name="description" content="小学1〜6年の算数ドリル、一人で遊べる将棋、今の星空をそのまま映す空。広告なし、登録なし。記録は端末の中だけに残ります。">
+    <meta property="og:title" content="算数・将棋・空">
     <meta property="og:description" content="広告なし、登録なし。記録は端末の中だけ。">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="さんすう しょうぎ そら">
+    <meta property="og:site_name" content="算数・将棋・空">
     <meta property="og:locale" content="ja_JP">
     <meta property="og:url" content="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/">
     <meta property="og:image" content="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/og.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="さんすう しょうぎ そら">
+    <meta property="og:image:alt" content="算数・将棋・空">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="さんすう しょうぎ そら">
+    <meta name="twitter:title" content="算数・将棋・空">
     <meta name="twitter:description" content="広告なし、登録なし。記録は端末の中だけ。">
     <meta name="twitter:image" content="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/og.png">
-    <title data-t="c_siteName">さんすう しょうぎ そら</title>
+    <title data-t="c_siteName">算数・将棋・空</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%2338bdf8'/%3E%3Cstop offset='.34' stop-color='%23a78bfa'/%3E%3Cstop offset='.68' stop-color='%23f472b6'/%3E%3Cstop offset='1' stop-color='%23fbbf24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%23FFFFFF'/%3E%3Cpath d='M7 16.5 13 22l12-12' stroke='url(%23g)' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -46,14 +46,18 @@
                     </defs>
                     <path d="M7 16.5 13 22l12-12" stroke="url(#ic)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                <span class="brand-text" data-t="c_siteName">さんすう しょうぎ そら</span>
+                <span class="brand-text" data-t="c_siteName">算数・将棋・空</span>
             </a>
             <div class="header-tools">
-                <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="おと">
+                <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="音">
                     <span id="sound-mark">♪</span>
                 </button>
-                <button type="button" id="size-toggle" class="icon-btn size-btn" data-t-aria="c_textSize" aria-label="もじの おおきさ">
+                <button type="button" id="size-toggle" class="icon-btn size-btn" data-t-aria="c_textSize" aria-label="文字の大きさ">
                     <span class="size-small" data-t="c_sizeMark">あ</span><span class="size-large" data-t="c_sizeMark">あ</span>
+                </button>
+                <!-- ふりがな。日本語のときだけ出す（style.css） -->
+                <button type="button" id="ruby-toggle" class="icon-btn ruby-btn" data-t-aria="c_ruby" aria-label="ふりがな" aria-pressed="true">
+                    <span class="ruby-btn-yomi" aria-hidden="true">かん</span><span class="ruby-btn-kanji" aria-hidden="true">漢</span>
                 </button>
                 <button type="button" id="theme-toggle" class="icon-btn" data-t-aria="c_theme" aria-label="theme">
                     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -75,48 +79,48 @@
             <section id="view-pick" class="view is-hidden">
                 <div class="pick-lede">
                     <div class="season-scene-box" id="season-scene" aria-hidden="true"></div>
-                    <h2 class="pick-title" data-t="c_pickTitle">なにを する？</h2>
+                    <h2 class="pick-title" data-t="c_pickTitle">何をする？</h2>
                 </div>
                 <div class="pick-grid">
                     <a class="pick-card pick-drill" href="#/drill">
                         <span class="pick-face" aria-hidden="true">＋−</span>
-                        <b class="pick-name" data-t="c_pickDrill">さんすう ドリル</b>
-                        <span class="pick-note" data-t="c_pickDrillNote">1〜6年　けいさんと ぶんしょうだい</span>
+                        <b class="pick-name" data-t="c_pickDrill">算数ドリル</b>
+                        <span class="pick-note" data-t="c_pickDrillNote">1〜6年　計算と文章題</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-shogi" href="#/shogi">
                         <span class="pick-face pick-koma" aria-hidden="true">王</span>
-                        <b class="pick-name" data-t="c_pickShogi">しょうぎ</b>
-                        <span class="pick-note" data-t="c_pickShogiNote">ひとりで あいてと たいきょく</span>
+                        <b class="pick-name" data-t="c_pickShogi">将棋</b>
+                        <span class="pick-note" data-t="c_pickShogiNote">コンピューターと対局</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-sky" href="#/sky">
                         <span class="pick-face pick-star" aria-hidden="true">✦</span>
-                        <b class="pick-name" data-t="c_pickSky">そら</b>
-                        <span class="pick-note" data-t="c_pickSkyNote">いまの 星空を そのまま</span>
-                        <span class="pick-go" data-t="c_look">みる</span>
+                        <b class="pick-name" data-t="c_pickSky">空</b>
+                        <span class="pick-note" data-t="c_pickSkyNote">今の星空をそのまま</span>
+                        <span class="pick-go" data-t="c_look">見る</span>
                     </a>
                     <a class="pick-card pick-asobi" href="#/asobi">
                         <span class="pick-face pick-toy" aria-hidden="true"></span>
-                        <b class="pick-name" data-t="c_pickAsobi">あそび</b>
-                        <span class="pick-note" data-t="c_pickAsobiNote">3さいから ゆびで さわるだけ</span>
+                        <b class="pick-name" data-t="c_pickAsobi">遊び</b>
+                        <span class="pick-note" data-t="c_pickAsobiNote">3才から　指でさわるだけ</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                 </div>
                 <details class="pick-help">
-                    <summary data-t="c_a11yTitle">よみあげ・キーボードで つかうとき</summary>
+                    <summary data-t="c_a11yTitle">読み上げ・キーボードで使うとき</summary>
                     <ul class="pick-help-list">
-                        <li data-t="c_a11yStart">よみあげを するのは この サイトでは なく たんまつの きのうです（Android は TalkBack、iPhone・Mac は VoiceOver、Windows は ナレーター）。この サイトは その よみあげに、画面の ぜんぶの 名前を わたします</li>
-                        <li data-t="c_a11yDrill">さんすう＝もんだいも こたえの ボタンも タブで うつり、エンターで えらべます。あって いるかは 音だけで なく 文字でも 出て、よみあげにも 流れます</li>
-                        <li data-t="c_a11ySky">そら＝矢印キーで 見まわし、＋と−で ちかづいたり はなれたり、エンターで まんなかの 星の 名前を 読みます。見て いる 方角と 高さは 動かすたびに ことばで 出ます</li>
-                        <li data-t="c_a11yAsobi">あそび＝タブで うつり、エンターか スペースで さわれます。もぐらと ふうせんは 出た ときに 音が 鳴ります</li>
-                        <li data-t="c_a11yShogi">しょうぎ＝ますは ぜんぶ ボタンです。「５五 先手歩」のように 名前が つきます</li>
-                        <li data-t="c_a11ySound">音は 上の 音符ボタンで 切れます。文字の 大きさは その となりで 3 だんかい</li>
+                        <li data-t="c_a11yStart">読み上げをするのはこのサイトではなく、端末の機能です（AndroidはTalkBack、iPhone・MacはVoiceOver、Windowsはナレーター）。このサイトは、画面のすべての名前をその読み上げにわたします</li>
+                        <li data-t="c_a11yDrill">算数＝問題も答えのボタンもタブで移り、エンターで選べます。合っているかは音だけでなく文字でも出て、読み上げにも流れます</li>
+                        <li data-t="c_a11ySky">空＝矢印キーで見回し、＋と−で近づいたり離れたり、エンターで真ん中の星の名前を読みます。見ている方角と高さは、動かすたびに言葉で出ます</li>
+                        <li data-t="c_a11yAsobi">遊び＝タブで移り、エンターかスペースでさわれます。もぐらと風船は、出たときに音が鳴ります</li>
+                        <li data-t="c_a11yShogi">将棋＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
+                        <li data-t="c_a11ySound">音は上の音符ボタンで切れます。文字の大きさは、そのとなりで3段階です</li>
                     </ul>
                 </details>
                 <!-- 同じ 作り手の 日記アプリ（Android だけ）。使いかたの 下に 1 行 -->
                 <p class="pick-adult">
-                    <a class="pick-adult-link" href="https://play.google.com/store/apps/details?id=com.diary.daily" target="_blank" rel="noopener noreferrer" data-t="c_diaryLink">日記を つける アプリ（Android のみ・Google Play）</a>
+                    <a class="pick-adult-link" href="https://play.google.com/store/apps/details?id=com.diary.daily" target="_blank" rel="noopener noreferrer" data-t="c_diaryLink">日記をつけるアプリ（Androidのみ・Google Play）</a>
                 </p>
             </section>
 
@@ -129,20 +133,20 @@
             <!-- ============ しょうぎ ============ -->
             <section id="view-shogi" class="view is-hidden">
                 <div id="shogi-setup" class="panel panel-center">
-                    <h2 class="panel-title" data-t="c_shogiTitle">しょうぎ</h2>
-                    <p class="lede" data-t="c_shogiLede">あいての つよさと、じぶんの てばんを えらんで はじめます。</p>
-                    <p class="shogi-field-label" data-t="c_shogiStrength">あいての つよさ</p>
+                    <h2 class="panel-title" data-t="c_shogiTitle">将棋</h2>
+                    <p class="lede" data-t="c_shogiLede">相手の強さと、自分の手番を選んで始めます。</p>
+                    <p class="shogi-field-label" data-t="c_shogiStrength">相手の強さ</p>
                     <div class="shogi-seg" id="shogi-level"></div>
-                    <p class="shogi-field-label" data-t="c_shogiSide">じぶんは どっち</p>
+                    <p class="shogi-field-label" data-t="c_shogiSide">自分はどっち</p>
                     <div class="shogi-seg" id="shogi-side"></div>
-                    <button type="button" id="shogi-start" class="cta"><span class="cta-label" data-t="c_shogiStart">はじめる</span></button>
+                    <button type="button" id="shogi-start" class="cta"><span class="cta-label" data-t="c_shogiStart">始める</span></button>
                     <p id="shogi-resume-row" class="shogi-resume is-hidden">
-                        <button type="button" id="shogi-resume" class="btn-ghost" data-t="c_shogiResume">まえの つづきから</button>
+                        <button type="button" id="shogi-resume" class="btn-ghost" data-t="c_shogiResume">前の続きから</button>
                     </p>
                     <p id="shogi-record" class="shogi-record"></p>
 
                     <details class="shogi-guide">
-                        <summary data-t="c_shogiHowTo">あそびかた</summary>
+                        <summary data-t="c_shogiHowTo">遊び方</summary>
                         <div class="shogi-guide-body">
                             <p><b data-t="c_shogiHow1Head"></b>　<span data-t="c_shogiHow1"></span></p>
                             <p><b data-t="c_shogiHow2Head"></b>　<span data-t="c_shogiHow2"></span></p>
@@ -162,7 +166,7 @@
                     <div class="shogi-bar">
                         <button type="button" id="shogi-quit" class="btn-ghost" data-t="c_shogiQuit">やめる</button>
                         <span id="shogi-level-chip" class="shogi-chip"></span>
-                        <button type="button" id="shogi-flip" class="btn-ghost" data-t="c_shogiFlip">ばんめんを まわす</button>
+                        <button type="button" id="shogi-flip" class="btn-ghost" data-t="c_shogiFlip">盤面を回す</button>
                     </div>
 
                     <div id="shogi-hand-gote" class="hand-row"></div>
@@ -184,22 +188,22 @@
                     <div class="shogi-actions">
                         <button type="button" id="shogi-declare" class="btn-ghost shogi-declare is-hidden"></button>
                         <button type="button" id="shogi-hint" class="btn-ghost" data-t="c_shogiHint">ヒント</button>
-                        <button type="button" id="shogi-undo" class="btn-ghost" data-t="c_shogiUndo">まった</button>
-                        <button type="button" id="shogi-resign" class="btn-ghost" data-t="c_shogiResign">まけました</button>
+                        <button type="button" id="shogi-undo" class="btn-ghost" data-t="c_shogiUndo">待った</button>
+                        <button type="button" id="shogi-resign" class="btn-ghost" data-t="c_shogiResign">負けました</button>
                     </div>
 
                     <details class="shogi-kifu">
-                        <summary data-t="c_shogiMoves">これまでの て</summary>
+                        <summary data-t="c_shogiMoves">これまでの手</summary>
                         <ol id="shogi-kifu-list" class="kifu-list"></ol>
                     </details>
                 </div>
 
                 <div id="shogi-promote" class="shogi-modal is-hidden" role="dialog" aria-modal="true">
                     <div class="shogi-modal-box">
-                        <h3 class="panel-title" data-t="c_shogiPromoteAsk">なりますか？</h3>
+                        <h3 class="panel-title" data-t="c_shogiPromoteAsk">成りますか？</h3>
                         <p class="lede" id="shogi-promote-note"></p>
                         <div class="shogi-modal-actions">
-                            <button type="button" id="shogi-promote-yes" class="cta"><span class="cta-label" data-t="c_shogiPromoteYes">なる</span></button>
+                            <button type="button" id="shogi-promote-yes" class="cta"><span class="cta-label" data-t="c_shogiPromoteYes">成る</span></button>
                             <button type="button" id="shogi-promote-no" class="btn-ghost" data-t="c_shogiPromoteNo">そのまま</button>
                         </div>
                     </div>
@@ -212,8 +216,8 @@
                         <h3 id="shogi-over-title" class="panel-title"></h3>
                         <p id="shogi-over-note" class="lede"></p>
                         <div class="shogi-modal-actions">
-                            <button type="button" id="shogi-again" class="cta"><span class="cta-label" data-t="c_shogiAgain">もういちど</span></button>
-                            <button type="button" id="shogi-over-close" class="btn-ghost" data-t="c_shogiSeeBoard">ばんめんを 見る</button>
+                            <button type="button" id="shogi-again" class="cta"><span class="cta-label" data-t="c_shogiAgain">もう一度</span></button>
+                            <button type="button" id="shogi-over-close" class="btn-ghost" data-t="c_shogiSeeBoard">盤面を見る</button>
                         </div>
                     </div>
                 </div>
@@ -228,23 +232,23 @@
                             <b id="who-name" data-t="c_whoHello">はじめまして</b>
                             <span id="who-streak" class="who-streak"></span>
                         </span>
-                        <span class="who-caret" data-t="c_whoSwitch">つかう人を かえる ▼</span>
+                        <span class="who-caret" data-t="c_whoSwitch">使う人を変える ▼</span>
                     </button>
                     <div class="who-right">
                         <span class="star-chip"><span class="star-mark">★</span><b id="who-stars">0</b></span>
-                        <a class="btn-ghost" href="#/kiroku" data-t="c_records">きろく</a>
+                        <a class="btn-ghost" href="#/kiroku" data-t="c_records">記録</a>
                     </div>
                 </div>
 
                 <div id="who-panel" class="who-panel is-hidden"></div>
 
                 <div id="who-empty" class="panel panel-center is-hidden">
-                    <h2 class="panel-title" data-t="c_whoNameTitle">なまえを きめよう</h2>
-                    <p class="lede" data-t="c_whoNameLede">この きろくは この たんまつの なかだけに のこります。</p>
+                    <h2 class="panel-title" data-t="c_whoNameTitle">名前を決めよう</h2>
+                    <p class="lede" data-t="c_whoNameLede">この記録は、端末の中だけに残ります。</p>
                     <div class="face-row" id="face-row"></div>
                     <input id="who-input" type="text" maxlength="12" data-t-ph="c_whoNamePh"
-                           data-t-aria="c_whoNameLabel" aria-label="きろくを のこす なまえ" placeholder="なまえ">
-                    <button type="button" id="who-add" class="cta"><span class="cta-label" data-t="c_whoStart">はじめる</span></button>
+                           data-t-aria="c_whoNameLabel" aria-label="記録を残す名前" placeholder="なまえ">
+                    <button type="button" id="who-add" class="cta"><span class="cta-label" data-t="c_whoStart">始める</span></button>
                 </div>
 
                 <div id="drill-main">
@@ -255,7 +259,7 @@
                     </div>
 
                     <div id="weak-row" class="weak-row is-hidden"></div>
-                    <div class="cat-tabs" id="cat-tabs" role="group" data-t-aria="c_catGroup" aria-label="なにを ならう？"></div>
+                    <div class="cat-tabs" id="cat-tabs" role="group" data-t-aria="c_catGroup" aria-label="何を習う？"></div>
                     <div class="grade-tabs" id="grade-tabs"></div>
                     <div class="unit-grid" id="unit-grid"></div>
 
@@ -268,7 +272,7 @@
                          くっつきすぎ、スペースあっていい」 -->
                     <div class="drill-extra">
                         <button type="button" id="daily-card" class="daily-card">
-                            <span class="daily-label" data-t="c_dailyLabel">きょうの 1まい</span>
+                            <span class="daily-label" data-t="c_dailyLabel">今日の1枚</span>
                             <span id="daily-state" class="daily-state"></span>
                             <span class="daily-go" data-t="c_go">やる</span>
                         </button>
@@ -276,7 +280,7 @@
                         <button type="button" id="time-card" class="time-card">
                             <span class="time-label" data-t="c_timeLabel">タイムアタック</span>
                             <span id="time-best" class="time-best"></span>
-                            <span class="time-go" data-t="c_timeGo">60びょう</span>
+                            <span class="time-go" data-t="c_timeGo">60秒</span>
                         </button>
 
                         <div id="challenge-box" class="challenge is-hidden"></div>
@@ -296,7 +300,7 @@
                 <div class="quiz-card">
                     <span id="quiz-unit" class="quiz-unit"></span>
                     <p id="quiz-text" class="quiz-text"></p>
-                    <button type="button" id="quiz-read" class="quiz-read is-hidden" data-t="dr_readAloud">よんで もらう</button>
+                    <button type="button" id="quiz-read" class="quiz-read is-hidden" data-t="dr_readAloud">読んでもらう</button>
                     <canvas id="quiz-clock" class="quiz-clock is-hidden" width="190" height="190" aria-hidden="true"></canvas>
                     <div id="quiz-answer" class="quiz-answer">?</div>
                     <p id="quiz-hint" class="quiz-hint"></p>
@@ -318,8 +322,8 @@
                     <p id="result-score" class="result-score"></p>
                     <p id="result-note" class="lede"></p>
                     <div class="result-actions">
-                        <button type="button" id="result-again" class="cta"><span class="cta-label" data-t="c_resultAgain">もういちど</span></button>
-                        <a class="btn-ghost" href="#/drill" data-t="c_resultOther">ほかの もんだい</a>
+                        <button type="button" id="result-again" class="cta"><span class="cta-label" data-t="c_resultAgain">もう一度</span></button>
+                        <a class="btn-ghost" href="#/drill" data-t="c_resultOther">ほかの問題</a>
                     </div>
                 </div>
             </section>
@@ -329,7 +333,7 @@
                 <div class="panel">
                     <div id="award-body" class="award"></div>
                     <div class="challenge-actions" style="margin-top:14px">
-                        <button type="button" id="award-print" class="cta"><span class="cta-label" data-t="c_awardPrint">いんさつ する</span></button>
+                        <button type="button" id="award-print" class="cta"><span class="cta-label" data-t="c_awardPrint">印刷する</span></button>
                         <a class="btn-ghost" href="#/drill" data-t="c_back">もどる</a>
                     </div>
                 </div>
@@ -338,15 +342,15 @@
             <!-- ============ きろく ============ -->
             <section id="view-kiroku" class="view is-hidden">
                 <div class="panel">
-                    <h2 class="panel-title" data-t="c_kirokuTitle">きろく</h2>
-                    <p class="lede" data-t="c_kirokuLede">きろくは この たんまつの なかだけに あります。ほかへは 送られません。</p>
+                    <h2 class="panel-title" data-t="c_kirokuTitle">記録</h2>
+                    <p class="lede" data-t="c_kirokuLede">記録はこの端末の中だけにあります。ほかへは送られません。</p>
                     <div id="kiroku-people" class="people"></div>
                     <div id="kiroku-calendar" class="calendar"></div>
                     <div id="kiroku-stats" class="kiroku-stats"></div>
-                    <h3 class="support-sub" data-t="c_kirokuMove">たんまつを かえるとき</h3>
+                    <h3 class="support-sub" data-t="c_kirokuMove">端末を変えるとき</h3>
                     <div class="share-row">
-                        <button type="button" id="kiroku-export" class="btn-ghost" data-t="c_kirokuExport">かきだす</button>
-                        <button type="button" id="kiroku-import" class="btn-ghost" data-t="c_kirokuImport">よみこむ</button>
+                        <button type="button" id="kiroku-export" class="btn-ghost" data-t="c_kirokuExport">書き出す</button>
+                        <button type="button" id="kiroku-import" class="btn-ghost" data-t="c_kirokuImport">読みこむ</button>
                         <input id="kiroku-file" type="file" accept="application/json" class="is-hidden">
                     </div>
                     <p id="kiroku-status" class="status" role="status"></p>
@@ -360,7 +364,7 @@
             <section id="view-sky" class="view is-hidden">
                 <div class="sky-stage">
                     <canvas id="sky-canvas" class="sky-canvas" tabindex="0"
-                            data-t-aria="c_skyCanvas" aria-label="星空。指で なぞると 見まわせます。矢印キーで 見まわし、＋と−で ちかづいたり はなれたり、エンターで まんなかを 読みます"></canvas>
+                            data-t-aria="c_skyCanvas" aria-label="星空。指でなぞると見回せます。矢印キーで見回し、＋と−で近づいたり離れたり、エンターで真ん中を読みます"></canvas>
                     <!-- 絵は 読み上げに 何も 渡さないので、見ている 空を ことばでも 出す -->
                     <p id="sky-read" class="sr-only" role="status"></p>
                     <div class="sky-head">
@@ -369,45 +373,45 @@
                     </div>
                     <div id="sky-tip" class="sky-tip is-hidden" role="status"></div>
                     <div class="sky-zoom">
-                        <button type="button" id="sky-in" class="sky-round" data-t-aria="c_skyIn" aria-label="ちかづく">＋</button>
-                        <button type="button" id="sky-out" class="sky-round" data-t-aria="c_skyOut" aria-label="はなれる">−</button>
+                        <button type="button" id="sky-in" class="sky-round" data-t-aria="c_skyIn" aria-label="近づく">＋</button>
+                        <button type="button" id="sky-out" class="sky-round" data-t-aria="c_skyOut" aria-label="離れる">−</button>
                     </div>
                 </div>
 
                 <div class="panel sky-panel">
                     <p class="sky-row">
-                        <button type="button" id="sky-now" class="cta sky-now is-on"><span class="cta-label" data-t="c_skyNow">いま</span></button>
-                        <span id="sky-shift-label" class="sky-shift-label" data-t="c_skyNow">いま</span>
+                        <button type="button" id="sky-now" class="cta sky-now is-on"><span class="cta-label" data-t="c_skyNow">今</span></button>
+                        <span id="sky-shift-label" class="sky-shift-label" data-t="c_skyNow">今</span>
                     </p>
                     <label class="sky-slider">
-                        <span class="sr-only" data-t="c_skyShiftLabel">時こくを 前後 12 時間 動かす</span>
+                        <span class="sr-only" data-t="c_skyShiftLabel">時刻を前後12時間動かす</span>
                         <input type="range" id="sky-shift" min="-720" max="720" step="5" value="0">
                     </label>
 
-                    <p class="sky-label" data-t="c_skyWhen">日づけと 時こく</p>
+                    <p class="sky-label" data-t="c_skyWhen">日付と時刻</p>
                     <p class="sky-row">
-                        <input type="datetime-local" id="sky-date" class="sky-date" data-t-aria="c_skyWhen" aria-label="日づけと 時こく">
+                        <input type="datetime-local" id="sky-date" class="sky-date" data-t-aria="c_skyWhen" aria-label="日付と時刻">
                     </p>
 
-                    <p class="sky-label" data-t="c_skySpeed">時間を 送る</p>
+                    <p class="sky-label" data-t="c_skySpeed">時間を送る</p>
                     <div id="sky-speed" class="sky-seg"></div>
 
-                    <p class="sky-label" data-t="c_skyWhere">見る 場所</p>
+                    <p class="sky-label" data-t="c_skyWhere">見る場所</p>
                     <p class="sky-row">
-                        <select id="sky-place" class="sky-select" data-t-aria="c_skyWhere" aria-label="見る 場所"></select>
-                        <button type="button" id="sky-reset" class="btn-ghost" data-t="c_skyFaceSouth">南を むく</button>
+                        <select id="sky-place" class="sky-select" data-t-aria="c_skyWhere" aria-label="見る場所"></select>
+                        <button type="button" id="sky-reset" class="btn-ghost" data-t="c_skyFaceSouth">南を向く</button>
                     </p>
                     <p id="sky-note" class="sky-note"></p>
 
                     <p class="sky-label" data-t="c_skyShow">出すもの</p>
                     <p class="sky-row">
-                        <button type="button" id="sky-lines" class="btn-ghost" aria-pressed="true" data-t="c_skyLines">星座の 線</button>
-                        <button type="button" id="sky-names" class="btn-ghost" aria-pressed="true" data-t="c_skyNames">星座の 名前</button>
+                        <button type="button" id="sky-lines" class="btn-ghost" aria-pressed="true" data-t="c_skyLines">星座の線</button>
+                        <button type="button" id="sky-names" class="btn-ghost" aria-pressed="true" data-t="c_skyNames">星座の名前</button>
                         <button type="button" id="sky-milky" class="btn-ghost" aria-pressed="true" data-t="c_skyMilky">天の川</button>
                     </p>
 
                     <details class="sky-help">
-                        <summary data-t="c_skyAbout">この 空に ついて</summary>
+                        <summary data-t="c_skyAbout">この空について</summary>
                         <p data-t="c_skyAbout1"></p>
                         <p data-t="c_skyAbout2"></p>
                         <p data-t="c_skyAbout3"></p>
@@ -431,7 +435,7 @@
                     </div>
 
                     <details class="support-more">
-                        <summary data-t="c_supportMore">くわしい人むけ</summary>
+                        <summary data-t="c_supportMore">くわしい人向け</summary>
                     <h3 class="support-sub" data-t="supportHow"></h3>
                     <p class="support-text" data-t="supportHow1"></p>
 

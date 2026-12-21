@@ -713,13 +713,12 @@ input[readonly] { color: var(--muted); }
 }
 .unit-card:hover { border-color: var(--grape); transform: translateY(-2px); }
 /* 🔴 ことばの 切れ目で 折り返す（「くり上がりの た / しざん」に なって いた）。
-   ただし 単元名には 空白の ない 長い もの（「とけい（なんじ・なんじはん）」）が あり、
-   keep-all だけだと 横へ あふれる ので、入らない ときだけ 中で 切る 逃げ道を つける */
+   入らない ときだけ 中で 切る 逃げ道を つける */
 .unit-name {
-  font-size: 1.05rem; font-weight: 800; color: var(--ink);
-  word-break: keep-all; overflow-wrap: break-word;
+  font-size: 1.05rem; font-weight: 800; color: var(--ink); max-width: 100%;
+  word-break: normal; word-break: auto-phrase; overflow-wrap: anywhere;
 }
-.unit-score { font-size: 0.8rem; font-weight: 800; color: var(--ok-strong); background: var(--ok-bg); border-radius: 999px; padding: 4px 10px; }
+.unit-score { font-size: 0.9rem; font-weight: 800; color: var(--ok-strong); background: var(--ok-bg); border-radius: 999px; padding: 4px 10px; }
 .unit-score.is-new { color: var(--muted); background: var(--chip); }
 
 .quiz-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -741,7 +740,7 @@ input[readonly] { color: var(--muted); }
 .quiz-text.is-word {
   font-size: clamp(1.05rem, 4.2vw, 1.35rem); font-weight: 800; line-height: 1.9;
   text-align: left; max-width: 34em; margin-inline: auto;
-  word-break: keep-all; text-wrap: pretty;
+  word-break: normal; word-break: auto-phrase; text-wrap: pretty;
 }
 .quiz-answer {
   min-height: 72px; border: 4px dashed var(--grape); border-radius: 20px; background: var(--field);
@@ -758,7 +757,7 @@ input[readonly] { color: var(--muted); }
   margin: 8px 0 0; padding: 10px 14px; border-radius: 14px;
   background: var(--chip); color: var(--ink);
   font-weight: 800; font-size: 1rem; line-height: 1.7;
-  word-break: keep-all; text-wrap: pretty;
+  word-break: normal; word-break: auto-phrase; text-wrap: pretty;
 }
 .quiz-why.is-hidden { display: none; }
 
@@ -796,7 +795,7 @@ input[readonly] { color: var(--muted); }
 .kiroku-table th, .kiroku-table td { border-bottom: 2px solid var(--line); padding: 8px 6px; text-align: left; }
 
 @media (max-width: 420px) {
-  .unit-grid { grid-template-columns: 1fr 1fr; }
+  .unit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grade-tabs { gap: 4px; }
   .grade-tab, .cat-tab { min-height: 48px; font-size: 0.9rem; }
 }
@@ -919,10 +918,30 @@ body {
   /* 🔴 行あたまに 来ては いけない 字（小書きの かな・長音・句読点・とじかっこ）を
      どこでも 禁じる。要素ごとに 付けて まわると **走る 機械の フォントが ちがう だけで
      別の ところが 割れる**（2026-09-21＝手元では 0 件なのに CI の しょうぎで 1 件 出た）。
-     ⚠️ これは 日本語の 行分けの きまりで、`word-break: keep-all`（ことばの 切れ目でだけ
-     折る）とは 別もの。keep-all は 短い 名まえにだけ 付ける */
+     ⚠️ これは 日本語の 行分けの きまりで、`word-break`（ことばの 切れ目で 折るか）とは 別もの */
   line-break: strict;
+  /* 文に空白を入れないので、ことばの切れ目はブラウザに見つけてもらう。
+     知らないブラウザでは、ふつうの日本語の折り返しになる（keep-all は空白が無いと折れず、はみ出す） */
+  word-break: auto-phrase;
 }
+
+/* ---- ふりがな（ruby.js） ------------------------------------------------ */
+ruby { ruby-align: center; white-space: nowrap; }
+rt {
+  /* 小さい字の上でも読める大きさを下回らせない */
+  font-size: max(0.5em, 0.5rem); font-weight: 700; line-height: 1.15; letter-spacing: 0;
+  -webkit-user-select: none; user-select: none;
+}
+/* 読みは字として置かず、ここで描く（読み上げと、写した文に混ざらない） */
+rt::before { content: attr(data-r); }
+.lede { text-wrap: balance; }
+:root[data-ruby="off"] rt { display: none; }
+
+.ruby-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 900; }
+.ruby-btn-yomi { font-size: 0.56rem; line-height: 1; }
+.ruby-btn-kanji { font-size: 1.05rem; line-height: 1; }
+:root[data-ruby="off"] .ruby-btn-yomi { visibility: hidden; }
+:root:not([lang="ja"]) .ruby-btn { display: none; }
 .quiz-text { letter-spacing: 0.04em; }
 .unit-name, .who-text b { letter-spacing: 0.03em; }
 
@@ -1019,7 +1038,7 @@ body {
    小さい かなが 行あたまに 落ちて いた（2026-09-21 に 機械で 全画面 掃いて 1 か所 見つけた） */
 .challenge-line {
   font-weight: 800; color: var(--amber-ink); margin: 0; font-size: 0.92rem;
-  word-break: keep-all; overflow-wrap: break-word;
+  word-break: normal; word-break: auto-phrase; overflow-wrap: break-word;
 }
 .challenge-bar { height: 16px; border-radius: 999px; background: var(--card); overflow: hidden; }
 .challenge-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--sun), var(--mint)); }
@@ -1112,7 +1131,7 @@ body {
 .pick-title { font-size: 1.5rem; margin: 0 0 6px; }
 /* 🔴 auto-fit だと 広い 画面で 3 列に なり、4 枚目が 1 枚 あぶれる。
    スマホも タブレットも 2 列なので、どの 幅でも 2 x 2 に そろえる */
-.pick-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+.pick-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .pick-card {
   display: flex;
@@ -1127,7 +1146,6 @@ body {
   text-decoration: none;
   color: var(--ink);
   min-height: 200px;
-  justify-content: center;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
 }
 .pick-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
@@ -1161,7 +1179,7 @@ body {
   padding-top: 10px;
   font-size: 2.1rem;
 }
-.pick-name { font-size: 1.3rem; word-break: keep-all; overflow-wrap: break-word; }
+.pick-name { font-size: 1.3rem; word-break: normal; word-break: auto-phrase; overflow-wrap: break-word; }
 /* 🔴 ボタンの 高さが となりの カードと ずれる 大もとは、説明が 1 行の カードと
    2 行の カードが ならぶ こと（2026-09-20 実測＝768px で 18px・1280px で 33px）。
    **2 行ぶんの 場所を いつも 空けて おく**と、まんなか ぞろえの まま そろう */
@@ -1171,16 +1189,14 @@ body {
   line-height: 1.35;
   /* 🔴 列が せまく なった ので、既定の まま だと 「ぶんし / ょうだい」 のように
      小さい かなが 行あたまに 落ちる（2026-09-20 に 実寸で 見て 気づいた）。
-     ことばの 切れ目（空白）でだけ 折り返す */
-  word-break: keep-all;
+     ことばの 切れ目で 折り返す */
+  word-break: normal; word-break: auto-phrase;
   overflow-wrap: break-word;
   min-height: 2.7em;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  text-align: center; text-wrap: balance; max-width: 100%;
 }
+/* ふりがなの付く行と付かない行で高さが変わるので、ボタンはカードの下にそろえる */
+.pick-card .pick-go { margin-top: auto; }
 .pick-go {
   margin-top: 6px;
   padding: 10px 26px;
@@ -1188,7 +1204,7 @@ body {
   background: var(--grad);
   color: #fff;
   font-weight: 700;
-  min-height: 44px;
+  min-height: 58px; /* 「見る」はふりがなの分だけ高い。となりの「やる」とそろえる */
   display: inline-flex;
   align-items: center;
 }
@@ -1197,6 +1213,7 @@ body {
 .shogi-chip { padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 .shogi-field-label { margin: 14px 0 6px; font-weight: 700; color: var(--muted); }
 .shogi-seg { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#shogi-start { margin-top: 16px; }
 .shogi-seg-btn {
   flex: 1 1 auto;
   min-height: 50px;
@@ -1386,6 +1403,14 @@ body {
   .brand { gap: 6px; }
   .header-tools { gap: 6px; }
 }
+/* 320px では、ボタン 4 つと並ぶ「ことば」の枠を狭くして 1 行に収める */
+@media (max-width: 360px) {
+  .header-tools { gap: 4px; }
+  .who-right .btn-ghost { padding-inline: 10px; }
+  .who-right { gap: 6px; }
+  .pick-note { overflow-wrap: anywhere; font-size: 0.78rem; }
+  .lang select { width: 84px; padding: 7px 4px 7px 8px; font-size: 0.85rem; }
+}
 
 /* --- そら ------------------------------------------------------------------- */
 
@@ -1500,7 +1525,7 @@ body {
 .as-fill { height: 100%; width: 0; border-radius: 999px; background: var(--grad); transition: width .25s ease; }
 .as-count { text-align: center; color: var(--muted); font-family: var(--mono); font-size: 0.82rem; margin: 6px 0 12px; }
 .as-stage { position: relative; }
-.as-voice-note { text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 12px; word-break: keep-all; text-wrap: balance; }
+.as-voice-note { text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 12px; word-break: normal; word-break: auto-phrase; text-wrap: balance; }
 .as-voice-note:empty { margin: 0; }
 
 /* ---- えらぶ 画面 ---- */
@@ -1516,7 +1541,7 @@ body {
 .as-game:focus-visible { outline: 3px solid var(--grape); outline-offset: 3px; }
 .as-art { height: 92px; display: grid; place-items: center; }
 .as-game-name { font-size: 1.1rem; }
-.as-game-note { color: var(--muted); font-size: 0.85rem; text-align: center; }
+.as-game-note { color: var(--muted); font-size: 0.95rem; text-align: center; }
 
 /* ---- もぐら ---- */
 .as-holes {
@@ -1947,10 +1972,10 @@ body {
   .pick-star { font-size: 1.9rem; }
   .pick-name { font-size: 1rem; }
 
-  .pick-note { font-size: 0.74rem; }
+  .pick-note { font-size: 0.82rem; }
 
   /* 押す ところは 小さく しない（44px は 守る） */
-  .pick-go { padding: 8px 18px; font-size: 0.95rem; }
+  .pick-go { padding: 8px 18px; font-size: 0.95rem; min-height: 48px; }
 
   .pick-lede { margin-bottom: 10px; }
   .pick-title { font-size: 1.25rem; }

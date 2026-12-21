@@ -44,6 +44,7 @@ jobs:
           node tests/sky-astro.test.mjs
           node tests/sky-names.test.mjs
           node tests/i18n-keys.test.mjs
+          node tests/ruby.test.mjs
           node tests/no-emoji.test.mjs
           node tests/no-baseball.test.mjs
           node tests/analytics.test.mjs

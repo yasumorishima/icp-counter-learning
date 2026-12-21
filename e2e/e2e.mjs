@@ -173,7 +173,7 @@ check("the technical part is folded away", (await page.locator(".support-more").
 await page.waitForFunction(() => document.getElementById("fuel-main").textContent !== "—", null, { timeout: 30000 });
 const fuelMain = (await page.locator("#fuel-main").textContent()).trim();
 const fuelDetail = (await page.locator("#fuel-detail").textContent()).trim();
-check("the support page shows how long it can run", /年ぶん|か月ぶん|years|months/.test(fuelMain), fuelMain);
+check("the support page shows how long it can run", /年分|か月分|years|months/.test(fuelMain), fuelMain);
 check("the amount left is shown too", /T/.test(fuelDetail), fuelDetail);
 check("the yearly use is not rounded away", !/(0 T|0,0 T) a year/.test(fuelDetail) && !/1年に 0 T/.test(fuelDetail), fuelDetail);
 const fillWidth = await page.evaluate(() => document.getElementById("fuel-fill").style.width);
@@ -293,8 +293,12 @@ const contrastSweep = async (target = page) =>
     };
     const bad = [];
     document.querySelectorAll("body *").forEach(el => {
-      const text = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
+      // ふりがな（rt）は 字を 持たず CSS で 描くので、字の ある ものとして 測る
+      const text = el.tagName === "RT"
+        || [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 0);
       if (!text) return;
+      // .sr-only の 中の <ruby> は 自分の 箱が 1 ピクセルに ならないので、外の 箱で 見わける
+      if (el.closest(".sr-only")) return;
       const box = el.getBoundingClientRect();
       // 1 ピクセルの ものは 目には 見えない（読み上げ だけに 渡す .sr-only）。
       // 色の 読みやすさは 目で 見る 文字の 話なので、ここでは 見ない。
@@ -408,7 +412,7 @@ for (let i = 0; i < 10; i += 1) {
 }
 
 await drill.page.waitForSelector("#view-result:not(.is-hidden)", { timeout: 30000 });
-check("answering every question correctly scores 10", (await drill.page.locator("#result-score").textContent()).includes("10もん せいかい"));
+check("answering every question correctly scores 10", (await drill.page.locator("#result-score").textContent()).includes("10問正解"));
 await drill.page.screenshot({ path: `${shots}/06-drill.png`, fullPage: true });
 
 // 記録は端末に残り、リロードしても消えない
@@ -475,7 +479,7 @@ await openDrill(drill.page);
 check("a time attack is offered", await drill.page.locator("#time-card").isVisible());
 await drill.page.click("#time-card");
 await drill.page.waitForSelector("#view-quiz:not(.is-hidden)", { timeout: 30000 });
-check("the timer is counting", /のこり \d+びょう/.test((await drill.page.locator("#quiz-timer").textContent()).trim()));
+check("the timer is counting", /残り\d+秒/.test((await drill.page.locator("#quiz-timer").textContent()).trim()));
 
 // 3 問 つづけて 答える。コンボは 3 問 続けて 正解したときだけ 出るので、
 // 出たかどうかは こちらが 何問 正解したかと 突き合わせる。
@@ -553,7 +557,7 @@ check("today already counts toward the challenge", filled !== "0%", filled);
 await drill.page.goto(`${BASE}#/shoujou`, { waitUntil: "domcontentloaded" });
 await drill.page.waitForSelector("#view-award:not(.is-hidden)", { timeout: 30000 });
 const awardText = (await drill.page.locator("#award-body").textContent()).replace(/\s+/g, " ").trim();
-check("the certificate names the person and the days", /ゆうた どの/.test(awardText) && /30日 のうち/.test(awardText), awardText.slice(0, 60));
+check("the certificate names the person and the days", /ゆうた どの/.test(awardText) && /30日のうち/.test(awardText), awardText.slice(0, 60));
 
 await openDrill(drill.page);
 await drill.page.locator('[data-challenge="stop"]').click();
@@ -673,7 +677,7 @@ for (let i = 0; i < 10; i += 1) {
 }
 await drill.page.waitForSelector("#view-result:not(.is-hidden)", { timeout: 30000 });
 check("following the rule scores every pattern question",
-  (await drill.page.locator("#result-score").textContent()).includes("10もん せいかい"));
+  (await drill.page.locator("#result-score").textContent()).includes("10問正解"));
 
 // 数を 入れる 文章題（おかね）。ここも 文から 読んで 解く
 await openDrill(drill.page);
@@ -691,7 +695,7 @@ for (let i = 0; i < 10; i += 1) {
 }
 await drill.page.waitForSelector("#view-result:not(.is-hidden)", { timeout: 30000 });
 check("working out the change scores every money question",
-  (await drill.page.locator("#result-score").textContent()).includes("10もん せいかい"));
+  (await drill.page.locator("#result-score").textContent()).includes("10問正解"));
 
 // 文章題も 記録に のこる（計算と 同じ しくみに 乗って いるか）
 await openDrill(drill.page);
@@ -700,7 +704,7 @@ check("a word unit keeps its score",
 await drill.page.goto(`${BASE}#/kiroku`, { waitUntil: "domcontentloaded" });
 await drill.page.waitForSelector("#view-kiroku:not(.is-hidden)", { timeout: 30000 });
 check("the record page names the word unit",
-  (await drill.page.locator(".kiroku-table").textContent()).includes("おかねの おはなし"));
+  (await drill.page.locator(".kiroku-table").textContent()).includes("お金のお話"));
 
 // まちがえた ときに「どう とくか」が 出るか。
 // 期待する しきは **画面の 文に 出て いる 数**から こちらで 組み立てる
@@ -875,7 +879,7 @@ const juneJp = await challengeOn("2026-06-12", "ja", "Asia/Tokyo");
 check("a Japanese screen in America gets the American holiday",
   juneUs.shown && !juneJp.shown, "America=" + (juneUs.label || "none") + " / Japan=" + (juneJp.label || "none"));
 check("and the button shows the American days, in Japanese",
-  juneUs.label.includes("6") && juneUs.label.includes("10") && juneUs.label.includes("なつやすみ"), juneUs.label);
+  juneUs.label.includes("6") && juneUs.label.includes("10") && juneUs.label.includes("夏休み"), juneUs.label);
 const augustUs = await challengeOn("2026-08-28", "ja", "America/New_York");
 check("the American holiday is over before the Japanese one ends", !augustUs.shown, "2026-08-28");
 
@@ -1121,7 +1125,7 @@ const statusWhenQuit = await nari.page.evaluate(() => {
   document.getElementById("shogi-quit").click();
   return text;
 });
-check("the hint is still thinking when the game is abandoned", statusWhenQuit.includes("かんがえて"), statusWhenQuit);
+check("the hint is still thinking when the game is abandoned", statusWhenQuit.includes("考えて"), statusWhenQuit);
 await nari.page.waitForSelector("#shogi-setup:not(.is-hidden)", { timeout: 20000 });
 await nari.page.click('[data-side="0"]');
 await nari.page.click("#shogi-start");
@@ -1156,8 +1160,8 @@ await endgame.page.click("#shogi-resume");
 await endgame.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
 const endTitle = (await endgame.page.locator("#shogi-over-title").textContent()).trim();
 check("a checkmate ends the game", endTitle.length > 0, endTitle);
-check("the right side is declared the winner", mate.loser === 1 ? endTitle.includes("かち") : endTitle.includes("まけ"), endTitle);
-check("the reason is shown", (await endgame.page.locator("#shogi-over-note").textContent()).includes("つみ"));
+check("the right side is declared the winner", mate.loser === 1 ? endTitle.includes("勝ち") : endTitle.includes("負け"), endTitle);
+check("the reason is shown", (await endgame.page.locator("#shogi-over-note").textContent()).includes("詰み"));
 await endgame.page.click("#shogi-over-close");
 await endgame.page.click("#shogi-flip");
 check("the result box stays closed once dismissed",
@@ -1189,8 +1193,8 @@ async function openSaved(moves, me) {
   await seat.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
   const title = (await seat.page.locator("#shogi-over-title").textContent()).trim();
   const note = await seat.page.locator("#shogi-over-note").textContent();
-  check("a fourfold repetition without checks is a draw", title.includes("ひきわけ"), title);
-  check("the draw says why", note.includes("せんにちて"), note);
+  check("a fourfold repetition without checks is a draw", title.includes("引き分け"), title);
+  check("the draw says why", note.includes("千日手"), note);
   await seat.context.close();
 }
 
@@ -1200,20 +1204,20 @@ async function openSaved(moves, me) {
   await loser.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
   const title = (await loser.page.locator("#shogi-over-title").textContent()).trim();
   const note = await loser.page.locator("#shogi-over-note").textContent();
-  check("perpetual check loses for the side giving it", title.includes("まけ"), title);
-  check("the loss says it was the endless checks", note.includes("おうてを かけつづけた"), note);
+  check("perpetual check loses for the side giving it", title.includes("負け"), title);
+  check("the loss says it was the endless checks", note.includes("王手をかけ続けた"), note);
   await loser.context.close();
 
   const winner = await openSaved(data.moves, data.checker === 0 ? 1 : 0);
   await winner.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
   const won = (await winner.page.locator("#shogi-over-title").textContent()).trim();
-  check("the checked side wins the same game", won.includes("かち"), won);
+  check("the checked side wins the same game", won.includes("勝ち"), won);
   await winner.context.close();
 }
 
 for (const [file, want, ends] of [
-  ["jishogi-win.json", "かちに する", "かちました"],
-  ["jishogi-draw.json", "ひきわけに する", "ひきわけ"],
+  ["jishogi-win.json", "勝ちにする", "勝ちました"],
+  ["jishogi-draw.json", "引き分けにする", "引き分け"],
 ]) {
   const data = ending(file);
   const seat = await openSaved(data.moves, 0);
@@ -1221,7 +1225,7 @@ for (const [file, want, ends] of [
   const label = (await seat.page.locator("#shogi-declare").textContent()).trim();
   check(`entering the enemy camp offers to end it (${file})`, label.includes(want), label);
   const note = await seat.page.locator("#shogi-declare-note").textContent();
-  check(`the offer shows the points (${file})`, note.includes(`${data.point} てん`), note);
+  check(`the offer shows the points (${file})`, note.includes(`${data.point}点`), note);
   const wide = await seat.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(`the offer does not push the page sideways (${file})`, wide === 0, `${wide}px`);
   const lightSeat = await contrastSweep(seat.page);
@@ -1244,8 +1248,8 @@ for (const [file, want, ends] of [
   await seat.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
   const title = (await seat.page.locator("#shogi-over-title").textContent()).trim();
   const note = await seat.page.locator("#shogi-over-note").textContent();
-  check("the opponent ends it by declaring too", title.includes("まけ"), title);
-  check("the note says the opponent walked its king in", note.includes("あいてが おうを じんちへ"), note);
+  check("the opponent ends it by declaring too", title.includes("負け"), title);
+  check("the note says the opponent walked its king in", note.includes("相手が玉を陣地へ"), note);
   await seat.context.close();
 }
 
@@ -1302,7 +1306,7 @@ for (const [file, want, ends] of [
     (await sp.locator("#sky-when").textContent()).includes("2026年8月19日"),
     await sp.locator("#sky-when").textContent());
   check("it says which way you are facing",
-    (await sp.locator("#sky-where").textContent()).includes("南の 空"),
+    (await sp.locator("#sky-where").textContent()).includes("南の空"),
     await sp.locator("#sky-where").textContent());
 
   const painted = await sp.evaluate(() => {
@@ -1387,7 +1391,7 @@ for (const [file, want, ends] of [
   // 「どこを 見ているか」を ことばで 出しているかを 見る（#sky-read は role="status"）。
   const readText = () => sp.locator("#sky-read").textContent();
   check("the sky tells you in words where you are looking",
-    (await readText()).includes("の 空"), await readText());
+    (await readText()).includes("の空"), await readText());
   check("the words say how high you are looking",
     (await readText()).includes("高さ"), await readText());
   check("the words are only for the screen reader",
@@ -1402,7 +1406,7 @@ for (const [file, want, ends] of [
     b => document.getElementById("sky-read").textContent !== b, readBefore);
   // 方角の ことばは 22.5 度ごとなので、矢印 1 回では 変わらない ことが 多い。
   // 度の 数が 動いて いる ことまで 見る（動いた ことが 耳で 分かる 条件）
-  const degreesIn = txt => Number((txt.match(/（([0-9]+) 度）/) || [0, -1])[1]);
+  const degreesIn = txt => Number((txt.match(/（([0-9]+)度）/) || [0, -1])[1]);
   const readAfter = await readText();
   check("the arrow key moves the direction the words say",
     degreesIn(readAfter) >= 0 && degreesIn(readAfter) !== degreesIn(readBefore),
@@ -1416,7 +1420,7 @@ for (const [file, want, ends] of [
     .evaluate(el => el.classList.contains("is-hidden")));
   const words = await readText();
   check("pressing enter reads the middle, and the bubble and the words agree",
-    named ? /まんなかに ちかいのは/.test(words) : /ありません/.test(words),
+    named ? /真ん中に近いのは/.test(words) : /ありません/.test(words),
     (named ? "named: " : "empty: ") + words);
 
   const azAfterKeys = await sp.locator("#sky-canvas").getAttribute("data-az");
@@ -1454,7 +1458,7 @@ for (const [file, want, ends] of [
   await sp.click("#sky-now");
   await sp.waitForTimeout(200);
   check("the now button comes back to the real clock",
-    (await sp.locator("#sky-shift-label").textContent()).trim() === "いま");
+    (await sp.locator("#sky-shift-label").textContent()).trim() === "今");
   const nowYear = new Date().getFullYear();
   check("the clock shows this year",
     (await sp.locator("#sky-when").textContent()).startsWith(String(nowYear)),
@@ -1544,7 +1548,7 @@ for (const [file, want, ends] of [
   // どちらも click しか 出さないので、pointerdown だけを 見て いると 何も 起きない。
   // el.click() は detail が 0＝機械が 起こした click＝その 道すじの 再現。
   check("an empty hole says it is a hole",
-    (await kp.locator(".as-mole:not(.is-up)").first().getAttribute("aria-label")) === "あな",
+    (await kp.locator(".as-mole:not(.is-up)").first().getAttribute("aria-label")) === "穴",
     await kp.locator(".as-mole:not(.is-up)").first().getAttribute("aria-label"));
   check("a mole that came up says it is a mole",
     (await kp.locator(".as-mole.is-up").first().getAttribute("aria-label")) === "もぐら",
@@ -1820,7 +1824,7 @@ for (const [file, want, ends] of [
     const state = await noteState(one.page);
     const words = (await one.page.locator(".as-voice-note").textContent()).trim();
     const role = await one.page.locator(".as-voice-note").getAttribute("role");
-    const wantText = want === "hidden" ? /^$/ : (opts.lang || "ja") === "en" ? /no English voice/ : /日本語の 声が ない/;
+    const wantText = want === "hidden" ? /^$/ : (opts.lang || "ja") === "en" ? /no English voice/ : /日本語の声がない/;
     check(`the no-voice line: ${label}`,
       state === want && role === "status" && wantText.test(words),
       `${state} / ${role} / ${words.slice(0, 24)}`);
@@ -2004,7 +2008,7 @@ for (const [file, want, ends] of [
     /TalkBack/.test(helpText) && /VoiceOver/.test(helpText), helpText.slice(0, 80));
   // 4つ ぜんぶに ふれて いる（さんすうだけ 抜けて いた）
   check("the help covers all four things",
-    ["さんすう", "しょうぎ", "そら", "あそび"].every(w => helpText.includes(w)));
+    ["算数", "将棋", "空", "遊び"].every(w => helpText.includes(w)));
 
   // 日記アプリ（Android だけ）への 導線が 1 本、Play ストアへ 別タブで 出る
   const diary = kp.locator("#view-pick a.pick-adult-link");
@@ -2251,7 +2255,7 @@ for (const width of [320, 390]) {
     });
   });
   check("short names are set to break only between words",
-    applied.every(a => a.endsWith("=keep-all")), applied.join(" "));
+    applied.every(a => a.endsWith("=auto-phrase")), applied.join(" "));
   await rules.context.close();
 }
 
@@ -2331,6 +2335,126 @@ for (const width of [320, 390]) {
   check("and its face is drawn now instead of typed",
     got.絵 === 1 && got.字.trim() === "", `svg ${got.絵} / 字 "${got.字.trim()}"`);
   await old.context.close();
+}
+
+// ---- ふりがな（漢字かな交じり文に ルビ） ----------------------------------
+//
+// 持ち主の 指示「ひらがなすぎて逆にみづらい。漢字で書いて、ルビにすれば？」。
+// 辞書の 読みぬけは tests/ruby.test.mjs が 見る。ここは **画面に 出た 漢字の すべてに
+// 読みが 見えて いるか**（ルビを 通さない 出しかたを した 所が 無いか）を 見る。
+
+{
+  const rb = await newPage(390, 844);
+  const rp = rb.page;
+  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  await rp.fill("#who-input", "ゆうた");
+  await rp.click("#who-add");
+  await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
+
+  const look = () => rp.evaluate(() => {
+    // 盤と 棋譜の 字・絵としての 王・ボタンの 絵は 文では ない。<option> には <ruby> を 置けない
+    const SKIP = "#shogi-board, .hand-row, .board-files, .board-ranks, #shogi-kifu-list, .pick-koma, .ruby-btn, select, script, style";
+    const out = { bare: [], marks: [], shown: 0 };
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walk.nextNode())) {
+      const el = node.parentElement;
+      if (!el || !el.getClientRects().length || el.closest(SKIP)) continue;
+      if (/[《》｜]/.test(node.nodeValue)) out.marks.push(node.nodeValue.trim().slice(0, 20));
+      if (!/[一-龥々]/.test(node.nodeValue)) continue;
+      const rt = el.tagName === "RUBY" ? el.querySelector("rt") : null;
+      const yomi = rt ? getComputedStyle(rt, "::before").content : "";
+      if (rt && /[ぁ-ん]/.test(yomi) && rt.getBoundingClientRect().height > 0) out.shown += 1;
+      else out.bare.push(node.nodeValue.trim().slice(0, 20));
+    }
+    return out;
+  });
+
+  const bare = [];
+  const marks = [];
+  const few = [];
+  const see = async name => {
+    const got = await look();
+    if (got.bare.length) bare.push(name + ": " + got.bare.slice(0, 3).join(" / "));
+    if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
+    if (got.shown === 0) few.push(name);
+  };
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/kiroku", "#/shoujou", "#/support"]) {
+    await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
+    await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+    await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
+    await see(hash);
+  }
+  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  for (const cat of ["calc", "word"]) {
+    for (let g = 1; g <= 6; g += 1) {
+      await rp.click(`.cat-tab[data-cat="${cat}"]`);
+      await rp.click(`.grade-tab[data-grade="${g}"]`);
+      await see(`${cat} ${g}年`);
+      await rp.locator(".unit-card").last().click();
+      await rp.waitForSelector("#view-quiz:not(.is-hidden)", { timeout: 30000 });
+      if (await rp.locator("#quiz-keypad").isVisible()) await rp.click(".pad-ok");
+      await see(`${cat} ${g}年の問題`);
+      await rp.click("#quiz-quit");
+    }
+  }
+  check("every kanji on the screen carries its reading", bare.length === 0, bare.slice(0, 4).join(" | "));
+  check("the way readings are written in the dictionary never shows", marks.length === 0, marks.slice(0, 4).join(" | "));
+  check("readings are shown on every screen", few.length === 0, few.join(" "));
+
+  // 読みは 字としては 入れない（読み上げが 2 回 読まない・写した 文に 混ざらない）
+  check("the reading is not mixed into the text itself",
+    (await rp.locator('.cat-tab[data-cat="calc"]').textContent()) === "計算");
+  check("a screen reader is not given the reading twice",
+    await rp.evaluate(() => [...document.querySelectorAll("rt")].every(r => r.getAttribute("aria-hidden") === "true")));
+
+  // いちばん せまい 端末で、ふりがな付きの 名前が カードから はみ出さないか
+  await rp.setViewportSize({ width: 320, height: 700 });
+  const spill = [];
+  const inCard = async (card, text, name) => {
+    const n = await rp.evaluate(([c, t]) => [...document.querySelectorAll(c)].flatMap(box => {
+      const edge = box.getBoundingClientRect();
+      return [...box.querySelectorAll(t)].filter(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const r = range.getBoundingClientRect();
+        return r.left < edge.left - 0.5 || r.right > edge.right + 0.5;
+      }).map(el => el.textContent.trim());
+    }), [card, text]);
+    if (n.length) spill.push(name + ": " + n.join(" / "));
+    const over = await rp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (over > 0) spill.push(name + ": 横 " + over + "px");
+  };
+  for (const cat of ["calc", "word"]) {
+    for (let g = 1; g <= 6; g += 1) {
+      await rp.click(`.cat-tab[data-cat="${cat}"]`);
+      await rp.click(`.grade-tab[data-grade="${g}"]`);
+      await inCard(".unit-card", ".unit-name", `${cat} ${g}年`);
+    }
+  }
+  await rp.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("#view-pick:not(.is-hidden)", { timeout: 30000 });
+  await inCard(".pick-card", ".pick-name, .pick-note", "トップ");
+  check("names with readings stay inside their cards at 320px", spill.length === 0, spill.slice(0, 4).join(" | "));
+  await rp.setViewportSize({ width: 390, height: 844 });
+  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
+
+  await rp.click("#ruby-toggle");
+  const off = await look();
+  check("the readings can be turned off", off.shown === 0 && off.bare.length > 0, `${off.shown} / ${off.bare.length}`);
+  await rp.reload({ waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  check("turning the readings off survives a reload",
+    (await look()).shown === 0 && (await rp.getAttribute("#ruby-toggle", "aria-pressed")) === "false");
+  await rp.click("#ruby-toggle");
+  check("and they come back", (await look()).shown > 0);
+  await rp.selectOption("#lang-select", "en");
+  check("the English screen has no reading button and no readings",
+    !(await rp.locator("#ruby-toggle").isVisible()) && (await look()).shown === 0);
+  await rb.context.close();
 }
 
 // ---- トップが スマホの 1 画面に 入るか（2026-09-20） ----------------------

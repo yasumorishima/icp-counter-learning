@@ -11,7 +11,7 @@ import {
 } from "./sky-astro.mjs";
 import { STARS, BAYER_LETTERS, CONSTELLATION_ABBR } from "./sky-stars.mjs";
 import { CONSTELLATION_LINES, CONSTELLATION_NAMES, MILKY_WAY } from "./sky-figures.mjs";
-import { t, currentLang } from "./i18n";
+import { t, tm, currentLang } from "./i18n";
 import { starProperName } from "./sky-names.mjs";
 
 /** B-V 色指数 → 表面温度（K）。Ballesteros の 近似 */
@@ -530,17 +530,18 @@ export function describeStar(i) {
   const s = STARS[i];
   const lang = currentLang();
   const con = s[6] >= 0 ? CONSTELLATION_ABBR[s[6]] : null;
-  const conText = conName(con, lang);
+  // 星座の名前は「はくちょう座」のように、漢字は最後の「座」だけ
+  const conText = (conName(con, lang) || "").replace(/座$/, "座《ざ》") || null;
   const greek = s[5] >= 0 ? BAYER_LETTERS[s[5]] : null;
   const bayer = greek && conText ? bayerText(greek, con, conText, lang) : null;
   const proper = starProperName(s[4], lang);
   const title = proper || bayer
-    || (conText ? t("sk_starInCon", conText) : t("sk_starOnly"));
+    || (conText ? tm("sk_starInCon", conText) : tm("sk_starOnly"));
   const parts = [];
   if (proper && bayer) parts.push(bayer);
   else if (proper && conText) parts.push(conText);
-  parts.push(t("sk_mag", s[2].toFixed(2)));
+  parts.push(tm("sk_mag", s[2].toFixed(2)));
   const k = Math.round(bvToKelvin(s[3]));
-  parts.push(t("sk_surfaceTemp", k.toLocaleString(currentLang())));
-  return { title, sub: parts.join(t("sk_sep")) };
+  parts.push(tm("sk_surfaceTemp", k.toLocaleString(currentLang())));
+  return { title, sub: parts.join(tm("sk_sep")) };
 }

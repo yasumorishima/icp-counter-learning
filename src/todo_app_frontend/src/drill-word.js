@@ -14,7 +14,8 @@
  *     そのまま 選択肢に 出る（1 つ 前に 足す / きざみを 倍に する / 2 倍に する）。
  *   - 文の 中に 名まえと ものを 入れて、毎回 ちがう 話に 見えるように する。
  */
-import { t } from "./i18n";
+// 問題の文・単元の名前は、読みの付いたまま渡す（出す側で <ruby> にする）
+import { tm as t } from "./i18n";
 
 const ri = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const pick = items => items[Math.floor(Math.random() * items.length)];

@@ -5,7 +5,8 @@
 import { GRADES, CATS, unitsOf, unitById, isCorrect, makeSet, makeDaily } from "./drill-data";
 import * as records from "./records";
 import { sounds, confetti, soundOn, toggleSound } from "./effects";
-import { t, currentLang } from "./i18n";
+import { t, tm, th, currentLang } from "./i18n";
+import { plain, rubyHtml, setRuby } from "./ruby";
 import { say, stopSpeech, watchVoice } from "./voice";
 import { FACE_IDS, faceSvg, faceKey, markSvg, migrateFace } from "./faces";
 
@@ -37,10 +38,10 @@ let timer = null;
 /**
  * チャレンジの 名まえは 端末に のこる。
  * あとから ことばを 変えても 追いつくように、のこすのは 辞書の かぎ。
- * 前に 日本語の 文字列で のこした ぶんは、t() が そのまま 返すので これまで通り 出る。
+ * 前に 日本語の 文字列で のこした ぶんは、tm() が そのまま 返すので これまで通り 出る。
  */
 function challengeName(name) {
-  return t(String(name));
+  return tm(String(name));
 }
 
 export function initDrill(options) {
@@ -142,7 +143,7 @@ export function initDrill(options) {
       const box = document.createElement("div");
       box.className = "variants";
       box.innerHTML = unit.variants
-        .map(v => '<button type="button" class="variant" data-unit="' + unit.id + '" data-variant="' + v.key + '">' + v.name + "</button>")
+        .map(v => '<button type="button" class="variant" data-unit="' + unit.id + '" data-variant="' + v.key + '">' + rubyHtml(v.name) + "</button>")
         .join("");
       card.parentElement.appendChild(box);
       return;
@@ -183,7 +184,7 @@ export function initDrill(options) {
     } else if (act.dataset.challenge === "stop") {
       if (act.dataset.armed !== "1") {
         act.dataset.armed = "1";
-        act.textContent = t("dr_reallyStop");
+        setRuby(act, tm("dr_reallyStop"));
         return;
       }
       records.clearChallenge();
@@ -206,7 +207,7 @@ export function initDrill(options) {
 
   $("quiz-read").addEventListener("click", () => {
     const q = session && session.list[session.at];
-    if (q) say(q.text);
+    if (q) say(plain(q.text));
   });
 
   voiceWatch = watchVoice(currentLang() === "ja" ? "ja" : "en", ok => {
@@ -239,7 +240,7 @@ export function initDrill(options) {
     if (drop) {
       if (drop.dataset.armed !== "1") {
         drop.dataset.armed = "1";
-        drop.textContent = t("dr_reallyDelete");
+        setRuby(drop, tm("dr_reallyDelete"));
         return;
       }
       records.removeProfile(drop.dataset.drop);
@@ -282,18 +283,18 @@ export function renderHome() {
     $("who-name").textContent = profile.name;
     $("who-stars").textContent = profile.stars;
     const days = records.streak();
-    $("who-streak").textContent = days > 1 ? t("dr_streakDays", days) : t("dr_streakToday");
+    setRuby($("who-streak"), days > 1 ? tm("dr_streakDays", days) : tm("dr_streakToday"));
     grade = profile.grade || grade;
   }
 
   const weak = records.weakUnits(3).filter(w => w.last < 100);
   $("weak-row").innerHTML = weak.length
-    ? '<p class="weak-title">' + t("dr_weakTitle") + "</p>" +
+    ? '<p class="weak-title">' + th("dr_weakTitle") + "</p>" +
       weak
         .map(w => {
           const unit = unitById(w.id);
           if (!unit) return "";
-          return '<button type="button" class="weak-card" data-unit="' + w.id + '">' + unit.name + '<span class="weak-score">' + t("dr_lastScore", w.last) + "</span></button>";
+          return '<button type="button" class="weak-card" data-unit="' + w.id + '">' + rubyHtml(unit.name) + '<span class="weak-score">' + th("dr_lastScore", w.last) + "</span></button>";
         })
         .filter(Boolean)
         .join("")
@@ -307,23 +308,23 @@ export function renderHome() {
   renderLevel();
 
   $("grade-tabs").innerHTML = GRADES.map(
-    g => '<button type="button" class="grade-tab' + (g === grade ? " is-on" : "") + '" data-grade="' + g + '">' + t("dr_gradeTab", g) + "</button>"
+    g => '<button type="button" class="grade-tab' + (g === grade ? " is-on" : "") + '" data-grade="' + g + '">' + th("dr_gradeTab", g) + "</button>"
   ).join("");
 
   $("cat-tabs").innerHTML = CATS.map(
-    c => '<button type="button" class="cat-tab' + (c.id === cat ? " is-on" : "") + '" data-cat="' + c.id + '" aria-pressed="' + (c.id === cat) + '">' + c.name + "</button>"
+    c => '<button type="button" class="cat-tab' + (c.id === cat ? " is-on" : "") + '" data-cat="' + c.id + '" aria-pressed="' + (c.id === cat) + '">' + rubyHtml(c.name) + "</button>"
   ).join("");
 
   $("unit-grid").innerHTML = unitsOf(grade, cat)
     .map(unit => {
       const stat = records.unitStat(unit.id);
       const badge = stat
-        ? '<span class="unit-score">' + t("dr_lastScore", stat.last) + "</span>"
-        : '<span class="unit-score is-new">' + t("dr_firstTime") + "</span>";
-      const arrow = unit.variants ? '<span class="unit-more">' + t("dr_whichRow") + "</span>" : "";
+        ? '<span class="unit-score">' + th("dr_lastScore", stat.last) + "</span>"
+        : '<span class="unit-score is-new">' + th("dr_firstTime") + "</span>";
+      const arrow = unit.variants ? '<span class="unit-more">' + th("dr_whichRow") + "</span>" : "";
       return (
         '<div class="unit-slot"><button type="button" class="unit-card" data-unit="' + unit.id + '">' +
-        '<span class="unit-name">' + unit.name + "</span>" + badge + arrow +
+        '<span class="unit-name">' + rubyHtml(unit.name) + "</span>" + badge + arrow +
         "</button></div>"
       );
     })
@@ -343,7 +344,7 @@ function renderWhoPanel() {
     const people = records.profiles();
     const current = records.currentProfile();
     panel.innerHTML =
-      '<h2 class="panel-title">' + t("dr_whoTitle") + "</h2>" +
+      '<h2 class="panel-title">' + th("dr_whoTitle") + "</h2>" +
       people
         .map(p => {
           const on = current && current.id === p.id ? " is-on" : "";
@@ -351,10 +352,10 @@ function renderWhoPanel() {
         })
         .join("") +
       '<div class="who-actions">' +
-      '<button type="button" class="btn-ghost" data-act="edit">' + t("dr_whoRename") + "</button>" +
-      '<button type="button" class="btn-ghost" data-act="add">' + t("dr_whoNew") + "</button>" +
+      '<button type="button" class="btn-ghost" data-act="edit">' + th("dr_whoRename") + "</button>" +
+      '<button type="button" class="btn-ghost" data-act="add">' + th("dr_whoNew") + "</button>" +
       "</div>" +
-      '<button type="button" class="btn-ghost" data-act="close">' + t("dr_close") + "</button>";
+      '<button type="button" class="btn-ghost" data-act="close">' + th("dr_close") + "</button>";
     return;
   }
 
@@ -362,14 +363,14 @@ function renderWhoPanel() {
   const startName = panelMode === "edit" && current ? current.name : "";
   const startFace = migrateFace(panelMode === "edit" && current ? current.face : FACES[0]);
   panel.innerHTML =
-    '<h2 class="panel-title">' + (panelMode === "add" ? t("dr_whoNew") : t("dr_whoRename")) + "</h2>" +
+    '<h2 class="panel-title">' + (panelMode === "add" ? th("dr_whoNew") : th("dr_whoRename")) + "</h2>" +
     '<div class="face-row">' +
     FACES.map(f => '<button type="button" class="face' + (f === startFace ? " is-on" : "") + '" data-face="' + f + '" aria-label="' + escapeText(t(faceKey(f))) + '">' + faceSvg(f) + "</button>").join("") +
     "</div>" +
     '<input id="who-edit-name" type="text" maxlength="12" placeholder="' + escapeText(t("dr_namePh")) + '" value="' + escapeText(startName) + '">' +
     '<div class="who-actions">' +
-    '<button type="button" class="cta" data-act="save"><span class="cta-label">' + t("dr_save") + "</span></button>" +
-    '<button type="button" class="btn-ghost" data-act="close">' + t("dr_cancel") + "</button>" +
+    '<button type="button" class="cta" data-act="save"><span class="cta-label">' + th("dr_save") + "</span></button>" +
+    '<button type="button" class="btn-ghost" data-act="close">' + th("dr_cancel") + "</button>" +
     "</div>";
 
   panel.querySelectorAll(".face").forEach(button => {
@@ -436,7 +437,7 @@ function summerSpan(now) {
     from,
     to,
     open: today >= openFrom && today <= to,
-    label: t("dr_summerRange", month(window.from), day(window.from), month(window.to), day(window.to)),
+    label: tm("dr_summerRange", month(window.from), day(window.from), month(window.to), day(window.to)),
   };
 }
 
@@ -454,23 +455,23 @@ function renderChallenge() {
 
   if (!state) {
     box.innerHTML =
-      '<p class="challenge-title">' + t("dr_challengeTitle") + "</p>" +
-      '<p class="challenge-line">' + t("dr_challengeLede") + "</p>" +
+      '<p class="challenge-title">' + th("dr_challengeTitle") + "</p>" +
+      '<p class="challenge-line">' + th("dr_challengeLede") + "</p>" +
       '<div class="challenge-actions">' +
       (summerSpan().open
-        ? '<button type="button" class="btn-ghost" data-challenge="summer">' + t("dr_challengeSummerBtn", summerSpan().label) + "</button>"
+        ? '<button type="button" class="btn-ghost" data-challenge="summer">' + th("dr_challengeSummerBtn", summerSpan().label) + "</button>"
         : "") +
-      '<button type="button" class="btn-ghost" data-challenge="month">' + t("dr_challengeMonth") + "</button>" +
+      '<button type="button" class="btn-ghost" data-challenge="month">' + th("dr_challengeMonth") + "</button>" +
       "</div>";
     return;
   }
 
   const percent = Math.min(100, Math.round((state.done / state.total) * 100));
   const line = state.complete
-    ? '<p class="challenge-line challenge-done">' + t("dr_challengeAllDone") + "</p>"
+    ? '<p class="challenge-line challenge-done">' + th("dr_challengeAllDone") + "</p>"
     : state.finished
-      ? '<p class="challenge-line">' + t("dr_challengeEnded", state.done, state.total) + "</p>"
-      : '<p class="challenge-line">' + t("dr_challengeLeft", state.done, state.total, state.left) + "</p>";
+      ? '<p class="challenge-line">' + th("dr_challengeEnded", state.done, state.total) + "</p>"
+      : '<p class="challenge-line">' + th("dr_challengeLeft", state.done, state.total, state.left) + "</p>";
 
   box.innerHTML =
     '<p class="challenge-title">' + escapeText(challengeName(state.name)) + "</p>" +
@@ -478,9 +479,9 @@ function renderChallenge() {
     '<div class="challenge-bar"><span class="challenge-fill" style="width:' + percent + '%"></span></div>' +
     '<div class="challenge-actions">' +
     (state.complete || state.finished
-      ? '<button type="button" class="cta" data-challenge="award"><span class="cta-label">' + t("dr_seeAward") + "</span></button>"
+      ? '<button type="button" class="cta" data-challenge="award"><span class="cta-label">' + th("dr_seeAward") + "</span></button>"
       : "") +
-    '<button type="button" class="btn-ghost" data-challenge="stop">' + t("dr_stop") + "</button>" +
+    '<button type="button" class="btn-ghost" data-challenge="stop">' + th("dr_stop") + "</button>" +
     "</div>";
 }
 
@@ -488,7 +489,7 @@ function renderChallenge() {
 function startTimeAttack() {
   const list = makeSet(unitsOf(grade)[0], 1); // 形をそろえるための ひな型
   session = {
-    unit: { id: "time-" + grade, name: t("dr_timeUnit", grade), kind: "num" },
+    unit: { id: "time-" + grade, name: tm("dr_timeUnit", grade), kind: "num" },
     variant: undefined,
     time: true,
     // 60 びょう。E2E が 60 秒 待たずに「時間で おわる」経路を 通せるよう、
@@ -522,7 +523,7 @@ function startTimer() {
   label.classList.remove("is-hidden");
   const tick = () => {
     const left = Math.max(0, Math.ceil((session.endsAt - Date.now()) / 1000));
-    label.textContent = t("dr_timeLeft", left);
+    setRuby(label, tm("dr_timeLeft", left));
     label.classList.toggle("is-low", left <= 10);
     if (left <= 0) {
       stopTimer();
@@ -544,26 +545,26 @@ function renderDaily() {
   const card = $("daily-card");
   card.classList.toggle("is-done", done);
   const days = records.streak();
-  $("daily-state").textContent = done
+  setRuby($("daily-state"), done
     ? days > 1
-      ? t("dr_dailyDoneStreak", days)
-      : t("dr_dailyDone")
+      ? tm("dr_dailyDoneStreak", days)
+      : tm("dr_dailyDone")
     : days > 0
-      ? t("dr_dailyNext", days + 1)
-      : t("dr_dailyStart");
-  card.querySelector(".daily-go").textContent = done ? t("dr_dailyAgain") : t("dr_dailyGo");
+      ? tm("dr_dailyNext", days + 1)
+      : tm("dr_dailyStart"));
+  setRuby(card.querySelector(".daily-go"), done ? tm("dr_dailyAgain") : tm("dr_dailyGo"));
 }
 
 function renderTimeCard() {
   const best = records.bestTime(grade);
-  $("time-best").textContent = best ? t("dr_bestCount", best) : t("dr_timePrompt");
+  setRuby($("time-best"), best ? tm("dr_bestCount", best) : tm("dr_timePrompt"));
 }
 
 function renderLevel() {
   const state = records.level();
-  $("level-rank").textContent = t("dr_levelRank", state.rank);
+  setRuby($("level-rank"), tm("dr_levelRank", state.rank));
   $("level-fill").style.width = Math.round((state.into / state.need) * 100) + "%";
-  $("level-need").textContent = t("dr_levelNeed", state.need - state.into);
+  setRuby($("level-need"), tm("dr_levelNeed", state.need - state.into));
 }
 
 /** きょうの 1まい。その日ごとに 決まった 10 問 */
@@ -571,7 +572,7 @@ function startDaily() {
   const list = makeDaily(grade, todayKey(), QUESTIONS);
   if (!list.length) return;
   session = {
-    unit: { id: "daily-" + grade, name: t("dr_dailyUnit", grade), kind: "num" },
+    unit: { id: "daily-" + grade, name: tm("dr_dailyUnit", grade), kind: "num" },
     variant: undefined,
     daily: true,
     list,
@@ -601,18 +602,18 @@ function renderQuestion() {
   const q = session.list[session.at];
   // きょうの 1まい は 単元が混ざるので、入れ方は 問題ごとに決める
   const unit = { ...session.unit, kind: q.kind || session.unit.kind };
-  $("quiz-unit").textContent = q.unitName || unit.name;
-  $("quiz-text").textContent = q.text;
+  setRuby($("quiz-unit"), q.unitName || unit.name);
+  setRuby($("quiz-text"), q.text);
   // 文章題は 式 より ずっと 長い。読む ための 大きさと そろえ方に 切りかえる
   $("quiz-text").classList.toggle("is-word", Boolean(q.word));
-  $("quiz-hint").textContent = q.hint || "";
+  setRuby($("quiz-hint"), q.hint || "");
   $("quiz-feedback").textContent = "";
   $("quiz-feedback").className = "quiz-feedback";
   $("quiz-why").textContent = "";
   $("quiz-why").classList.add("is-hidden");
-  $("quiz-count").textContent = session.time
-    ? t("dr_rightCount", session.right)
-    : session.at + 1 + " / " + session.list.length;
+  setRuby($("quiz-count"), session.time
+    ? tm("dr_rightCount", session.right)
+    : session.at + 1 + " / " + session.list.length);
   $("quiz-dots").innerHTML = session.list
     .map((_, i) => {
       const mark = session.done[i] === true ? " is-ok" : session.done[i] === false ? " is-ng" : "";
@@ -630,7 +631,7 @@ function renderQuestion() {
 
   if (choosing) {
     $("quiz-choices").innerHTML = q.choices
-      .map(c => '<button type="button" class="choice" data-value="' + c + '">' + c + "</button>")
+      .map(c => '<button type="button" class="choice" data-value="' + plain(c) + '">' + rubyHtml(c) + "</button>")
       .join("");
   } else {
     typed = "";
@@ -662,11 +663,11 @@ function padFor(kind) {
   const body = keys
     .map(k => {
       if (!k) return '<span class="pad-blank"></span>';
-      if (k === "del") return '<button type="button" class="pad pad-del" data-pad="del">' + t("dr_padDel") + "</button>";
+      if (k === "del") return '<button type="button" class="pad pad-del" data-pad="del">' + th("dr_padDel") + "</button>";
       return '<button type="button" class="pad" data-pad="' + k + '">' + k + "</button>";
     })
     .join("");
-  return body + '<button type="button" class="pad pad-ok" data-pad="ok">' + t("dr_padOk") + "</button>";
+  return body + '<button type="button" class="pad pad-ok" data-pad="ok">' + th("dr_padOk") + "</button>";
 }
 
 function press(pad) {
@@ -680,13 +681,13 @@ function press(pad) {
 function answer(given) {
   if (!session || session.locked) return;
   const q = session.list[session.at];
-  const ok = isCorrect({ kind: q.kind || session.unit.kind }, given, q.answer);
+  const ok = isCorrect({ kind: q.kind || session.unit.kind }, given, plain(q.answer));
   session.done[session.at] = ok;
   if (ok) session.right += 1;
   session.locked = true;
 
   const feedback = $("quiz-feedback");
-  feedback.textContent = ok ? t("dr_seikai") : t("dr_theAnswer", q.answer);
+  setRuby(feedback, ok ? tm("dr_seikai") : tm("dr_theAnswer", q.answer));
   feedback.className = "quiz-feedback " + (ok ? "is-ok" : "is-ng");
 
   // まちがえた ときは「どう とくか」も 出す。答えの 数字だけを 見せても
@@ -694,14 +695,14 @@ function answer(given) {
   // 持って いるのは 文章題だけなので、計算や タイムアタックでは 出ない
   const why = $("quiz-why");
   const showWhy = !ok && Boolean(q.why);
-  why.textContent = showWhy ? q.why : "";
+  setRuby(why, showWhy ? q.why : "");
   why.classList.toggle("is-hidden", !showWhy);
 
   // つづけて 正解すると コンボが たまる
   combo = ok ? combo + 1 : 0;
   const comboLabel = $("quiz-combo");
   comboLabel.classList.toggle("is-hidden", combo < 3);
-  if (combo >= 3) comboLabel.textContent = t("dr_combo", combo);
+  if (combo >= 3) setRuby(comboLabel, tm("dr_combo", combo));
 
   if (ok) sounds.right();
   else sounds.wrong();
@@ -745,9 +746,9 @@ function finish() {
   if (session.time) {
     const best = records.recordTime(grade, right);
     $("result-face").innerHTML = markSvg(right >= best && right > 0 ? "trophy" : "timer");
-    $("result-title").textContent = right >= best && right > 0 ? t("dr_newBest") : t("dr_finished");
-    $("result-score").textContent = t("dr_timeScore", right);
-    $("result-note").textContent = t("dr_bestCount", best);
+    setRuby($("result-title"), right >= best && right > 0 ? tm("dr_newBest") : tm("dr_finished"));
+    setRuby($("result-score"), tm("dr_timeScore", right));
+    setRuby($("result-note"), tm("dr_bestCount", best));
     sounds.finish();
     if (right >= best && right > 0) confetti($("result-confetti"));
     show("view-result");
@@ -772,13 +773,13 @@ function finish() {
   const beforeLevel = records.level().rank;
   const perfect = right === total;
   $("result-face").innerHTML = markSvg(perfect ? "party" : right >= total * 0.8 ? "smile" : "sprout");
-  $("result-title").textContent = perfect ? t("dr_allCorrect") : right >= total * 0.8 ? t("dr_wellDone") : t("dr_tryAgain");
-  $("result-score").textContent = t("dr_scoreOf", total, right);
+  setRuby($("result-title"), perfect ? tm("dr_allCorrect") : right >= total * 0.8 ? tm("dr_wellDone") : tm("dr_tryAgain"));
+  setRuby($("result-score"), tm("dr_scoreOf", total, right));
   const afterLevel = records.level().rank;
   const levelUp = afterLevel > beforeLevel;
-  $("result-note").textContent = levelUp
-    ? t("dr_starLevelUp", right, afterLevel)
-    : t("dr_starGain", right);
+  setRuby($("result-note"), levelUp
+    ? tm("dr_starLevelUp", right, afterLevel)
+    : tm("dr_starGain", right));
 
   if (levelUp) sounds.levelUp();
   else sounds.finish();
@@ -798,13 +799,13 @@ export function renderKiroku() {
           const now = current && current.id === p.id;
           return (
             '<div class="person' + (now ? " is-on" : "") + '">' +
-            '<button type="button" class="person-use" data-use="' + p.id + '">' + p.face + " " + escapeText(p.name) + (now ? t("dr_inUse") : "") + "</button>" +
-            '<button type="button" class="person-drop btn-ghost" data-drop="' + p.id + '">' + t("dr_delete") + "</button>" +
+            '<button type="button" class="person-use" data-use="' + p.id + '">' + p.face + " " + escapeText(p.name) + (now ? th("dr_inUse") : "") + "</button>" +
+            '<button type="button" class="person-drop btn-ghost" data-drop="' + p.id + '">' + th("dr_delete") + "</button>" +
             "</div>"
           );
         })
         .join("")
-    : '<p class="lede">' + t("dr_noPeople") + "</p>";
+    : '<p class="lede">' + th("dr_noPeople") + "</p>";
 
   if (!current) {
     $("kiroku-stats").innerHTML = "";
@@ -820,16 +821,16 @@ export function renderKiroku() {
       const stat = current.units[id];
       if (!unit) return "";
       const rate = stat.tried ? Math.round((stat.right / stat.tried) * 100) : 0;
-      return "<tr><th>" + unit.name + "</th><td>" + t("dr_gradeTab", unit.grade) + "</td><td>" + t("dr_qCount", stat.tried) + "</td><td>" + rate + "%</td><td>" + t("dr_points", stat.best) + "</td></tr>";
+      return "<tr><th>" + rubyHtml(unit.name) + "</th><td>" + th("dr_gradeTab", unit.grade) + "</td><td>" + th("dr_qCount", stat.tried) + "</td><td>" + rate + "%</td><td>" + th("dr_points", stat.best) + "</td></tr>";
     })
     .filter(Boolean)
     .join("");
 
   $("kiroku-stats").innerHTML =
-    '<p class="kiroku-line">' + t("dr_kirokuLine", current.stars, records.streak()) + "</p>" +
+    '<p class="kiroku-line">' + th("dr_kirokuLine", current.stars, records.streak()) + "</p>" +
     (rows
-      ? '<table class="kiroku-table"><thead><tr><th>' + t("dr_thUnit") + "</th><th>" + t("dr_thGrade") + "</th><th>" + t("dr_thTried") + "</th><th>" + t("dr_thRate") + "</th><th>" + t("dr_thBest") + "</th></tr></thead><tbody>" + rows + "</tbody></table>"
-      : '<p class="lede">' + t("dr_noRecords") + "</p>");
+      ? '<table class="kiroku-table"><thead><tr><th>' + th("dr_thUnit") + "</th><th>" + th("dr_thGrade") + "</th><th>" + th("dr_thTried") + "</th><th>" + th("dr_thRate") + "</th><th>" + th("dr_thBest") + "</th></tr></thead><tbody>" + rows + "</tbody></table>"
+      : '<p class="lede">' + th("dr_noRecords") + "</p>");
 }
 
 function escapeText(text) {
@@ -844,7 +845,7 @@ function exportRecords() {
   link.download = "drill-kiroku.json";
   link.click();
   URL.revokeObjectURL(url);
-  $("kiroku-status").textContent = t("dr_exported");
+  setRuby($("kiroku-status"), tm("dr_exported"));
   $("kiroku-status").className = "status is-ok";
 }
 
@@ -854,7 +855,7 @@ function importRecords(event) {
   const reader = new FileReader();
   reader.onload = () => {
     const ok = records.importAll(String(reader.result));
-    $("kiroku-status").textContent = ok ? t("dr_imported") : t("dr_importFailed");
+    setRuby($("kiroku-status"), ok ? tm("dr_imported") : tm("dr_importFailed"));
     $("kiroku-status").className = "status " + (ok ? "is-ok" : "is-error");
     if (ok) renderKiroku();
   };
@@ -941,7 +942,7 @@ function drawClock(clock) {
 /** 今月の カレンダー。やった日に 色が つく */
 function renderCalendar() {
   const { year, month, startWeekday, marks } = records.monthMarks();
-  const week = t("dr_weekdays").split(" ");
+  const week = tm("dr_weekdays").split(" ").map(rubyHtml);
   const blanks = Array.from({ length: startWeekday }, () => '<span class="calendar-cell is-blank"></span>').join("");
   const cells = marks
     .map(m => {
@@ -951,7 +952,7 @@ function renderCalendar() {
     .join("");
   const doneCount = marks.filter(m => m.done).length;
   $("kiroku-calendar").innerHTML =
-    '<p class="calendar-head">' + t("dr_calHead", year, month, doneCount) + "</p>" +
+    '<p class="calendar-head">' + th("dr_calHead", year, month, doneCount) + "</p>" +
     '<div class="calendar-grid">' +
     week.map(w => '<span class="calendar-cell is-blank">' + w + "</span>").join("") +
     blanks +
@@ -966,20 +967,20 @@ export function renderAward() {
   const box = $("award-body");
 
   if (!person || !state) {
-    box.innerHTML = '<p class="award-body">' + t("dr_noChallenge") + "</p>";
+    box.innerHTML = '<p class="award-body">' + th("dr_noChallenge") + "</p>";
     return;
   }
 
   const today = new Date();
-  const date = t("dr_awardDate", today.getFullYear(), today.getMonth() + 1, today.getDate());
-  const title = state.complete ? t("dr_awardTitle") : t("dr_awardCard");
+  const date = th("dr_awardDate", today.getFullYear(), today.getMonth() + 1, today.getDate());
+  const title = state.complete ? th("dr_awardTitle") : th("dr_awardCard");
   const level = records.level();
 
   box.innerHTML =
     '<p class="award-title">' + title + "</p>" +
-    '<p class="award-name">' + t("dr_awardTo", escapeText(person.name)) + "</p>" +
+    '<p class="award-name">' + th("dr_awardTo", escapeText(person.name)) + "</p>" +
     '<p class="award-body">' +
-    t("dr_awardBody", escapeText(challengeName(state.name)), state.total, state.done, level.stars, level.rank) +
+    th("dr_awardBody", escapeText(challengeName(state.name)), state.total, state.done, level.stars, level.rank) +
     "</p>" +
     '<p class="award-body">' + date + "</p>";
 }

@@ -1,6 +1,7 @@
 import { Actor, HttpAgent } from "@icp-sdk/core/agent";
 import { idlFactory, canisterId as localCanisterId } from "../../declarations/todo_app_backend";
-import { LANGS, RTL, t, setLang, currentLang, detectLang, saveLang } from "./i18n";
+import { LANGS, RTL, t, tm, setLang, currentLang, detectLang, saveLang } from "./i18n";
+import { setRuby } from "./ruby";
 import { initDrill, renderHome as renderDrillHome, renderKiroku, renderAward } from "./drill";
 import { initShogi, renderShogi } from "./shogi";
 import { initSky, renderSky, stopSky } from "./sky";
@@ -39,7 +40,9 @@ function applyLang() {
   document.documentElement.dir = RTL.includes(lang) ? "rtl" : "ltr";
 
   document.querySelectorAll("[data-t]").forEach(el => {
-    el.textContent = t(el.dataset.t);
+    // <title> の中には <ruby> を置けない
+    if (el.tagName === "TITLE") el.textContent = t(el.dataset.t);
+    else setRuby(el, tm(el.dataset.t));
   });
   document.querySelectorAll("[data-t-ph]").forEach(el => {
     el.placeholder = t(el.dataset.tPh);
@@ -61,9 +64,9 @@ function applyLang() {
 
 function renderAnalyticsToggle() {
   const off = isAnalyticsOptedOut();
-  $("ga-toggle").textContent = t(off ? "gaResume" : "gaStop");
+  setRuby($("ga-toggle"), tm(off ? "gaResume" : "gaStop"));
   $("ga-toggle").setAttribute("aria-pressed", off ? "true" : "false");
-  $("ga-state").textContent = t(off ? "gaOff" : "gaOn");
+  setRuby($("ga-state"), tm(off ? "gaOff" : "gaOn"));
 }
 
 function setupAnalyticsToggle() {
@@ -158,6 +161,36 @@ function setupTextSize() {
   });
 }
 
+// --- ふりがな ---------------------------------------------------------------
+
+const RUBY_KEY = "kimaru.ruby";
+
+/** 既定は出す。消すのは CSS だけで（html[data-ruby="off"]）、文は書き直さない */
+function applyRuby(on) {
+  document.documentElement.dataset.ruby = on ? "on" : "off";
+  $("ruby-toggle").setAttribute("aria-pressed", on ? "true" : "false");
+}
+
+function setupRuby() {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(RUBY_KEY);
+  } catch (error) {
+    /* 読めない環境では、ふりがなを出したままにする */
+  }
+  applyRuby(stored !== "off");
+
+  $("ruby-toggle").addEventListener("click", () => {
+    const on = document.documentElement.dataset.ruby === "off";
+    applyRuby(on);
+    try {
+      localStorage.setItem(RUBY_KEY, on ? "on" : "off");
+    } catch (error) {
+      /* 記憶できなくても切り替えは効く */
+    }
+  });
+}
+
 // --- 小さな道具 -------------------------------------------------------------
 
 const $ = id => document.getElementById(id);
@@ -213,22 +246,22 @@ async function showFuel() {
 
     const shortest = Math.min(...days);
     const years = shortest / 365;
-    main.textContent = years >= 1 ? t("fuelYears", years.toFixed(1)) : t("fuelMonths", Math.round(shortest / 30));
+    setRuby(main, years >= 1 ? tm("fuelYears", years.toFixed(1)) : tm("fuelMonths", Math.round(shortest / 30)));
 
     const totalCycles = pairs.reduce((sum, [cycles]) => sum + Number(cycles), 0);
     const totalPerDay = pairs.reduce((sum, [, perDay]) => sum + Number(perDay), 0);
     // 1 日ぶんは小さすぎて 0 に丸まるので、1 年ぶんで見せる
-    detail.textContent = t(
+    setRuby(detail, tm(
       "fuelDetail",
       trillions(BigInt(Math.round(totalCycles))),
       trillions(BigInt(Math.round(totalPerDay * 365)))
-    );
+    ));
 
     // 10 年ぶんを満タンとして、どれくらい入っているかを見せる
     fill.style.width = Math.max(2, Math.min(100, (years / 10) * 100)) + "%";
   } catch (error) {
     console.warn("fuel is unavailable", error);
-    main.textContent = t("fuelUnknown");
+    setRuby(main, tm("fuelUnknown"));
     detail.textContent = "";
     fill.style.width = "0";
   }
@@ -391,6 +424,7 @@ async function init() {
   setupZoomLock();
   setupTheme();
   setupTextSize();
+  setupRuby();
   setupLangSelect();
   applyLang();
   initDrill({ show: showView });
