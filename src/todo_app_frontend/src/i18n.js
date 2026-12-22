@@ -7,7 +7,12 @@
  * 使いかた:
  *   import { t } from "./i18n";
  *   el.textContent = t("c_pickTitle");
- *   el.textContent = t("dr_correctCount", 8, 10);   // {0} {1} を 順に 置き換える
+ *   el.textContent = t("dr_scoreOf", 10, 8);   // {0} {1} を 順に 置き換える
+ *
+ * 日本語の文には「算数《さんすう》」の形で読みが書いてある（ruby.js）。出し方で使い分ける:
+ *   t()  読みを取った文。aria-label・canvas・<option> など、ルビの置けない所
+ *   tm() 読みの付いたままの文。setRuby(el, tm(...)) で画面に出す
+ *   th() <ruby> にした HTML。innerHTML に組み込むとき
  */
 
 import { coreEn, coreJa } from "./i18n-core";
@@ -16,6 +21,7 @@ import { drillWordEn, drillWordJa } from "./i18n-drill-word";
 import { shogiEn, shogiJa } from "./i18n-shogi";
 import { skyEn, skyJa } from "./i18n-sky";
 import { asobiEn, asobiJa } from "./i18n-asobi";
+import { fitCounts, plain, rubyHtml } from "./ruby";
 
 export const LANGS = [
   { code: "en", label: "English" },
@@ -87,11 +93,21 @@ export function onLangChange(fn) {
  * 文言を引く。日本語に無いキーは 英語へ落とし、それも無ければ キーをそのまま返す
  * （出し忘れが 画面で すぐ 分かるように、空文字にはしない）。
  */
-export function t(key, ...args) {
+export function tm(key, ...args) {
   const dict = DICT[current] || DICT.en;
   const template = dict[key] !== undefined ? dict[key] : DICT.en[key];
   if (typeof template !== "string") return key;
-  return template.replace(/\{(\d+)\}/g, (_, i) => (args[i] !== undefined ? args[i] : ""));
+  return fitCounts(template.replace(/\{(\d+)\}/g, (_, i) => (args[i] !== undefined ? args[i] : "")));
+}
+
+/** 読みを取った文 */
+export function t(key, ...args) {
+  return plain(tm(key, ...args));
+}
+
+/** <ruby> にした HTML。args は escape 済みのものだけ */
+export function th(key, ...args) {
+  return rubyHtml(tm(key, ...args));
 }
 
 /** 検算用。どの言語にも 同じキーが あるかを 見る */

@@ -9,7 +9,8 @@
  *   ・画面を 離れたら タイマーと 描画を かならず 止める（電池の ため）
  */
 
-import { t, currentLang } from "./i18n";
+import { t, tm, currentLang } from "./i18n";
+import { plain, setRuby } from "./ruby";
 import { say, stopSpeech, watchVoice } from "./voice";
 import { sounds, confetti, note } from "./effects";
 import { WORDS, illust } from "./asobi-art";
@@ -42,7 +43,7 @@ export function stopAsobi() {
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
+  if (text !== undefined) setRuby(node, text);
   return node;
 }
 
@@ -76,15 +77,15 @@ function makeFrame(titleKey, total) {
   const bar = el("div", "as-bar");
   const back = el("a", "as-back");
   back.href = "#/asobi";
-  back.textContent = t("as_toHub");
+  setRuby(back, tm("as_toHub"));
   back.setAttribute("aria-label", t("as_back"));
   bar.append(back);
 
-  const title = el("h2", "as-title", t(titleKey));
+  const title = el("h2", "as-title", tm(titleKey));
   const track = el("div", "as-track");
   const fill = el("div", "as-fill");
   track.append(fill);
-  const count = el("p", "as-count", t("as_count", 0, total));
+  const count = el("p", "as-count", tm("as_count", 0, total));
 
   const stage = el("div", "as-stage");
   // 数を かぞえない あそび（おえかき・おと）は 進み具合を 出さない
@@ -110,14 +111,14 @@ function finish(gameId) {
 
   const panel = el("div", "as-done");
   const canvas = el("canvas", "as-confetti");
-  const text = el("p", "as-done-text", t("as_done"));
+  const text = el("p", "as-done-text", tm("as_done"));
 
   const again = el("button", "cta");
   again.type = "button";
-  again.append(el("span", "cta-label", t("as_again")));
+  again.append(el("span", "cta-label", tm("as_again")));
   again.addEventListener("click", () => start(gameId));
 
-  const back = el("a", "btn-ghost as-done-back", t("as_back"));
+  const back = el("a", "btn-ghost as-done-back", tm("as_back"));
   back.href = "#/asobi";
 
   panel.append(canvas, text, again, back);
@@ -321,8 +322,8 @@ function playKotoba() {
   voiceNote.setAttribute("role", "status");
   frame.stage.before(voiceNote);
   const voice = watchVoice(currentLang() === "ja" ? "ja" : "en", ok => {
-    const text = ok ? "" : t("as_kotobaNoVoice");
-    if (voiceNote.textContent !== text) voiceNote.textContent = text;
+    const text = ok ? "" : tm("as_kotobaNoVoice");
+    if (voiceNote.textContent !== plain(text)) setRuby(voiceNote, text);
   });
 
   let bag = shuffle(WORDS);
@@ -554,7 +555,7 @@ function playOekaki() {
     tools.append(swatch);
   });
 
-  const clear = el("button", "as-clear", t("as_oekakiClear"));
+  const clear = el("button", "as-clear", tm("as_oekakiClear"));
   clear.type = "button";
   onTap(clear, () => {
     g.clearRect(0, 0, canvas.width, canvas.height);
@@ -628,14 +629,14 @@ function hubArt(id) {
 function renderHub() {
   host.replaceChildren();
   const head = el("div", "as-hub-head");
-  head.append(el("h2", "as-title", t("as_hubTitle")), el("p", "lede", t("as_hubLede")));
+  head.append(el("h2", "as-title", tm("as_hubTitle")), el("p", "lede", tm("as_hubLede")));
 
   const grid = el("div", "as-grid");
   GAMES.forEach(id => {
     const card = el("a", "as-game");
     card.href = "#/asobi/" + id;
-    card.append(hubArt(id), el("b", "as-game-name", t("as_" + id)),
-      el("span", "as-game-note", t("as_" + id + "Note")));
+    card.append(hubArt(id), el("b", "as-game-name", tm("as_" + id)),
+      el("span", "as-game-note", tm("as_" + id + "Note")));
     grid.append(card);
   });
 

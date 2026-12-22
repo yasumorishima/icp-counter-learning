@@ -10,18 +10,19 @@ import {
   refereed, repetitionVerdict, declarationVerdict, declarationPoint, repetitionScore,
 } from "./shogi-referee";
 import { sounds, confetti } from "./effects";
-import { t } from "./i18n";
+import { t, tm } from "./i18n";
+import { plain, rubyHtml, setRuby } from "./ruby";
 import { markSvg } from "./faces";
 
 /** 駒の 名前。文章の 中で 名ざしする ぶんだけ ことばに あわせる（盤の 字は 漢字の まま） */
-const pieceName = type => t("sg_pc" + type);
+const pieceName = type => tm("sg_pc" + type);
 /** 駒の うごきかたの 説明 */
-const howText = type => t("sg_how" + type);
+const howText = type => tm("sg_how" + type);
 /** あいての つよさの 呼び名 */
-const levelName = level => t("sg_lv" + level);
+const levelName = level => tm("sg_lv" + level);
 /** しょうぶが ついた ときの ひとこと。{ k, a } で 持っておき、出すときに ことばへ 直す */
 const noteText = note =>
-  typeof note === "string" ? note : note ? t(note.k, ...(note.a || [])) : "";
+  typeof note === "string" ? note : note ? tm(note.k, ...(note.a || [])) : "";
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = "shogi.game.v1";
@@ -298,8 +299,8 @@ function renderBoard() {
     if (sq === lastTo) classes.push("is-last");
     if (hint && (hint.from === sq || hint.to === sq)) classes.push("is-hint");
     if (checkedKing >= 0 && sq === checkedKing) classes.push("is-check");
-    const name = p ? pieceName(R.typeOf(p)) : t("sg_empty");
-    const side = p ? (R.colorOf(p) === game.me ? t("sg_mine") : t("sg_theirs")) : "";
+    const name = p ? pieceName(R.typeOf(p)) : tm("sg_empty");
+    const side = p ? (R.colorOf(p) === game.me ? tm("sg_mine") : tm("sg_theirs")) : "";
     let inner = "";
     if (p) {
       const komaClass = "koma" + (R.colorOf(p) === R.GOTE ? " is-gote" : "") + (R.typeOf(p) >= 9 ? " is-nari" : "");
@@ -307,7 +308,7 @@ function renderBoard() {
     }
     cells.push(
       '<button type="button" class="' + classes.join(" ") + '" data-sq="' + sq +
-        '" aria-label="' + R.squareText(sq) + " " + side + name + '">' + inner + "</button>"
+        '" aria-label="' + R.squareText(sq) + " " + plain(side + name) + '">' + inner + "</button>"
     );
   }
   // キーボードで さわっている ときに、指すたび フォーカスが 飛ばないように 元の ますへ 戻す
@@ -345,63 +346,63 @@ function paintHand(color, id, mine) {
         R.CHAR[type] + "<b>" + hand[type] + "</b></button>"
     );
   }
-  const label = mine ? t("sg_myHand") : t("sg_theirHand");
-  const body = parts.length ? parts.join("") : '<span class="hand-none">' + t("sg_handNone") + "</span>";
-  $(id).innerHTML = '<span class="hand-owner">' + label + "</span>" + body;
+  const label = mine ? tm("sg_myHand") : tm("sg_theirHand");
+  const body = parts.length ? parts.join("") : '<span class="hand-none">' + rubyHtml(tm("sg_handNone")) + "</span>";
+  $(id).innerHTML = '<span class="hand-owner">' + rubyHtml(label) + "</span>" + body;
 }
 
 function renderStatus() {
   const el = $("shogi-status");
   if (game.over) {
-    el.textContent = noteText(game.over.note);
+    setRuby(el, noteText(game.over.note));
     el.className = "shogi-status is-over";
     return;
   }
   const mine = game.st.turn === game.me;
   const check = R.inCheck(game.st, game.st.turn);
   let text;
-  if (thinking) text = t("sg_thinking");
-  else if (check) text = mine ? t("sg_checkYou") : t("sg_checkThem");
-  else text = mine ? t("sg_yourTurn") : t("sg_theirTurn");
+  if (thinking) text = tm("sg_thinking");
+  else if (check) text = mine ? tm("sg_checkYou") : tm("sg_checkThem");
+  else text = mine ? tm("sg_yourTurn") : tm("sg_theirTurn");
   if (!thinking && sameCount() === 3) {
-    text += t("sg_rep3");
+    text += tm("sg_rep3");
   }
-  el.textContent = text;
+  setRuby(el, text);
   el.className = "shogi-status" + (check ? " is-check" : "");
 }
 
 function renderHelp() {
   const el = $("shogi-help");
   if (hintText) {
-    el.textContent = hintText;
+    setRuby(el, hintText);
     return;
   }
   if (!sel) {
-    el.textContent = t("sg_pickPiece");
+    setRuby(el, tm("sg_pickPiece"));
     return;
   }
   if (sel.drop) {
-    el.textContent = t("sg_dropWhere", pieceName(sel.drop));
+    setRuby(el, tm("sg_dropWhere", pieceName(sel.drop)));
     return;
   }
   const type = R.typeOf(game.st.board[sel.from]);
   const canGo = legal.some(m => !R.moveDrop(m) && R.moveFrom(m) === sel.from);
   const stopped = blockedMap().size > 0;
-  const why = type === R.K ? t("sg_whyKing") : t("sg_whyOther");
+  const why = type === R.K ? tm("sg_whyKing") : tm("sg_whyOther");
   if (!canGo) {
     if (stopped) {
-      const head = type === R.K ? t("sg_kingSurrounded") : t("sg_cantMoveNow", pieceName(type));
-      el.textContent = t("sg_join", head, why);
+      const head = type === R.K ? tm("sg_kingSurrounded") : tm("sg_cantMoveNow", pieceName(type));
+      setRuby(el, tm("sg_join", head, why));
     } else if (R.inCheck(game.st, game.me)) {
-      el.textContent = t("sg_checkOtherPiece");
+      setRuby(el, tm("sg_checkOtherPiece"));
     } else {
-      el.textContent = t("sg_noSquares", pieceName(type));
+      setRuby(el, tm("sg_noSquares", pieceName(type)));
     }
     return;
   }
-  el.textContent = stopped
-    ? t("sg_howLineWhy", pieceName(type), howText(type), why)
-    : t("sg_howLine", pieceName(type), howText(type));
+  setRuby(el, stopped
+    ? tm("sg_howLineWhy", pieceName(type), howText(type), why)
+    : tm("sg_howLine", pieceName(type), howText(type)));
 }
 
 function renderDeclare() {
@@ -414,24 +415,24 @@ function renderDeclare() {
     return;
   }
   note.classList.remove("is-hidden");
-  const head = t("sg_declHead", state.point);
+  const head = tm("sg_declHead", state.point);
   if (state.verdict) {
     button.classList.remove("is-hidden");
-    button.textContent = state.verdict === "win" ? t("sg_declWinBtn") : t("sg_declDrawBtn");
-    note.textContent = t(
+    setRuby(button, state.verdict === "win" ? tm("sg_declWinBtn") : tm("sg_declDrawBtn"));
+    setRuby(note, tm(
       "sg_join", head,
-      state.verdict === "win" ? t("sg_declWinNote") : t("sg_declDrawNote"),
-    );
+      state.verdict === "win" ? tm("sg_declWinNote") : tm("sg_declDrawNote"),
+    ));
     return;
   }
   button.classList.add("is-hidden");
   const short = [];
-  if (R.inCheck(game.st, game.me)) short.push(t("sg_declNeedCheck"));
-  if (state.inside < 10) short.push(t("sg_declNeedPieces", 10 - state.inside));
-  if (state.point < 24) short.push(t("sg_declNeedPoints", 24 - state.point));
-  note.textContent = short.length
-    ? t("sg_join", head, t("sg_declCanEnd", short.join(t("sg_declSlash"))))
-    : head;
+  if (R.inCheck(game.st, game.me)) short.push(tm("sg_declNeedCheck"));
+  if (state.inside < 10) short.push(tm("sg_declNeedPieces", 10 - state.inside));
+  if (state.point < 24) short.push(tm("sg_declNeedPoints", 24 - state.point));
+  setRuby(note, short.length
+    ? tm("sg_join", head, tm("sg_declCanEnd", short.join(tm("sg_declSlash"))))
+    : head);
 }
 
 function renderKifu() {
@@ -446,8 +447,7 @@ function render() {
   }
   $("shogi-setup").classList.add("is-hidden");
   $("shogi-play").classList.remove("is-hidden");
-  $("shogi-level-chip").textContent =
-    t("sg_chip", levelName(game.level), game.me === R.SENTE ? t("sg_sente") : t("sg_gote"));
+  setRuby($("shogi-level-chip"), tm("sg_chip", levelName(game.level), game.me === R.SENTE ? tm("sg_sente") : tm("sg_gote")));
   renderBoard();
   renderHands();
   renderStatus();
@@ -464,11 +464,9 @@ function showOver() {
   const box = $("shogi-over");
   const result = game.over.result;
   $("shogi-over-face").innerHTML = markSvg(result === "win" ? "party" : result === "lose" ? "sprout" : "draw");
-  $("shogi-over-title").textContent =
-    result === "win" ? t("sg_overWin") : result === "lose" ? t("sg_overLose") : t("sg_overDraw");
+  setRuby($("shogi-over-title"), result === "win" ? tm("sg_overWin") : result === "lose" ? tm("sg_overLose") : tm("sg_overDraw"));
   const stats = readJson(STATS_KEY) || { win: 0, lose: 0, draw: 0 };
-  $("shogi-over-note").textContent =
-    t("sg_noteRecord", noteText(game.over.note), stats.win || 0, stats.lose || 0, stats.draw || 0);
+  setRuby($("shogi-over-note"), tm("sg_noteRecord", noteText(game.over.note), stats.win || 0, stats.lose || 0, stats.draw || 0));
   // いちど 閉じたら 出しなおさない（ことばを 変えた ときの 書き直しは 上で 済ませる）
   if (overShown) return;
   overShown = true;
@@ -485,14 +483,14 @@ function renderSetup() {
 
   $("shogi-level").innerHTML = [1, 2, 3]
     .map(n => '<button type="button" class="shogi-seg-btn' + (setup.level === n ? " is-on" : "") +
-      '" data-level="' + n + '">' + levelName(n) + "</button>")
+      '" data-level="' + n + '">' + rubyHtml(levelName(n)) + "</button>")
     .join("");
   $("shogi-side").innerHTML = [
-    [R.SENTE, t("sg_senteFull")],
-    [R.GOTE, t("sg_goteFull")],
+    [R.SENTE, tm("sg_senteFull")],
+    [R.GOTE, tm("sg_goteFull")],
   ]
     .map(pair => '<button type="button" class="shogi-seg-btn' + (setup.side === pair[0] ? " is-on" : "") +
-      '" data-side="' + pair[0] + '">' + pair[1] + "</button>")
+      '" data-side="' + pair[0] + '">' + rubyHtml(pair[1]) + "</button>")
     .join("");
 
   const saved = readJson(SAVE_KEY);
@@ -500,9 +498,9 @@ function renderSetup() {
   $("shogi-resume-row").classList.toggle("is-hidden", !canResume);
 
   const stats = readJson(STATS_KEY);
-  $("shogi-record").textContent = stats
-    ? t("sg_record", stats.win || 0, stats.lose || 0, stats.draw || 0)
-    : "";
+  setRuby($("shogi-record"), stats
+    ? tm("sg_record", stats.win || 0, stats.lose || 0, stats.draw || 0)
+    : "");
 }
 
 // --- 押したときの うごき -----------------------------------------------------
@@ -544,11 +542,11 @@ function choose(moves) {
   pending = { promote, plain, gen: generation };
   const type = R.typeOf(game.st.board[R.moveFrom(promote)]);
   const target = game.st.board[R.moveTo(promote)];
-  const takes = target ? t("sg_takes", pieceName(R.typeOf(target))) : "";
-  const grows = t(
+  const takes = target ? tm("sg_takes", pieceName(R.typeOf(target))) : "";
+  const grows = tm(
     "sg_promoteNote", pieceName(type), pieceName(R.promoted(type)), howText(R.promoted(type)),
   );
-  $("shogi-promote-note").textContent = takes ? t("sg_join", takes, grows) : grows;
+  setRuby($("shogi-promote-note"), takes ? tm("sg_join", takes, grows) : grows);
   $("shogi-promote").classList.remove("is-hidden");
   $("shogi-promote-yes").focus();
 }
@@ -652,8 +650,8 @@ async function askHint() {
   const drop = R.moveDrop(m);
   hint = { from: drop ? -1 : R.moveFrom(m), to };
   hintText = drop
-    ? t("sg_hintDrop", pieceName(drop), R.squareText(to))
-    : t("sg_hintMove", R.squareText(to));
+    ? tm("sg_hintDrop", pieceName(drop), R.squareText(to))
+    : tm("sg_hintMove", R.squareText(to));
   render();
 }
 
@@ -770,7 +768,7 @@ export function initShogi(options) {
     pending = null;
     $("shogi-promote").classList.add("is-hidden");
     render();
-    $("shogi-help").textContent = t("sg_promoteCancel");
+    setRuby($("shogi-help"), tm("sg_promoteCancel"));
     return true;
   };
 

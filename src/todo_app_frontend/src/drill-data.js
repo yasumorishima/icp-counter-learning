@@ -9,7 +9,8 @@
  * 文言は i18n-drill.js に置く。単元の name は、あとから ことばを 変えても
  * 追いつくように getter にしてある（読み出したときに 引く）。
  */
-import { t } from "./i18n";
+// 問題の文・単元の名前は、読みの付いたまま渡す（出す側で <ruby> にする）
+import { tm as t } from "./i18n";
 import { WORD_UNITS } from "./drill-word";
 
 const ri = (min, max) => min + Math.floor(Math.random() * (max - min + 1));

@@ -7,7 +7,8 @@
  */
 import { drawSky, describeStar, starMag } from "./sky-view";
 import { julianDay, jdTT, moonPhase, norm360 } from "./sky-astro.mjs";
-import { t, currentLang } from "./i18n";
+import { t, tm, currentLang } from "./i18n";
+import { setRuby } from "./ruby";
 
 const $ = id => document.getElementById(id);
 const KEY = "sky.state.v1";
@@ -120,14 +121,14 @@ function localInputValue(d) {
 }
 
 function whenText(d) {
-  const w = t(WEEKDAY_KEYS[d.getDay()]);
+  const w = tm(WEEKDAY_KEYS[d.getDay()]);
   const mo = d.getMonth() + 1, day = d.getDate();
-  return t("sk_whenFmt", d.getFullYear(), mo, day, w,
+  return tm("sk_whenFmt", d.getFullYear(), mo, day, w,
     pad2(d.getHours()), pad2(d.getMinutes()), pad2(mo), pad2(day));
 }
 
 function dirText(az) {
-  return t(DIR_KEYS[Math.round(norm360(az) / 22.5) % 16]);
+  return tm(DIR_KEYS[Math.round(norm360(az) / 22.5) % 16]);
 }
 
 /** いまの 空の 時刻 */
@@ -152,8 +153,8 @@ function draw() {
   canvas.dataset.alt = state.alt.toFixed(1);
   canvas.dataset.fov = state.fov.toFixed(1);
   canvas.dataset.picks = String(picks.length);
-  $("sky-when").textContent = whenText(d);
-  $("sky-where").textContent = t("sk_whereLine", placeName(), dirText(state.az));
+  setRuby($("sky-when"), whenText(d));
+  setRuby($("sky-where"), tm("sk_whereLine", placeName(), dirText(state.az)));
   if (selected) drawSelection();
   // 描き終わって picks が そろってから 読み上げる
   if (announceNext) { announceNext = false; sayLook(); }
@@ -180,7 +181,7 @@ function drawSelection() {
 
 function placeName() {
   const found = PLACES.find(p => p.id === state.place);
-  return t(found ? found.nameKey : "sk_place_here");
+  return tm(found ? found.nameKey : "sk_place_here");
 }
 
 /** 次の 1 枚を 予約する。止まって いる ときは 描き直しを 1 回だけ */
@@ -234,7 +235,7 @@ function goNow() {
   });
   $("sky-now").classList.add("is-on");
   $("sky-shift").value = "0";
-  $("sky-shift-label").textContent = t("c_skyNow");
+  setRuby($("sky-shift-label"), tm("c_skyNow"));
   $("sky-date").value = localInputValue(skyDate());
   invalidate();
 }
@@ -249,9 +250,9 @@ function setShift(minutes) {
   $("sky-now").classList.remove("is-on");
   state.skyMs = Date.now() + minutes * 60000;
   const h = Math.trunc(minutes / 60), m = Math.abs(minutes % 60);
-  const mm = m ? t("sk_shiftMinPart", pad2(m)) : "";
-  $("sky-shift-label").textContent = minutes === 0 ? t("c_skyNow")
-    : t(minutes > 0 ? "sk_shiftPlus" : "sk_shiftMinus", Math.abs(h), mm);
+  const mm = m ? tm("sk_shiftMinPart", pad2(m)) : "";
+  setRuby($("sky-shift-label"), minutes === 0 ? tm("c_skyNow")
+    : tm(minutes > 0 ? "sk_shiftPlus" : "sk_shiftMinus", Math.abs(h), mm));
   $("sky-date").value = localInputValue(skyDate());
   invalidate();
 }
@@ -360,13 +361,13 @@ function sayLook() {
   const read = $("sky-read");
   if (!read) return;
   const q = centerPick();
-  read.textContent = [
+  setRuby(read, [
     // 方角は ことばだけだと 22.5 度ごとで、矢印を 押しても 変わらない ことが 多い。
     // 動いた ことが 分かる ように 度も 言う
-    t("sk_readLook", dirText(state.az), state.alt.toFixed(0), state.fov.toFixed(0),
+    tm("sk_readLook", dirText(state.az), state.alt.toFixed(0), state.fov.toFixed(0),
       norm360(state.az).toFixed(0)),
-    q ? t("sk_readNear", nearName(q)) : t("sk_readNone"),
-  ].join(t("sk_sep"));
+    q ? tm("sk_readNear", nearName(q)) : tm("sk_readNone"),
+  ].join(tm("sk_sep")));
 }
 
 /**
@@ -377,7 +378,7 @@ function sayLook() {
 function nearName(q) {
   const title = pickText(q).title;
   if (q.kind !== "star") return title;
-  return title + t("sk_sep") + t("sk_mag", starMag(q.i).toFixed(1));
+  return title + tm("sk_sep") + tm("sk_mag", starMag(q.i).toFixed(1));
 }
 
 /** 押した もの・まんなかの ものの 名前と 説明 */
@@ -388,22 +389,22 @@ function pickText(q) {
   }
   if (q.kind === "planet") {
     return {
-      title: t("sk_planet_" + q.body.id),
-      sub: t("sk_tipPlanet", q.body.mag.toFixed(1), q.body.dist.toFixed(2),
+      title: tm("sk_planet_" + q.body.id),
+      sub: tm("sk_tipPlanet", q.body.mag.toFixed(1), q.body.dist.toFixed(2),
         (q.body.dist * 8.317).toFixed(0)),
     };
   }
   if (q.kind === "moon") {
     const ph = moonPhase(jdTT(julianDay(skyDate())));
     return {
-      title: t("sk_moon"),
-      sub: t("sk_tipMoon", (ph.illum * 100).toFixed(0),
+      title: tm("sk_moon"),
+      sub: tm("sk_tipMoon", (ph.illum * 100).toFixed(0),
         Math.round(q.body.distKm).toLocaleString(currentLang())),
     };
   }
   return {
-    title: t("sk_sun"),
-    sub: t("sk_tipSun", (q.body.distAU * 149597870.7 / 1e6).toFixed(1),
+    title: tm("sk_sun"),
+    sub: tm("sk_tipSun", (q.body.distAU * 149597870.7 / 1e6).toFixed(1),
       (q.body.distAU * 8.317).toFixed(1)),
   };
 }
@@ -415,9 +416,9 @@ function showTip(q) {
   const sub = named.sub;
   tip.innerHTML = "";
   const b = document.createElement("b");
-  b.textContent = title;
+  setRuby(b, title);
   const s = document.createElement("span");
-  s.textContent = t("sk_tipAlt", q.alt.toFixed(0), sub);
+  setRuby(s, tm("sk_tipAlt", q.alt.toFixed(0), sub));
   tip.append(b, s);
   tip.classList.remove("is-hidden");
 }
@@ -432,7 +433,7 @@ function buildControls() {
     b.type = "button";
     b.className = "seg-btn";
     b.dataset.sec = String(s.perSec);
-    b.textContent = t(s.labelKey);
+    setRuby(b, tm(s.labelKey));
     b.setAttribute("aria-pressed", String(s.perSec === 0));
     b.addEventListener("click", () => setSpeed(s.perSec));
     speeds.append(b);
@@ -486,7 +487,7 @@ function buildControls() {
     });
     $("sky-now").classList.remove("is-on");
     $("sky-shift").value = "0";
-    $("sky-shift-label").textContent = t("sk_pickedWhen");
+    setRuby($("sky-shift-label"), tm("sk_pickedWhen"));
     invalidate();
   });
   $("sky-shift").addEventListener("input", () => setShift(Number($("sky-shift").value)));
@@ -504,7 +505,7 @@ function refreshLabels() {
   const speeds = $("sky-speed");
   if (speeds) {
     speeds.querySelectorAll(".seg-btn").forEach((b, i) => {
-      if (SPEEDS[i]) b.textContent = t(SPEEDS[i].labelKey);
+      if (SPEEDS[i]) setRuby(b, tm(SPEEDS[i].labelKey));
     });
   }
   const sel = $("sky-place");
@@ -516,7 +517,7 @@ function refreshLabels() {
   }
   const note = $("sky-note");
   if (note && state.place === "here" && note.textContent) {
-    note.textContent = t("sk_geoAt", state.lat.toFixed(2), state.lon.toFixed(2));
+    setRuby(note, tm("sk_geoAt", state.lat.toFixed(2), state.lon.toFixed(2)));
   }
 }
 
@@ -525,20 +526,20 @@ function useGeolocation() {
   const sel = $("sky-place");
   if (!navigator.geolocation) {
     sel.value = state.place;
-    $("sky-note").textContent = t("sk_geoNo");
+    setRuby($("sky-note"), tm("sk_geoNo"));
     return;
   }
-  $("sky-note").textContent = t("sk_geoSearch");
+  setRuby($("sky-note"), tm("sk_geoSearch"));
   navigator.geolocation.getCurrentPosition(pos => {
     state.place = "here";
     state.lat = pos.coords.latitude;
     state.lon = pos.coords.longitude;
-    $("sky-note").textContent = t("sk_geoAt", state.lat.toFixed(2), state.lon.toFixed(2));
+    setRuby($("sky-note"), tm("sk_geoAt", state.lat.toFixed(2), state.lon.toFixed(2)));
     save();
     invalidate();
   }, () => {
     sel.value = state.place;
-    $("sky-note").textContent = t("sk_geoFail");
+    setRuby($("sky-note"), tm("sk_geoFail"));
   }, { timeout: 8000, maximumAge: 600000 });
 }
 
