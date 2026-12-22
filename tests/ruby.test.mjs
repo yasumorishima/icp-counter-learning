@@ -18,7 +18,7 @@ const bad = [];
 let marks = 0;
 
 for (const [key, text] of Object.entries(JA)) {
-  const rest = text.replace(/[一-龥々]+《[ぁ-ん]+》/g, () => { marks += 1; return ""; });
+  const rest = text.replace(/(?:｜[^｜《》]+|[一-龥々]+)《[ぁ-ん]+》/g, () => { marks += 1; return ""; });
   if (/[一-龥々]/.test(rest)) bad.push(key + ": 読みの無い漢字がある  " + rest);
   if (/[《》｜]/.test(rest)) bad.push(key + ": 読みの書き方がちがう  " + rest);
   // 分かち書きに戻っていないか（かなと漢字の間の半角空白）。曜日の並びだけは、空白で区切った一覧
@@ -47,7 +47,16 @@ reads("30日《にち》", "30日《にち》");
 reads("1人《にん》", "｜1人《ひとり》");
 reads("2人《にん》", "｜2人《ふたり》");
 reads("5人《にん》", "5人《にん》");
+for (const [n, yomi] of [[100, "ぽん"], [1000, "ぼん"], [10000, "ほん"]]) reads(n + "本《ほん》", n + "本《" + yomi + "》");
+for (const [n, yomi] of [[2, "はこ"], [3, "ぱこ"], [4, "はこ"], [5, "はこ"], [6, "ぱこ"], [7, "はこ"], [8, "ぱこ"], [9, "はこ"], [10, "ぱこ"]]) {
+  reads(n + "箱《はこ》", n + "箱《" + yomi + "》");
+}
 assert.equal(plain(fitCounts("2日《にち》間《かん》")), "2日間");
+// 組み立てた文を別の文に入れると 2 回通る。2 回目で形が変わらないこと
+for (const text of ["1日《ついたち》", "2日《にち》", "20日《にち》", "1人《にん》", "2人《にん》", "3分《ふん》", "6箱《はこ》"]) {
+  const once = fitCounts(text);
+  assert.equal(fitCounts(once), once);
+}
 
 if (bad.length) {
   bad.forEach(line => console.log("FAIL  " + line));

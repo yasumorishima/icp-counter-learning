@@ -20,7 +20,8 @@ const BOX = "ruby-text";
 
 const KANJI = "一-龥々〆";
 const MARK = new RegExp("(?:｜([^｜《》]+)|([" + KANJI + "]+))《([^《》]*)》", "g");
-const COUNTED = /(\d+)(分|本|日|人)《([^《》]*)》/g;
+// ｜ の付いたものは、もう直してある（組み立てた文を別の文に入れると、2 回通る）
+const COUNTED = /(｜?)(\d+)(分|本|日|人|箱)《([^《》]*)》/g;
 
 const DAYS = {
   2: "ふつか", 3: "みっか", 4: "よっか", 5: "いつか", 6: "むいか", 7: "なのか",
@@ -31,11 +32,13 @@ const DAYS = {
  * 数で読みが変わるもの（3分《ぷん》・5分《ふん》・2日《ふつか》・1人《ひとり》）を、入った数に合わせる。
  * 1日だけは意味で変わる。日付は辞書に《ついたち》と書き、日数は《にち》と書く。
  */
-function fitCount(all, digits, unit, yomi) {
+function fitCount(all, done, digits, unit, yomi) {
+  if (done) return all;
   const n = Number(digits);
   const tail = n % 10;
   if (unit === "分") return digits + "分《" + ([0, 1, 3, 4, 6, 8].includes(tail) ? "ぷん" : "ふん") + "》";
-  if (unit === "本") return digits + "本《" + (tail === 3 ? "ぼん" : [0, 1, 6, 8].includes(tail) ? "ぽん" : "ほん") + "》";
+  if (unit === "本") return digits + "本《" + (tail === 3 || n % 10000 === 1000 ? "ぼん" : n && n % 10000 === 0 ? "ほん" : [0, 1, 6, 8].includes(tail) ? "ぽん" : "ほん") + "》";
+  if (unit === "箱") return digits + "箱《" + ([0, 3, 6, 8].includes(tail) ? "ぱこ" : "はこ") + "》";
   if (unit === "人") {
     if (n === 1) return "｜1人《ひとり》";
     if (n === 2) return "｜2人《ふたり》";

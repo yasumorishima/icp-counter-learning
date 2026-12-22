@@ -168,7 +168,8 @@ const RUBY_KEY = "kimaru.ruby";
 /** 既定は出す。消すのは CSS だけで（html[data-ruby="off"]）、文は書き直さない */
 function applyRuby(on) {
   document.documentElement.dataset.ruby = on ? "on" : "off";
-  $("ruby-toggle").setAttribute("aria-pressed", on ? "true" : "false");
+  const button = $("ruby-toggle");
+  if (button) button.setAttribute("aria-pressed", on ? "true" : "false");
 }
 
 function setupRuby() {
@@ -180,7 +181,11 @@ function setupRuby() {
   }
   applyRuby(stored !== "off");
 
-  $("ruby-toggle").addEventListener("click", () => {
+  // sw.js はファイルを 1 つずつ新しくするので、配備の直後は、ボタンの無い前の index.html と組になることがある。
+  // ここで落ちると画面全体が動かなくなる
+  const button = $("ruby-toggle");
+  if (!button) return;
+  button.addEventListener("click", () => {
     const on = document.documentElement.dataset.ruby === "off";
     applyRuby(on);
     try {

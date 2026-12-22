@@ -534,7 +534,8 @@ export function describeStar(i) {
   const conText = (conName(con, lang) || "").replace(/座$/, "座《ざ》") || null;
   const greek = s[5] >= 0 ? BAYER_LETTERS[s[5]] : null;
   const bayer = greek && conText ? bayerText(greek, con, conText, lang) : null;
-  const proper = starProperName(s[4], lang);
+  // 漢字の入る固有名は「ポラリス（北極星）」だけ。canvas にも出す名前なので、読みはここで足す
+  const proper = (starProperName(s[4], lang) || "").replace("北極星", "北極星《ほっきょくせい》") || null;
   const title = proper || bayer
     || (conText ? tm("sk_starInCon", conText) : tm("sk_starOnly"));
   const parts = [];
