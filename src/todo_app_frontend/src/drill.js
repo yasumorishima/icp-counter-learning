@@ -474,7 +474,7 @@ function renderChallenge() {
       : '<p class="challenge-line">' + th("dr_challengeLeft", state.done, state.total, state.left) + "</p>";
 
   box.innerHTML =
-    '<p class="challenge-title">' + escapeText(challengeName(state.name)) + "</p>" +
+    '<p class="challenge-title">' + rubyHtml(escapeText(challengeName(state.name))) + "</p>" +
     line +
     '<div class="challenge-bar"><span class="challenge-fill" style="width:' + percent + '%"></span></div>' +
     '<div class="challenge-actions">' +

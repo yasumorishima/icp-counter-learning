@@ -30,17 +30,34 @@ function readRaw() {
   }
 }
 
+const number = value => (Number.isFinite(value) ? value : 0);
+
+/** 記録の書き出しを読みこむと、よそで作られた値も入る。画面の HTML に組み込むので、形をしぼる */
+function cleanUnits(units) {
+  if (!units || typeof units !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(units)
+      .filter(([, u]) => u && typeof u === "object")
+      .map(([id, u]) => [id, { tried: number(u.tried), right: number(u.right), last: number(u.last), best: number(u.best), at: number(u.at) }])
+  );
+}
+
+function cleanTimes(times) {
+  if (!times || typeof times !== "object") return {};
+  return Object.fromEntries(Object.entries(times).map(([key, best]) => [key, number(best)]));
+}
+
 function normalize(p) {
   return {
-    id: p.id,
+    id: p.id.replace(/[^\w-]/g, ""),
     name: typeof p.name === "string" ? p.name.slice(0, MAX_NAME) : "",
     face: migrateFace(p.face),
     grade: Number.isInteger(p.grade) ? p.grade : 1,
     stars: Number.isFinite(p.stars) ? p.stars : 0,
     days: Array.isArray(p.days) ? p.days.filter(d => typeof d === "string").slice(-400) : [],
-    units: p.units && typeof p.units === "object" ? p.units : {},
+    units: cleanUnits(p.units),
     challenge: p.challenge && typeof p.challenge === "object" ? p.challenge : undefined,
-    times: p.times && typeof p.times === "object" ? p.times : {},
+    times: cleanTimes(p.times),
   };
 }
 

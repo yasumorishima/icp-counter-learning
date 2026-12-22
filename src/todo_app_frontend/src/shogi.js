@@ -10,12 +10,16 @@ import {
   refereed, repetitionVerdict, declarationVerdict, declarationPoint, repetitionScore,
 } from "./shogi-referee";
 import { sounds, confetti } from "./effects";
-import { t, tm } from "./i18n";
+import { t, tm, currentLang } from "./i18n";
 import { plain, rubyHtml, setRuby } from "./ruby";
 import { markSvg } from "./faces";
 
 /** 駒の 名前。文章の 中で 名ざしする ぶんだけ ことばに あわせる（盤の 字は 漢字の まま） */
 const pieceName = type => tm("sg_pc" + type);
+/** 文章の中のマスの名前。「７六」の段は漢数字なので、読みを付ける */
+const RANK_YOMI = ["いち", "に", "さん", "よん", "ご", "ろく", "なな", "はち", "きゅう"];
+const squareName = sq =>
+  R.squareText(sq) + (currentLang() === "ja" ? "《" + RANK_YOMI[(sq / 9) | 0] + "》" : "");
 /** 駒の うごきかたの 説明 */
 const howText = type => tm("sg_how" + type);
 /** あいての つよさの 呼び名 */
@@ -650,8 +654,8 @@ async function askHint() {
   const drop = R.moveDrop(m);
   hint = { from: drop ? -1 : R.moveFrom(m), to };
   hintText = drop
-    ? tm("sg_hintDrop", pieceName(drop), R.squareText(to))
-    : tm("sg_hintMove", R.squareText(to));
+    ? tm("sg_hintDrop", pieceName(drop), squareName(to))
+    : tm("sg_hintMove", squareName(to));
   render();
 }
 

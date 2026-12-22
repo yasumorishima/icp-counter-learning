@@ -2400,6 +2400,37 @@ for (const width of [320, 390]) {
       await rp.click("#quiz-quit");
     }
   }
+  // 押したあとに だけ 出る 文も 見る（チャレンジの さいちゅう・しょうじょう・将棋の ヒント）
+  await rp.click('[data-challenge="month"]');
+  await rp.waitForSelector('[data-challenge="stop"]', { timeout: 30000 });
+  await see("30日チャレンジ中");
+  check("the challenge under way is named, with readings",
+    (await rp.locator(".challenge-title").textContent()) === "30日チャレンジ"
+      && (await rp.locator(".challenge-title rt").count()) > 0,
+    await rp.locator(".challenge-title").textContent());
+  await rp.goto(`${BASE}#/shoujou`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("#view-award:not(.is-hidden)", { timeout: 30000 });
+  await see("30日の賞状");
+  await rp.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("drill.records.v1"));
+    data.profiles[0].challenge.name = "dr_challengeSummer";
+    localStorage.setItem("drill.records.v1", JSON.stringify(data));
+  });
+  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+  await rp.reload({ waitUntil: "domcontentloaded" });
+  await rp.waitForSelector('[data-challenge="stop"]', { timeout: 30000 });
+  await see("夏休みチャレンジ中");
+  await rp.goto(`${BASE}#/shogi`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("#shogi-setup:not(.is-hidden)", { timeout: 30000 });
+  await rp.click("#shogi-start");
+  await rp.waitForSelector("#shogi-play:not(.is-hidden)", { timeout: 30000 });
+  await see("将棋の対局");
+  await rp.click("#shogi-hint");
+  await rp.waitForFunction(() => document.getElementById("shogi-help").textContent.includes("どうかな"), null, { timeout: 30000 });
+  await see("将棋のヒント");
+  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+  await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
+
   check("every kanji on the screen carries its reading", bare.length === 0, bare.slice(0, 4).join(" | "));
   check("the way readings are written in the dictionary never shows", marks.length === 0, marks.slice(0, 4).join(" | "));
   check("readings are shown on every screen", few.length === 0, few.join(" "));
@@ -2455,6 +2486,42 @@ for (const width of [320, 390]) {
   check("the English screen has no reading button and no readings",
     !(await rp.locator("#ruby-toggle").isVisible()) && (await look()).shown === 0);
   await rb.context.close();
+}
+
+// 配備の 直後は、sw.js が 前の index.html と 新しい index.js を 組に して 出す ことが ある。
+// 新しい ボタンが 無い 画面でも 動きだすか
+{
+  const old = await newPage(390, 844);
+  // 起動する 前（DOMContentLoaded より 先）に ボタンを 抜く。route で HTML を 差しかえると、
+  // Chromium が ローカルの replica への 通信を 止めて しまい、別の わけで 動かない
+  await old.page.addInitScript(() => {
+    new MutationObserver(() => document.getElementById("ruby-toggle")?.remove())
+      .observe(document, { childList: true, subtree: true });
+  });
+  await old.page.goto(BASE, { waitUntil: "domcontentloaded" });
+  const ready = await old.page.waitForSelector("body[data-ready='1']", { timeout: 15000 }).then(() => true, () => false);
+  check("the new script still starts on the page from before the reading button",
+    ready && (await old.page.locator("#ruby-toggle").count()) === 0);
+  await old.context.close();
+}
+
+// よそで 作られた 記録を 読みこんでも、画面の HTML に ならないか
+{
+  const im = await newPage(390, 844);
+  await im.page.goto(`${BASE}#/kiroku`, { waitUntil: "domcontentloaded" });
+  await im.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  const bad = '"><img class="injected" src="x">';
+  await im.page.setInputFiles("#kiroku-file", {
+    name: "kiroku.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ current: "p1", profiles: [
+      { id: "p1", name: "ゆうた", stars: 3, days: [], units: { "g1-add": { tried: bad, right: 8, last: 80, best: bad } } },
+      { id: "p2" + bad, name: bad, units: {} },
+    ] })),
+  });
+  await im.page.waitForFunction(() => document.querySelectorAll(".person").length === 2, null, { timeout: 30000 });
+  check("a record file made elsewhere cannot put tags on the page",
+    (await im.page.locator(".injected").count()) === 0 && (await im.page.locator(".kiroku-table tbody tr").count()) === 1);
+  await im.context.close();
 }
 
 // ---- トップが スマホの 1 画面に 入るか（2026-09-20） ----------------------
