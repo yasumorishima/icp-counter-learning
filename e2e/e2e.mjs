@@ -2411,15 +2411,6 @@ for (const width of [320, 390]) {
   await rp.goto(`${BASE}#/shoujou`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#view-award:not(.is-hidden)", { timeout: 30000 });
   await see("30日の賞状");
-  await rp.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("drill.records.v1"));
-    data.profiles[0].challenge.name = "dr_challengeSummer";
-    localStorage.setItem("drill.records.v1", JSON.stringify(data));
-  });
-  await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
-  await rp.reload({ waitUntil: "domcontentloaded" });
-  await rp.waitForSelector('[data-challenge="stop"]', { timeout: 30000 });
-  await see("夏休みチャレンジ中");
   await rp.goto(`${BASE}#/shogi`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#shogi-setup:not(.is-hidden)", { timeout: 30000 });
   await rp.click("#shogi-start");
@@ -2430,6 +2421,20 @@ for (const width of [320, 390]) {
   await see("将棋のヒント");
   await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
+
+  // 夏休みの ほうは 8月の 時計で 始める（将棋の 考える 時間に ひびくので、別の 画面で）
+  const summer = await newPage(390, 844, { timezoneId: "Asia/Tokyo" });
+  await summer.context.clock.setFixedTime(new Date("2026-08-01T03:00:00Z"));
+  await openDrill(summer.page);
+  await summer.page.fill("#who-input", "なつ");
+  await summer.page.click("#who-add");
+  await summer.page.click('[data-challenge="summer"]');
+  await summer.page.waitForSelector('[data-challenge="stop"]', { timeout: 30000 });
+  const summerTitle = summer.page.locator(".challenge-title");
+  check("the summer challenge under way is named, with readings",
+    (await summerTitle.textContent()) === "夏休みチャレンジ" && (await summerTitle.locator("rt").count()) > 0,
+    await summerTitle.textContent());
+  await summer.context.close();
 
   check("every kanji on the screen carries its reading", bare.length === 0, bare.slice(0, 4).join(" | "));
   check("the way readings are written in the dictionary never shows", marks.length === 0, marks.slice(0, 4).join(" | "));
