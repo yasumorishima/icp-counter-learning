@@ -3002,6 +3002,28 @@ check("opening the same season again lays it out the same way",
       check(`the 3D ${mode} screen fits ${width}px and is easy to press`, got.over <= 0 && got.small === 0 && got.out.length === 0, JSON.stringify(got));
     }
   }
+
+  // ことばと 文字の 大きさを 変えても、ボタンの 字が ふちに さわらない
+  await sp.setViewportSize({ width: 320, height: 844 });
+  const tight = [];
+  for (const lang of ["ja", "en"]) {
+    await sp.selectOption("#lang-select", lang);
+    for (const size of ["m", "l", "xl"]) {
+      for (const mode of ["shape", "volume"]) {
+        await sp.evaluate(s => { document.documentElement.dataset.size = s; }, size);
+        await sp.click(`[data-mode="${mode}"]`);
+        tight.push(...(await sp.$$eval(".solid-panel button, .solid-panel a", els => els
+          .filter(el => el.getClientRects().length)
+          .filter(el => {
+            const box = el.getBoundingClientRect(), range = document.createRange();
+            range.selectNodeContents(el);
+            const text = range.getBoundingClientRect();
+            return text.left < box.left + 3 || text.right > box.right - 3;
+          }).map(el => el.textContent))).map(text => `${lang} ${size} ${text}`));
+      }
+    }
+  }
+  check("the words fit inside the 3D buttons at every text size in both languages", tight.length === 0, tight.join(" | "));
   await one.context.close();
 }
 
