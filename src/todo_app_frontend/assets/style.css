@@ -2037,7 +2037,7 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 }
 .solid-canvas:active { cursor: grabbing; }
 .solid-canvas:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
-.solid-turns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
+.solid-turns { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; }
 .solid-turns .btn-ghost { justify-content: center; padding-inline: 6px; }
 .solid-hint { margin: 2px 0 6px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
 .solid-panel input[type="range"] { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0; accent-color: var(--grape-ink); }
@@ -2048,6 +2048,8 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .solid-size { grid-template-columns: 6.6em 48px minmax(0, 1fr) 48px; margin-top: 8px; }
 .solid-put .solid-size-name, .solid-put .cta { grid-column: 1 / -1; }
 #solid-toggle { width: 100%; }
+#solid-reset { grid-column: 1 / -1; }
+.solid-step[aria-disabled="true"] { opacity: 0.45; cursor: default; transform: none; }
 /* いちばん せまい 端末では つまみが 20px しか 残らない。−と＋だけに する */
 @media (max-width: 359px) {
   .solid-size { grid-template-columns: minmax(0, 1fr) 48px 48px; }

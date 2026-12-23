@@ -18,6 +18,8 @@ export const solidEn = {
   so_cylinder: "Cylinder",
   so_left: "Left",
   so_right: "Right",
+  so_up: "Up",
+  so_down: "Down",
   so_reset: "Reset",
   so_open: "Unfold",
   so_close: "Fold",
@@ -37,8 +39,8 @@ export const solidEn = {
   so_less: "{0}: less",
   so_more: "{0}: more",
   so_unit: "Each cube is 1 cm on every side. Its volume is 1 cm3.",
-  so_layer: "A full layer: {0} × {1} = {2} cubes",
-  so_total: "{0} layers: {1} × {0} = {2} cubes",
+  so_layer: "Cubes in one layer: {0} × {1} = {2}",
+  so_total: "Cubes in the whole box: {1} × {0} = {2}",
   so_volume: "Volume of the box: {0} × {1} × {2} = {3} cm3",
 };
 
@@ -60,6 +62,8 @@ export const solidJa = {
   so_cylinder: "円柱《えんちゅう》",
   so_left: "左《ひだり》へ",
   so_right: "右《みぎ》へ",
+  so_up: "上《うえ》へ",
+  so_down: "下《した》へ",
   so_reset: "元《もと》の向《む》き",
   so_open: "開《ひら》く",
   so_close: "組《く》み立《た》てる",
