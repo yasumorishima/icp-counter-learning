@@ -21,6 +21,7 @@ import { drillWordEn, drillWordJa } from "./i18n-drill-word";
 import { shogiEn, shogiJa } from "./i18n-shogi";
 import { skyEn, skyJa } from "./i18n-sky";
 import { asobiEn, asobiJa } from "./i18n-asobi";
+import { solidEn, solidJa } from "./i18n-solid";
 import { fitCounts, plain, rubyHtml } from "./ruby";
 
 export const LANGS = [
@@ -32,8 +33,8 @@ export const LANGS = [
 export const RTL = [];
 
 const DICT = {
-  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn },
-  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa },
+  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn },
+  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa },
 };
 
 const STORAGE_KEY = "kimaru.lang";

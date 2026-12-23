@@ -283,6 +283,12 @@
                             <span class="time-go" data-t="c_timeGo">60秒</span>
                         </button>
 
+                        <a class="time-card solid-card" href="#/rittai">
+                            <span class="time-label" data-t="so_card">立体を見る</span>
+                            <span class="time-best" data-t="so_cardNote"></span>
+                            <span class="time-go" data-t="so_cardGo">見る</span>
+                        </a>
+
                         <div id="challenge-box" class="challenge is-hidden"></div>
                     </div>
                 </div>
@@ -418,6 +424,77 @@
                         <p data-t="c_skyAbout4"></p>
                         <p class="sky-credit"><span data-t="c_skyCredit1"></span> <b>Yale Bright Star Catalogue</b> <span data-t="c_skyCredit2"></span> <b>d3-celestial</b> <span data-t="c_skyCredit3"></span> <a href="/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener" data-t="c_skyCreditLink"></a></p>
                     </details>
+                </div>
+            </section>
+
+            <!-- ============ 立体 ============ -->
+            <section id="view-rittai" class="view is-hidden">
+                <div class="panel solid-panel">
+                    <div class="solid-top">
+                        <h2 class="panel-title" data-t="so_title">立体</h2>
+                        <a class="btn-ghost" href="#/drill" data-t="c_back">もどる</a>
+                    </div>
+                    <div class="sky-seg solid-seg" role="group" data-t-aria="so_modes">
+                        <button type="button" class="seg-btn" data-mode="shape" data-t="so_modeShape"></button>
+                        <button type="button" class="seg-btn" data-mode="volume" data-t="so_modeVolume"></button>
+                    </div>
+
+                    <canvas id="solid-canvas" class="solid-canvas" tabindex="0" role="img"></canvas>
+                    <p class="solid-hint" data-t="so_hint"></p>
+
+                    <div id="solid-shape-box">
+                        <button type="button" id="solid-toggle" class="cta"></button>
+                        <input type="range" id="solid-open" min="0" max="100" step="1" value="0" data-t-aria="so_openRange">
+                        <div class="sky-seg solid-seg" role="group" data-t-aria="so_shapes">
+                            <button type="button" class="seg-btn" data-shape="cube" data-t="so_cube"></button>
+                            <button type="button" class="seg-btn" data-shape="cuboid" data-t="so_cuboid"></button>
+                            <button type="button" class="seg-btn" data-shape="prism" data-t="so_prism"></button>
+                            <button type="button" class="seg-btn" data-shape="cylinder" data-t="so_cylinder"></button>
+                        </div>
+                        <p id="solid-fact" class="solid-text" role="status"></p>
+                    </div>
+
+                    <div id="solid-volume-box" class="is-hidden">
+                        <div class="solid-put">
+                            <label for="solid-put" class="solid-size-name"><span data-t="so_put"></span> <b id="solid-put-now"></b></label>
+                            <button type="button" class="btn-ghost solid-step" data-step="put" data-by="-1">−</button>
+                            <input type="range" id="solid-put" min="0" max="24" step="1">
+                            <button type="button" class="btn-ghost solid-step" data-step="put" data-by="1">＋</button>
+                            <button type="button" id="solid-layer-put" class="cta"></button>
+                        </div>
+                        <div class="solid-sizes">
+                            <div class="solid-size">
+                                <label for="solid-depth" class="solid-size-name"><span data-t="so_depth"></span> <b id="solid-depth-now"></b></label>
+                                <button type="button" class="btn-ghost solid-step" data-step="depth" data-by="-1">−</button>
+                                <input type="range" id="solid-depth" min="1" max="6" step="1">
+                                <button type="button" class="btn-ghost solid-step" data-step="depth" data-by="1">＋</button>
+                            </div>
+                            <div class="solid-size">
+                                <label for="solid-width" class="solid-size-name"><span data-t="so_width"></span> <b id="solid-width-now"></b></label>
+                                <button type="button" class="btn-ghost solid-step" data-step="width" data-by="-1">−</button>
+                                <input type="range" id="solid-width" min="1" max="6" step="1">
+                                <button type="button" class="btn-ghost solid-step" data-step="width" data-by="1">＋</button>
+                            </div>
+                            <div class="solid-size">
+                                <label for="solid-height" class="solid-size-name"><span data-t="so_height"></span> <b id="solid-height-now"></b></label>
+                                <button type="button" class="btn-ghost solid-step" data-step="height" data-by="-1">−</button>
+                                <input type="range" id="solid-height" min="1" max="6" step="1">
+                                <button type="button" class="btn-ghost solid-step" data-step="height" data-by="1">＋</button>
+                            </div>
+                        </div>
+                        <div class="solid-sum" role="status">
+                            <p id="solid-layer"></p>
+                            <p id="solid-total"></p>
+                            <p id="solid-volume" class="solid-answer"></p>
+                        </div>
+                        <p class="solid-text" data-t="so_unit"></p>
+                    </div>
+
+                    <div class="solid-turns">
+                        <button type="button" id="solid-left" class="btn-ghost" data-t="so_left"></button>
+                        <button type="button" id="solid-reset" class="btn-ghost" data-t="so_reset"></button>
+                        <button type="button" id="solid-right" class="btn-ghost" data-t="so_right"></button>
+                    </div>
                 </div>
             </section>
 

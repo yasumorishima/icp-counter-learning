@@ -1965,7 +1965,7 @@ for (const [file, want, ends] of [
   // 名前が 付いて いるかを 画面ごとに 総なめする（1 つでも 無ければ そこで 詰む）。
   const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi",
     "#/asobi/mogura", "#/asobi/fuusen", "#/asobi/kotoba", "#/asobi/sakana",
-    "#/asobi/oekaki", "#/asobi/oto", "#/shien"];
+    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/shien"];
   let namedTotal = 0;
   const unnamed = [];
   for (const hash of NAME_SCREENS) {
@@ -2068,7 +2068,7 @@ for (const [file, want, ends] of [
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
     ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
-    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["support", "#/support"]]) {
+    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
@@ -2159,7 +2159,7 @@ for (const [file, want, ends] of [
 
   // ことばは 2 つ、どの 画面からでも 選べる
   check("both languages are offered", (await ep.locator("#lang-select option").count()) === 2);
-  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (!(await ep.locator("#lang-select").isVisible())) {
@@ -2187,7 +2187,7 @@ for (const [file, want, ends] of [
 async function lineStarts(width) {
   const one = await newPage(width, 844);
   const out = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/support"]) {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (hash === "#/drill" && (await one.page.locator("#who-input").count())) {
@@ -2277,7 +2277,7 @@ for (const width of [320, 390]) {
   await noEmoji.page.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
   const seen = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/kiroku", "#/shoujou"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/kiroku", "#/shoujou"]) {
     await noEmoji.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await noEmoji.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     const found = await noEmoji.page.evaluate(() => {
@@ -2380,7 +2380,7 @@ for (const width of [320, 390]) {
     if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
     if (got.shown === 0) few.push(name);
   };
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/kiroku", "#/shoujou", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/kiroku", "#/shoujou", "#/support"]) {
     await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
@@ -2859,6 +2859,120 @@ check("opening the same season again lays it out the same way",
   check("the season still colours the page when movement is off",
     quiet.season === "winter" && quiet.bg === seasons[3].bg, `${quiet.season} ${quiet.bg}`);
   await calm.context.close();
+}
+
+// ---- 立体 ------------------------------------------------------------------
+
+{
+  const one = await newPage(390, 844, { timezoneId: "Asia/Tokyo" });
+  const sp = one.page;
+  const data = () => sp.$eval("#solid-canvas", el => ({ ...el.dataset }));
+  // 描くのは 次の コマ。決まった 時間を 待つと こんで いる 機械で 間に 合わないので、コマを 数える
+  const settle = () => sp.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  // 絵の 中に 何色 あるか。まっ白な 画面を「描けた」と 数えない
+  const inks = () => sp.$eval("#solid-canvas", el => {
+    const px = el.getContext("2d").getImageData(0, 0, el.width, el.height).data;
+    const seen = new Set();
+    for (let i = 0; i < px.length; i += 4 * 37) if (px[i + 3] === 255) seen.add(px[i] + "," + px[i + 1] + "," + px[i + 2]);
+    return seen.size;
+  });
+
+  await sp.goto(BASE + "#/drill", { waitUntil: "domcontentloaded" });
+  await sp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  await sp.fill("#who-input", "ゆうた");
+  await sp.click("#who-add");
+  await sp.click('a[href="#/rittai"]');
+  await sp.waitForSelector("#view-rittai:not(.is-hidden)", { timeout: 30000 });
+  await settle();
+  check("the 3D shapes open from the drill and something is drawn", (await inks()) >= 3, String(await inks()));
+
+  const before = await data();
+  const box = await sp.locator("#solid-canvas").boundingBox();
+  await sp.mouse.move(box.x + 150, box.y + 120);
+  await sp.mouse.down();
+  await sp.mouse.move(box.x + 230, box.y + 150, { steps: 4 });
+  await sp.mouse.up();
+  await settle();
+  const dragged = await data();
+  check("a finger turns the shape",
+    Math.abs(dragged.yaw - before.yaw - 48) < 1 && Math.abs(dragged.pitch - before.pitch - 18) < 1,
+    JSON.stringify([before, dragged]));
+  await sp.focus("#solid-canvas");
+  await sp.keyboard.press("ArrowLeft");
+  await settle();
+  check("the arrow keys turn it too", Math.abs((await data()).yaw - dragged.yaw + 12) < 0.2);
+  await sp.click("#solid-reset");
+  await settle();
+  check("the view can be put back", (await data()).yaw === before.yaw && (await data()).pitch === before.pitch);
+
+  for (const shape of ["cube", "cuboid", "prism", "cylinder"]) {
+    await sp.click(`[data-shape="${shape}"]`);
+    await sp.click("#solid-toggle");
+    await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "1.00", null, { timeout: 5000 });
+    const open = await inks();
+    await sp.click("#solid-toggle");
+    await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "0.00", null, { timeout: 5000 });
+    check(`the ${shape} unfolds and folds again`, open >= 3 && (await inks()) >= 3, String(open));
+  }
+
+  // ひらいて いる 途中で 回したり ことばを 変えたり しても、ボタンの ことばは 次に 起きる ことを 言う
+  const toggle = () => sp.$eval("#solid-toggle", el => el.textContent);
+  await sp.click("#solid-toggle");
+  await sp.locator("#solid-canvas").click({ position: { x: 60, y: 60 } });
+  await sp.selectOption("#lang-select", "en");
+  await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "1.00", null, { timeout: 5000 });
+  const named = [await toggle()];
+  await sp.selectOption("#lang-select", "ja");
+  await sp.click("#solid-toggle");
+  await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "0.00", null, { timeout: 5000 });
+  named.push(await toggle());
+  check("the unfold button always says what it will do", named.join() === "Fold,開く", named.join());
+
+  await sp.click('[data-mode="volume"]');
+  for (const [id, v] of [["depth", 5], ["width", 3], ["height", 4]]) {
+    await sp.locator("#solid-" + id).fill(String(v));
+  }
+  await settle();
+  const sums = await sp.$$eval(".solid-sum p", els => els.map(el => el.textContent));
+  check("the volume is worked out from the cubes",
+    /5 × 3 = 15/.test(sums[0]) && /15 × 4 = 60/.test(sums[1]) && /5 × 3 × 4 = 60cm3/.test(sums[2]), sums.join(" | "));
+  // 60 個 つまった 箱を ななめから 見ると、見えるのは 上 15・前 12・横 20 の 47 面
+  check("a full box shows only its outside", (await data()).faces === "47", (await data()).faces);
+  await sp.locator("#solid-put").fill("1");
+  await settle();
+  check("the cubes can be put in one at a time", (await data()).faces === "3", (await data()).faces);
+  const put = () => sp.$eval("#solid-put-now", el => el.textContent);
+  const puts = [];
+  await sp.click('[data-step="put"][data-by="1"]'); puts.push(await put());
+  await sp.click("#solid-layer-put"); puts.push(await put());
+  for (let i = 0; i < 3; i += 1) await sp.click("#solid-layer-put");
+  puts.push(await put());
+  await sp.click("#solid-layer-put"); puts.push(await put());
+  check("cubes go in by one and by a layer, and the box can be emptied",
+    puts.join(" ") === "2個（2cm3） 15個（15cm3） 60個（60cm3） 0個（0cm3）", puts.join(" "));
+
+  for (const width of [320, 390, 768, 1280]) {
+    await sp.setViewportSize({ width, height: 844 });
+    for (const mode of ["shape", "volume"]) {
+      await sp.click(`[data-mode="${mode}"]`);
+      await settle();
+      const got = await sp.evaluate(() => ({
+        over: document.documentElement.scrollWidth - window.innerWidth,
+        small: [...document.querySelectorAll("#view-rittai button, #view-rittai a, #view-rittai input")]
+          .filter(el => el.getClientRects().length && el.getBoundingClientRect().height < 44).length,
+        // 枠は はみ出しを かくすので、ページの 幅では 気づけない。1 つずつ 枠と くらべる
+        out: (() => {
+          const frame = document.querySelector(".solid-panel").getBoundingClientRect();
+          return [...document.querySelectorAll(".solid-panel button, .solid-panel a, .solid-panel input, .solid-panel p, .solid-panel b")]
+            .filter(el => el.getClientRects().length)
+            .filter(el => { const r = el.getBoundingClientRect(); return r.left < frame.left + 8 || r.right > frame.right - 8 || el.scrollWidth > el.clientWidth + 1 && el.tagName === "BUTTON"; })
+            .map(el => el.id || el.textContent);
+        })(),
+      }));
+      check(`the 3D ${mode} screen fits ${width}px and is easy to press`, got.over <= 0 && got.small === 0 && got.out.length === 0, JSON.stringify(got));
+    }
+  }
+  await one.context.close();
 }
 
 await browser.close();

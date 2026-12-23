@@ -12,8 +12,9 @@ import { drillWordJa } from "../src/todo_app_frontend/src/i18n-drill-word.js";
 import { shogiJa } from "../src/todo_app_frontend/src/i18n-shogi.js";
 import { skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
+import { solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
 
-const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa };
+const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa };
 const bad = [];
 let marks = 0;
 
