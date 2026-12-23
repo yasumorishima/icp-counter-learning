@@ -15,6 +15,7 @@ import { drillWordEn, drillWordJa } from "../src/todo_app_frontend/src/i18n-dril
 import { shogiEn, shogiJa } from "../src/todo_app_frontend/src/i18n-shogi.js";
 import { skyEn, skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiEn, asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
+import { solidEn, solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
 
 const PARTS = [
   ["core", coreEn, coreJa],
@@ -23,6 +24,7 @@ const PARTS = [
   ["shogi", shogiEn, shogiJa],
   ["sky", skyEn, skyJa],
   ["asobi", asobiEn, asobiJa],
+  ["solid", solidEn, solidJa],
 ];
 
 let bad = 0;

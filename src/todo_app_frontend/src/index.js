@@ -6,6 +6,7 @@ import { initDrill, renderHome as renderDrillHome, renderKiroku, renderAward } f
 import { initShogi, renderShogi } from "./shogi";
 import { initSky, renderSky, stopSky } from "./sky";
 import { renderAsobi, stopAsobi } from "./asobi";
+import { initSolid, renderSolid, stopSolid } from "./solid";
 import { applySeason, syncThemeColor, watchSeason } from "./season";
 import { startAnalytics, trackPage, isAnalyticsOptedOut, setAnalyticsOptOut } from "./analytics";
 
@@ -300,10 +301,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -355,6 +356,7 @@ function showView(id) {
   if (id !== "view-sky") stopSky();
   // あそびも 同じ。もぐらの タイマーや ふうせんの 描画を 置き去りに しない
   if (id !== "view-asobi") stopAsobi();
+  if (id !== "view-rittai") stopSolid();
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
@@ -399,6 +401,12 @@ async function route() {
     return;
   }
 
+  if (hash === "#/rittai") {
+    showView("view-rittai");
+    renderSolid();
+    return;
+  }
+
   if (hash === "#/drill") {
     showView("view-drill");
     renderDrillHome();
@@ -435,6 +443,7 @@ async function init() {
   initDrill({ show: showView });
   initShogi({ show: showView });
   initSky();
+  initSolid();
   setupSameHashLinks();
   window.addEventListener("hashchange", route);
   // 本番の ホストで、止めて いない ときだけ 読む（CI・ローカルでは 何も しない）
