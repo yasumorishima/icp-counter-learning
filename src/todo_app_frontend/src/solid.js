@@ -233,6 +233,14 @@ function resetView() {
   invalidate();
 }
 
+/** 読み上げられる 所は、変わった ときだけ 書く（同じ 文でも 書き直すと また 読まれる） */
+function say(id, marked) {
+  const el = $(id);
+  if (el.dataset.said === marked) return;
+  el.dataset.said = marked;
+  setRuby(el, marked);
+}
+
 /** ことばと ボタンの 見た目を いまの 状態に そろえる */
 function refresh() {
   const volume = state.mode === "volume";
@@ -245,7 +253,7 @@ function refresh() {
   $("solid-shape-box").classList.toggle("is-hidden", volume);
   $("solid-volume-box").classList.toggle("is-hidden", !volume);
   nameToggle();
-  setRuby($("solid-fact"), tm(FACTS[state.shape]));
+  say("solid-fact", tm(FACTS[state.shape]));
 
   const { depth, width, height, put } = state;
   for (const key of ["depth", "width", "height"]) {
@@ -261,11 +269,13 @@ function refresh() {
   document.querySelectorAll("#view-rittai [data-step]").forEach(b => {
     const key = b.dataset.step, less = b.dataset.by === "-1";
     b.setAttribute("aria-label", t(less ? "so_less" : "so_more", t("so_" + key)));
-    b.disabled = less ? state[key] <= (key === "put" ? 0 : 1) : state[key] >= (key === "put" ? total() : 6);
+    // disabled に すると、押して いた ボタンから キーボードの 焦点が 外れる
+    b.setAttribute("aria-disabled", String(less
+      ? state[key] <= (key === "put" ? 0 : 1) : state[key] >= (key === "put" ? total() : 6)));
   });
-  setRuby($("solid-layer"), tm("so_layer", depth, width, depth * width));
-  setRuby($("solid-total"), tm("so_total", height, depth * width, total()));
-  setRuby($("solid-volume"), tm("so_volume", depth, width, height, total()));
+  say("solid-layer", tm("so_layer", depth, width, depth * width));
+  say("solid-total", tm("so_total", height, depth * width, total()));
+  say("solid-volume", tm("so_volume", depth, width, height, total()));
 
   canvas.setAttribute("aria-label", volume
     ? t("so_canvasVolume", depth, width, height, put)
@@ -316,6 +326,7 @@ export function initSolid() {
     $("solid-" + key).addEventListener("input", () => setSize(key, Number($("solid-" + key).value)));
   }
   document.querySelectorAll("#view-rittai [data-step]").forEach(b => b.addEventListener("click", () => {
+    if (b.getAttribute("aria-disabled") === "true") return;
     setSize(b.dataset.step, state[b.dataset.step] + Number(b.dataset.by));
   }));
   $("solid-layer-put").addEventListener("click", () => {
@@ -324,6 +335,8 @@ export function initSolid() {
   });
   $("solid-left").addEventListener("click", () => turn(-20, 0));
   $("solid-right").addEventListener("click", () => turn(20, 0));
+  $("solid-up").addEventListener("click", () => turn(0, -15));
+  $("solid-down").addEventListener("click", () => turn(0, 15));
   $("solid-reset").addEventListener("click", resetView);
 
   canvas.addEventListener("keydown", onKeydown);

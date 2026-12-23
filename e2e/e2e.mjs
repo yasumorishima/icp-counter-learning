@@ -2901,6 +2901,14 @@ check("opening the same season again lays it out the same way",
   await sp.keyboard.press("ArrowLeft");
   await settle();
   check("the arrow keys turn it too", Math.abs((await data()).yaw - dragged.yaw + 12) < 0.2);
+  const tilt = Number((await data()).pitch);
+  await sp.click("#solid-down");
+  await settle();
+  const lower = Number((await data()).pitch);
+  await sp.click("#solid-up");
+  await settle();
+  check("the shape can be tilted without dragging",
+    Math.abs(lower - tilt - 15) < 0.2 && Math.abs(Number((await data()).pitch) - tilt) < 0.2, `${tilt} ${lower}`);
   await sp.click("#solid-reset");
   await settle();
   check("the view can be put back", (await data()).yaw === before.yaw && (await data()).pitch === before.pitch);
@@ -2950,6 +2958,28 @@ check("opening the same season again lays it out the same way",
   await sp.click("#solid-layer-put"); puts.push(await put());
   check("cubes go in by one and by a layer, and the box can be emptied",
     puts.join(" ") === "2個（2cm3） 15個（15cm3） 60個（60cm3） 0個（0cm3）", puts.join(" "));
+
+  // いま 0 個。端まで 来ても ボタンから 焦点が 外れず、それより 先へは 行かない
+  await sp.click('[data-step="put"][data-by="1"]');
+  await sp.focus('[data-step="put"][data-by="-1"]');
+  await sp.keyboard.press("Enter");
+  await sp.keyboard.press("Enter");
+  const held = await sp.evaluate(() => document.activeElement.dataset.step + document.activeElement.dataset.by);
+  check("a step button keeps the focus at the end and goes no further",
+    held === "put-1" && (await put()) === "0個（0cm3）", held + " " + (await put()));
+  // 合計は 積み木を 動かしても 変わらない。書き直すと 読み上げが 毎回 くり返す
+  const spoken = await sp.evaluate(async () => {
+    let n = 0;
+    const watch = new MutationObserver(list => { n += list.length; });
+    watch.observe(document.querySelector(".solid-sum"), { childList: true, subtree: true, characterData: true });
+    document.querySelector('[data-step="put"][data-by="1"]').click();
+    await new Promise(ok => setTimeout(ok, 0));
+    const still = n;
+    document.querySelector('[data-step="height"][data-by="-1"]').click();
+    await new Promise(ok => setTimeout(ok, 0));
+    return [still, n];
+  });
+  check("the sums are read out only when they change", spoken[0] === 0 && spoken[1] > 0, spoken.join());
 
   for (const width of [320, 390, 768, 1280]) {
     await sp.setViewportSize({ width, height: 844 });
