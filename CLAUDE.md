@@ -10,7 +10,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
 - `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、
   ことばは `i18n-*.js`（英語と日本語で同じキー）
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（404 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（405 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -24,7 +24,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 ```
 
 個別に回すとき: `node tests/<name>.test.mjs`、e2e は `node e2e/e2e.mjs http://$(dfx canister id todo_app_frontend).localhost:4943/`。
-画面を変えたら e2e まで回す。ことばを足したら `i18n-keys` と `ruby`、画面の文字を変えたら `no-emoji` が落ちないか見る。
+画面を変えたら e2e まで回す。スマホの見え方は持ち主に頼まず、Playwright のスマホ設定（`devices["iPhone 14"]` など。320px・英語・大きい文字も）で自分で撮って見る。本番を見るときは解析（googletagmanager・google-analytics）を遮る。ことばを足したら `i18n-keys` と `ruby`、画面の文字を変えたら `no-emoji` が落ちないか見る。
 **検査を 弱めない。** 項目を 消す・条件を ゆるめる・語や ファイルを 見張りから 外すときは、PR に 理由を 書く（通す ために 検査を 直すのは だめ）。
 
 クラウド環境で分かっている落とし穴（スクリプトで手当て済み）:

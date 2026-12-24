@@ -3027,6 +3027,56 @@ check("opening the same season again lays it out the same way",
   await one.context.close();
 }
 
+// ---- 細い スマホ x ことば x 文字の 大きさ -------------------------------
+//
+// 横あふれは これまで 日本語・標準の 文字で だけ 見て いた。英語の「Grade 1」は
+// 標準の 文字でも 72px こぼれて いた（2026-12-25 に スマホの 設定で 本番を 見て 気づいた）。
+
+{
+  const wide = [];
+  const look = async (lang, size, width) => {
+    const one = await newPage(width, 700, { lang });
+    const p = one.page;
+    await p.addInitScript(s => localStorage.setItem("drill.size", s), size);
+    const see = async name => {
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) wide.push(`${lang} ${size} ${width}px ${name} +${over}`);
+      // ページは 広がらなくても、カードの 枠を はみ出す ことが ある
+      const out = await p.evaluate(() => [...document.querySelectorAll(".drill-top, .challenge, .daily-card, .time-card, .unit-card, .grade-tab, .cat-tab, .pick-card, .panel")]
+        .filter(card => card.getClientRects().length)
+        .flatMap(card => {
+          const edge = card.getBoundingClientRect().right;
+          return [...card.querySelectorAll("button, a, p, b, span, ruby-text")]
+            .filter(el => el.getClientRects().length && !el.closest(".sr-only") && el.getBoundingClientRect().right > edge - 1)
+            .map(el => (card.id || card.className) + " > " + (el.id || el.className || el.textContent.slice(0, 12)));
+        }));
+      if (out.length) wide.push(`${lang} ${size} ${width}px ${name} ${out[0]}`);
+    };
+    for (const hash of ["#/", "#/drill", "#/rittai", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
+      await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
+      await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+      await see(hash);
+    }
+    await p.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
+    await p.fill("#who-input", "ゆうた");
+    await p.click("#who-add");
+    for (const cat of ["calc", "word"]) {
+      for (let g = 1; g <= 6; g += 1) {
+        await p.click(`.cat-tab[data-cat="${cat}"]`);
+        await p.click(`.grade-tab[data-grade="${g}"]`);
+        await see(`${cat} ${g}年`);
+      }
+    }
+    await p.locator(".unit-card").first().click();
+    await see("問題");
+    await one.context.close();
+  };
+  for (const width of [320, 390]) {
+    for (const lang of ["ja", "en"]) await Promise.all(["m", "l", "xl"].map(size => look(lang, size, width)));
+  }
+  check("nothing spills sideways on a phone at any text size in either language", wide.length === 0, wide.slice(0, 6).join(" | "));
+}
+
 await browser.close();
 
 const failed = results.filter(r => !r.ok);
