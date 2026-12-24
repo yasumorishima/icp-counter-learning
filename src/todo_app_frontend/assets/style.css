@@ -2070,6 +2070,6 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .solid-sum p { margin: 0; line-height: 2.1; }
 .solid-answer { font-size: 1.15rem; font-weight: 900; }
 
-/* 記録と 支援の ボタン。長い ことばや 大きい 文字では、枠を 出ずに 折り返す */
+/* 記録・支援・空の ボタン。長い ことばや 大きい 文字では、枠を 出ずに 折り返す */
 .share-row { flex-wrap: wrap; }
-.share-row .btn-ghost, .ga-row .btn-ghost { white-space: normal; max-width: 100%; }
+.share-row .btn-ghost, .ga-row .btn-ghost, .sky-row .btn-ghost { white-space: normal; max-width: 100%; }
