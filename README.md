@@ -2,15 +2,17 @@
 
 [![CI](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml)
 
-小学 1〜6年の 算数ドリルと、ひとりで あそべる しょうぎと、いまの 星空を そのまま 出す そら。
+小学 1〜6年の 算数ドリルと、回して ひらける 立体と、ひとりで あそべる しょうぎと、いまの 星空を そのまま 出す そら。
 その場で解いて すぐ丸がつき、しょうぎの 相手も 星の 位置の 計算も この端末の 中で 動いています。
 **広告なし、登録なし、記録は端末の中だけ。** 電波が無くても つかえます。
 
-Free arithmetic practice for Japanese elementary school (grades 1–6).
+Free arithmetic practice for Japanese elementary school (grades 1–6), with 3D shapes to turn, unfold and fill with cubes.
 Plus a shogi opponent and a planetarium that computes the real sky, both running entirely in the browser.
 No ads, no sign-up, and every record stays on the child's own device.
 
 🌐 https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/
+
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
 
 ---
 
@@ -294,11 +296,13 @@ node e2e/e2e.mjs http://$(dfx canister id todo_app_frontend).localhost:4943/
 古い なまえも そのまま 開ける）まで、
 **行あたまに 来ては いけない 字**（小書きの かな・長音・句読点・とじかっこ）が
 320px と 390px で 1 つも 無いことまで、
-**378 項目**を 実ブラウザで 確かめます。
+立体（回す・傾ける・展開図に ひらく・積み木を 入れる・320〜1280px と 文字 3 段階で はみ出さない）まで、
+**404 項目**を 実ブラウザで 確かめます。
 
-画面が なくても できる 検算（node）は **197 項目 ＋ ことばの そろい ＋ 絵文字と 野球の 掃引**です。
+画面が なくても できる 検算（node）は **230 項目 ＋ ことばの そろい ＋ 絵文字と 野球の 掃引**です。
 しょうぎの きまり 25／あいて 11／終わりかた 39、そらの 計算 29／星の 名前 93、
-**英語と 日本語で 同じ キーが そろって いるか**（557 キー・`tests/i18n-keys.test.mjs`）、
+立体 33（組み立てて すきまが 無い・体積と 表面積・展開図が 重ならない・手前の 面が 上に 塗られる）、
+**英語と 日本語で 同じ キーが そろって いるか**（605 キー・`tests/i18n-keys.test.mjs`）、
 **日本語の 漢字すべてに 読みが 書いて あるか**（`tests/ruby.test.mjs`）、
 **出荷する ファイルに 画面へ 出す 絵文字が 無いか**（`tests/no-emoji.test.mjs`）、
 **WBC など 野球の ものが 戻って いないか**（`tests/no-baseball.test.mjs`）。
