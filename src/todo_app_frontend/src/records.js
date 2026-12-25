@@ -167,13 +167,17 @@ export function unitStat(unitId) {
   return p.units[unitId] ? { ...p.units[unitId] } : null;
 }
 
-/** 何日続いたか。カレンダーの日付でさかのぼって数える */
+/**
+ * 何日続いたか。カレンダーの日付でさかのぼって数える。
+ * きょうの分が まだなら きのうまでの 日数を 返す（朝に ひらいたとき 0 に 見えないように）
+ */
 export function streak(now) {
   const p = currentProfile();
   if (!p || !p.days.length) return 0;
   const set = new Set(p.days);
   let count = 0;
   const cursor = now ? new Date(now.getTime()) : new Date();
+  if (!set.has(today(cursor))) cursor.setDate(cursor.getDate() - 1);
   while (set.has(today(cursor))) {
     count += 1;
     cursor.setDate(cursor.getDate() - 1);
@@ -326,7 +330,7 @@ export function challenge(now) {
     done,
     passed,
     left,
-    finished: base > to,
+    finished: today(base) > p.challenge.to, // さいごの日の あいだは まだ できる
     complete: done >= total,
   };
 }
