@@ -3075,6 +3075,23 @@ check("opening the same season again lays it out the same way",
     for (const lang of ["ja", "en"]) await Promise.all(["m", "l", "xl"].map(size => look(lang, size, width)));
   }
   check("nothing spills sideways on a phone at any text size in either language", wide.length === 0, wide.slice(0, 6).join(" | "));
+
+  // 支援の ID の 欄。広い 画面では 1 行、スマホでは ID が 切れない（折り返しを 足した ときに 崩した。2026-12-25）
+  const idRows = [];
+  for (const width of [320, 390, 1100]) {
+    const one = await newPage(width, 800);
+    await one.page.goto(`${BASE}#/support`, { waitUntil: "domcontentloaded" });
+    await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+    await one.page.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
+    idRows.push(...await one.page.evaluate(w => ["backend", "frontend"].map(name => {
+      const input = document.getElementById(`${name}-id`);
+      const a = input.getBoundingClientRect(), b = document.getElementById(`copy-${name}`).getBoundingClientRect();
+      const ok = input.value.length > 20 && input.scrollWidth <= input.clientWidth && (w < 1000 || b.top < a.bottom);
+      return ok ? "" : `${w}px ${name} 幅${Math.round(a.width)} 中身${input.scrollWidth} 段差${Math.round(b.top - a.top)}`;
+    }), width));
+    await one.context.close();
+  }
+  check("the canister ids are readable, with the copy button beside them on a wide screen", idRows.every(x => !x), idRows.filter(Boolean).join(" | "));
 }
 
 await browser.close();
