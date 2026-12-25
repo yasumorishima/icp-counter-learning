@@ -471,7 +471,9 @@ function renderChallenge() {
     ? '<p class="challenge-line challenge-done">' + th("dr_challengeAllDone") + "</p>"
     : state.finished
       ? '<p class="challenge-line">' + th("dr_challengeEnded", state.done, state.total) + "</p>"
-      : '<p class="challenge-line">' + th("dr_challengeLeft", state.done, state.total, state.left) + "</p>";
+      : state.left === 0 // さいごの日も まだ できるので「残り0日」とは 書かない
+        ? '<p class="challenge-line">' + th("dr_challengeLastDay", state.done, state.total) + "</p>"
+        : '<p class="challenge-line">' + th("dr_challengeLeft", state.done, state.total, state.left) + "</p>";
 
   box.innerHTML =
     '<p class="challenge-title">' + rubyHtml(escapeText(challengeName(state.name))) + "</p>" +
