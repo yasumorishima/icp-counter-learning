@@ -978,7 +978,7 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 /* 押すところを 44px 以上にする */
 .brand { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; }
 .legacy-counter { min-height: 44px; padding: 8px 16px; }
-.site-footer a { display: inline-block; padding: 12px 6px; min-height: 44px; }
+.site-footer a { display: inline-block; padding: 12px 6px; min-width: 44px; min-height: 44px; }
 .support-more summary { min-height: 44px; padding: 10px 4px; }
 
 /* 暗い画面で アイコンのボタンの中身が沈まないように */
@@ -2047,7 +2047,7 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .solid-canvas:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
 /* 文字を 大きく した せまい 端末では 1 行に 入らない。はみ出さずに 折り返す */
 .solid-turns { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
-.solid-turns .btn-ghost { flex: 1 1 auto; justify-content: center; padding-inline: 6px; }
+.solid-turns .btn-ghost { flex: 1 1 auto; min-width: 48px; justify-content: center; padding-inline: 6px; }
 .solid-hint { margin: 2px 0 6px; text-align: center; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
 .solid-panel input[type="range"] { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 0; accent-color: var(--grape-ink); }
 .solid-text { margin: 0; color: var(--ink); line-height: 2.1; }
@@ -2072,4 +2072,8 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 
 /* 記録・支援・空の ボタン。長い ことばや 大きい 文字では、枠を 出ずに 折り返す */
 .share-row { flex-wrap: wrap; }
+/* ID の 欄は、広い 画面では「コピー」と 同じ 行。スマホでは ID を 切らずに 見せて、「コピー」を 下に 送る
+   （input[readonly] まで 書くのは、上の input の width: 100% に 勝つため） */
+.share-row input[readonly]:not([type="checkbox"]) { flex: 1 1 260px; width: auto; min-width: 0; }
+@media (max-width: 440px) { .share-row input[readonly]:not([type="checkbox"]) { font-size: 14px; padding-inline: 10px; } }
 .share-row .btn-ghost, .ga-row .btn-ghost, .sky-row .btn-ghost { white-space: normal; max-width: 100%; }
