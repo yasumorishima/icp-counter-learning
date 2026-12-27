@@ -1500,7 +1500,7 @@ for (const [file, want, ends] of [
     && notice.text.includes("THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS"));
   check("プログラミングの 絵（MIT）と 部品（Apache 2.0）の 表示も 全文 入って いる",
     notice.text.includes("Copyright (c) Microsoft Corporation") && notice.text.includes("The above copyright notice and this permission notice")
-    && notice.text.includes("https://github.com/google/blockly") && notice.text.includes("END OF TERMS AND CONDITIONS"));
+    && notice.text.includes("Blockly (Copyright Google LLC, Apache License 2.0)") && notice.text.includes("END OF TERMS AND CONDITIONS"));
   check("画面からも たどれる",
     (await sp.locator('a[href="/THIRD-PARTY-NOTICES.txt"]').count()) === 1);
 
