@@ -50,6 +50,7 @@ jobs:
           node tests/ruby.test.mjs
           node tests/no-emoji.test.mjs
           node tests/baseball.test.mjs
+          node tests/robo.test.mjs
           node tests/analytics.test.mjs
           node tests/records.test.mjs
           node tests/auto-deploy.test.mjs
