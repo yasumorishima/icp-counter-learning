@@ -11,7 +11,7 @@ export const coreEn = {
   // --- サイト全体 ---
   c_siteName: "Learning Site",
   c_metaDesc:
-    "Math drills for grades 1-6, programming with blocks, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
+    "Math drills for grades 1-6, programming with blocks, a baseball game you play with blocks, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
   c_ogDesc: "No ads, no sign-up. Your records stay on your device.",
 
   // --- ヘッダー ---
@@ -28,6 +28,11 @@ export const coreEn = {
   c_pickDrillNote: "Grades 1-6 · sums and word problems",
   c_pickProgram: "Programming",
   c_pickProgramNote: "Join blocks, make things move",
+  c_programPickTitle: "Which one will you move?",
+  c_pickRobot: "Robot",
+  c_pickRobotNote: "Join blocks to make moves and pictures",
+  c_pickYakyu: "Baseball",
+  c_pickYakyuNote: "Plan with blocks and play. Plans can fail!",
   c_pickShogi: "Shogi",
   c_pickShogiNote: "Play against the computer",
   c_pickSky: "Sky",
@@ -99,6 +104,7 @@ export const coreEn = {
   c_a11ySky: "Sora: arrow keys look around, plus and minus zoom, Enter reads what is in the middle. The direction and height you are looking at are spoken every time you move.",
   c_a11yAsobi: "Play: Tab moves between things, Enter or Space touches them. Moles and balloons make a small sound when they appear.",
   c_a11yProgram: "Programming: move through the blocks with the arrow keys and press Enter to choose. What the characters say is read aloud too",
+  c_a11yYakyu: "Block Baseball: every condition and move is a button. Move with Tab and choose with Enter. The result of each turn at bat is read aloud too",
   c_a11yShogi: "Shogi: every square is a button, named like \"5e black pawn\".",
   c_a11ySound: "The note button at the top turns sound off. Next to it, text size has three steps.",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
@@ -191,7 +197,7 @@ export const coreEn = {
 export const coreJa = {
   // --- サイト全体 ---
   c_siteName: "学習《がくしゅう》サイト",
-  c_metaDesc: "小学《しょうがく》1〜6年《ねん》の算数《さんすう》ドリル、ブロックをつないで動《うご》かすプログラミング、一人《ひとり》で遊《あそ》べる将棋《しょうぎ》、今《いま》の星空《ほしぞら》をそのまま映《うつ》す空《そら》。広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけに残《のこ》ります。",
+  c_metaDesc: "小学《しょうがく》1〜6年《ねん》の算数《さんすう》ドリル、ブロックをつないで動《うご》かすプログラミング、ブロックで選手《せんしゅ》を動《うご》かす野球《やきゅう》、一人《ひとり》で遊《あそ》べる将棋《しょうぎ》、今《いま》の星空《ほしぞら》をそのまま映《うつ》す空《そら》。広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけに残《のこ》ります。",
   c_ogDesc: "広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけ。",
 
   // --- ヘッダー ---
@@ -208,6 +214,11 @@ export const coreJa = {
   c_pickDrillNote: "1〜6年《ねん》　計算《けいさん》と文章題《ぶんしょうだい》",
   c_pickProgram: "プログラミング",
   c_pickProgramNote: "ブロックをつないで動《うご》かす",
+  c_programPickTitle: "どっちを動《うご》かす？",
+  c_pickRobot: "ロボット",
+  c_pickRobotNote: "ブロックをつないで、動《うご》きや絵《え》を作《つく》る",
+  c_pickYakyu: "野球《やきゅう》",
+  c_pickYakyuNote: "ブロックで作戦《さくせん》を立《た》てて試合《しあい》。失敗《しっぱい》もある",
   c_pickShogi: "将棋《しょうぎ》",
   c_pickShogiNote: "コンピューターと対局《たいきょく》",
   c_pickSky: "空《そら》",
@@ -272,6 +283,7 @@ export const coreJa = {
   c_a11ySky: "空《そら》＝矢印《やじるし》キーで見回《みまわ》し、＋と−で近《ちか》づいたり離《はな》れたり、エンターで真《ま》ん中《なか》の星《ほし》の名前《なまえ》を読《よ》みます。見《み》ている方角《ほうがく》と高《たか》さは、動《うご》かすたびに言葉《ことば》で出《で》ます",
   c_a11yAsobi: "遊《あそ》び＝タブで移《うつ》り、エンターかスペースでさわれます。もぐらと風船《ふうせん》は、出《で》たときに音《おと》が鳴《な》ります",
   c_a11yProgram: "プログラミング＝ブロックは矢印《やじるし》キーで移《うつ》り、エンターで選《えら》んで動《うご》かせます。せりふは読《よ》み上《あ》げにも流《なが》れます",
+  c_a11yYakyu: "ブロック野球《やきゅう》＝条件《じょうけん》も動《うご》きもボタンです。タブで移《うつ》り、エンターで選《えら》びます。打席《だせき》の結果《けっか》は読《よ》み上《あ》げにも流《なが》れます",
   c_a11yShogi: "将棋《しょうぎ》＝マスは全部《ぜんぶ》ボタンです。「｜５五《ごご》 自分《じぶん》の歩《ふ》」のように名前《なまえ》が付《つ》きます",
   c_a11ySound: "音《おと》は上《うえ》の音符《おんぷ》ボタンで切《き》れます。文字《もじ》の大《おお》きさは、そのとなりで3段階《だんかい》です",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
