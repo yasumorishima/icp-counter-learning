@@ -3214,13 +3214,21 @@ async function drift(page, id, gap = 700) {
   check("the later teams are still closed", (await p.locator(".bb-teams button:disabled").count()) === 4);
   // いつも 同じ 試合に する（11 対 0、31 球）
   await p.evaluate(() => { const was = Math.random; Math.random = () => 0.57; document.querySelector(".bb-go").click(); Math.random = was; });
-  let lit = 0, fromBlocks = 0;
-  for (let i = 0; i < 200 && !(await p.locator(".bb-res").count()); i += 1) {
-    await p.clock.runFor(1500);
+  // 1 球ごとに 止まって 待つ。押さなければ、いくら 待っても 投げも 打ちも しない
+  await p.clock.runFor(4000);
+  const ask = p.locator("#yakyu-body [data-turn]");
+  const waiting = await ask.count(), lights = () => p.locator(".bb-row.is-yes").count();
+  await p.clock.runFor(30000);
+  check("no ball is thrown until you press", waiting === 1 && (await ask.count()) === 1 && (await lights()) === 0);
+  let lit = 0, fromBlocks = 0, pressed = 0;
+  for (let i = 0; i < 300 && !(await p.locator(".bb-res").count()); i += 1) {
+    if (await ask.count()) { await ask.tap(); pressed += 1; }
+    await p.clock.runFor(700);
     const now = await p.evaluate(() => [document.querySelectorAll(".bb-row.is-yes").length, document.querySelectorAll(".bb-row.is-yes.is-no").length]);
     lit += now[0];
     fromBlocks += now[1];
   }
+  check("every single ball waited for a press", pressed === 31, `${pressed} 回 押した`);
   check("a baseball game runs to its end, lighting up the blocks it uses", (await p.locator(".bb-res h3").count()) === 1 && lit > 3 && fromBlocks === 0, `${lit} 回 光った`);
   const hidden = await p.evaluate(() => { const b = document.querySelector("#yakyu-body .bb-btns").getBoundingClientRect(); return [...document.querySelectorAll("#yakyu-body .bb-got span")].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > b.top + 1 && r.top < b.bottom; }).length; });
   check("the buttons do not cover the new blocks after a win on a phone", (await p.locator(".bb-got span").count()) > 0 && hidden === 0, `${hidden} 個 隠れた`);
@@ -3257,6 +3265,9 @@ async function drift(page, id, gap = 700) {
   check("pressing outside closes the ⋯ menu", !(await ep.locator("#sound-toggle").isVisible()) && (await ep.locator("#tools-toggle").getAttribute("aria-expanded")) === "false");
   await ep.locator('[data-tab="foe"]').tap();
   check("the rival's blocks can be read but not changed", (await ep.locator(".bb-row").count()) > 4 && (await ep.locator(".bb-progs button").count()) === 0);
+  // 球が 動いて いる 途中で 抜ける
+  while (!(await ep.locator("#bb-speed").textContent()).includes("×1")) await ep.locator("#bb-speed").tap();
+  await ep.locator("#yakyu-body [data-turn]").tap();
   await ep.evaluate(() => { location.hash = "#/"; });
   await ep.waitForSelector("#view-pick:not(.is-hidden)");
   await ep.evaluate(() => { location.hash = "#/program/yakyu"; });

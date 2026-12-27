@@ -262,6 +262,8 @@ function hud(ctx, S, W, H) {
   }
   // 左下は タイムと 速さの ボタン（block-screen の bb-ctl）なので、その 右に 出す
   const px = (w) => u.flip ? 124 / m : W - w - 8;
+  // 「投げる」「次の球」が 出て いる 間は、その 上に 出す
+  if (S.turn) ctx.translate(0, -70 / m);
   if (u.batter) {
     const p = u.batter, w = 134, x = px(w);
     box(ctx, x, H - 42, w, 34, 8, "rgba(12,20,40,.9)");

@@ -24,6 +24,7 @@ const game = createDirector({
   onTrace: x => screen.onTrace(x),
   onTurn: half => screen.turnTo(half ? "def" : "atk"),
   onSay: (key, args) => { if (!QUIET.includes(key)) screen.say(t(key, ...args)); },
+  onAsk: half => screen.ask(half ? "bb_throw" : "bb_nextBall"),
   onOver,
 });
 game.cam = makeCamera();
@@ -53,6 +54,7 @@ const o = {
   render: (ctx, W, H) => render(ctx, game.cam, game.S, W, H, game.time),
   beforeIntro: () => game.intro(TEAMS[screen.at], team),
   overCard,
+  next: () => { game.turn = false; },
   play: () => game.start(TEAMS[screen.at], team, (Math.random() * 2 ** 31) | 0),
 };
 const screen = createScreen(o);
