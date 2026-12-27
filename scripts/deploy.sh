@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# キマルを Internet Computer メインネットへデプロイする。
+# 学習サイトを Internet Computer メインネットへデプロイする。
 #
 #   bash scripts/deploy.sh                  フロントエンドだけ更新（既定）
 #   bash scripts/deploy.sh --backend        バックエンドも upgrade する（保存データは残る）

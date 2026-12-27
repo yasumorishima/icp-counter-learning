@@ -1,4 +1,4 @@
-# 算数・将棋・空
+# 学習サイト
 
 [![CI](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml)
 
@@ -370,7 +370,8 @@ dfx --identity kimaru-deploy canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-
 
 ## 前身
 
-このリポジトリは 「禁欲カウンター」→「キマル（日程調整）」を経て いまの形になりました。
+このリポジトリは 「禁欲カウンター」→「キマル（日程調整）」を経て いまの 学習サイトに なりました。
+配備の 鍵や 設定の 名前（`kimaru-deploy`・`kimaru.lang` など）に 残る kimaru は その 名残で、変えると 配備や 端末の 設定が 引きつげなく なるので そのままに しています。
 カウンターは フッターに 小さく残してあります。
 当時の開発記録は [docs/icp-learning-log.md](docs/icp-learning-log.md) にあります。
 

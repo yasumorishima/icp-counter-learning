@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-こども向けの学習サイト「キマル」（さんすうドリル・しょうぎ・そら・あそび）。
+学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび）。
+「キマル」という 名前は もう 使わない（持ち主の 方針。2026-12-27）。配備の 鍵・環境変数・`localStorage` の キーに 残る kimaru は、引きつぎの ため 変えない。
 Internet Computer 上で動く。バックエンドは Motoko、フロントは素の JS（webpack）。
 詳しい設計と方針は README.md。応答・コミットメッセージ・コメントは日本語。
 
@@ -45,7 +46,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
   画面へは `setRuby(el, tm(…))` か `th(…)`、読み上げの 名前・canvas・`<option>` は `t(…)`。数で 変わる 読み（分・本・日・人）は `fitCounts` が 直す。読みぬけは `tests/ruby.test.mjs` と e2e が 見る
 - アクセス解析は GA4 だけ、本番ホストでだけ動く（`analytics.js`）。CI・ローカルでは 1 本も送らない
 - 見やすさは数で担保（押すところ 44px 以上・コントラスト基準・320〜1280px で横あふれ 0）。e2e が全数検査する
-- **WBC など 野球の ものは キマルに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
+- **WBC など 野球の ものは このサイトに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
 - TypeScript 7 は ts-loader が使えないので上げない（Dependabot で止めている）
 - **クラウドのセッションから強制 push しない**（自動承認で止められる）。PR がマージ済みのブランチを作り直すときは、古いリモートブランチを取り込んで（merge）から普通に push する
 

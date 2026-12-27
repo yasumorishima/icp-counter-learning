@@ -9,7 +9,7 @@
 
 export const coreEn = {
   // --- サイト全体 ---
-  c_siteName: "Math, Shogi & Sky",
+  c_siteName: "Learning Site",
   c_metaDesc:
     "Math drills for grades 1-6, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
   c_ogDesc: "No ads, no sign-up. Your records stay on your device.",
@@ -187,7 +187,7 @@ export const coreEn = {
 
 export const coreJa = {
   // --- サイト全体 ---
-  c_siteName: "算数《さんすう》・将棋《しょうぎ》・空《そら》",
+  c_siteName: "学習《がくしゅう》サイト",
   c_metaDesc: "小学《しょうがく》1〜6年《ねん》の算数《さんすう》ドリル、一人《ひとり》で遊《あそ》べる将棋《しょうぎ》、今《いま》の星空《ほしぞら》をそのまま映《うつ》す空《そら》。広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけに残《のこ》ります。",
   c_ogDesc: "広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけ。",
 

@@ -2827,7 +2827,7 @@ check("opening the same season again lays it out the same way",
   await hover.context.close();
 }
 
-// ---- WBC は キマルに 置かない（入口も 転送も 無し） --------------------------------
+// ---- WBC は このサイトに 置かない（入口も 転送も 無し） --------------------------------
 {
   const w = await newPage(390, 844);
   await w.page.goto(BASE, { waitUntil: "domcontentloaded" });
