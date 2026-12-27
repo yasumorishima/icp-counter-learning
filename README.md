@@ -8,12 +8,16 @@
 
 Free arithmetic practice for Japanese elementary school (grades 1–6), with 3D shapes to turn, unfold and fill with cubes,
 and block programming with step-by-step lessons for three age levels.
+Two games are played by arranging "if ... then ..." blocks instead of pressing buttons: a robot adventure that does exactly what you build,
+and baseball, where even a good plan can fail.
 Plus a shogi opponent and a planetarium that computes the real sky, both running entirely in the browser.
 No ads, no sign-up, and every record stays on the child's own device.
 
 🌐 https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/
 
 <a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、ねこが りんごを 取る プログラム、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
+
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は ロボの 冒険。電気の 前で 止まり、箱を とびこえ、強敵を たおす。右は ブロック野球。アウトに なった あとに ホームランを 打つ。どちらも 使われた ブロックが 光る"></a>
 
 ---
 
