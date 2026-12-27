@@ -84,6 +84,8 @@ r = await run(); ok("出したら 終わり", !r.called && r.out === "", r);
 
 commit({ "README.md": "2" });
 r = await run(); ok("文書だけなら 出さない", !r.called, r);
+ok("出さなくても 写しは 新しく なる（この スクリプトの 直しが 届く）", git(clone, "rev-parse", "HEAD") === git(origin, "rev-parse", "HEAD"));
+r = await run("--retry"); ok("失敗して いない ときの --retry は 何も しない", !r.called, r);
 sha = page({}, "dependabot[bot]");
 r = await run(); ok("Dependabot だけでは 出さない", !r.called && /Dependabot/.test(r.out), r);
 sha = page();
@@ -96,7 +98,9 @@ r = await run("--retry"); ok("--retry で やり直す", !!r.called, r);
 sha = page({ "scripts/deploy.sh": deploy(false) });
 js = "text/html";
 r = await run(); ok("画面の 部品が 本番に 無ければ 失敗に する", !!r.called && r.code === 1, r);
+r = await run(); ok("部品が 欠けて いても 自動では くり返さない", !r.called, r);
 js = "text/javascript";
+r = await run("--retry"); ok("版が 新しくても、部品が 欠けて いたなら --retry で 出し直す", !!r.called && r.code === 0, r);
 sha = page();
 r = await run(); ok("直した つぎの コミットは 出る", !!r.called && r.code === 0, r);
 page({ "src/todo_app_backend/main.mo": "2" });
@@ -105,7 +109,7 @@ r = await run(); ok("バックエンドが 変わったら 人を 待つ", !r.ca
 // cron に 入れる・外す（偽の crontab）
 const bin = join(box, "bin"), tab = join(box, "tab");
 mkdirSync(bin);
-writeFileSync(join(bin, "crontab"), `#!/usr/bin/env bash\nif [ "$1" = -l ]; then cat "${tab}"; else cat > "${tab}"; fi\n`);
+writeFileSync(join(bin, "crontab"), `#!/usr/bin/env bash\nif [ "$1" = -l ]; then if [ -f "${box}/broken" ]; then echo "crontab: cannot open" >&2; exit 1; fi; [ -f "${tab}" ] || { echo "no crontab for t" >&2; exit 1; }; cat "${tab}"; elif [ "$1" = -r ]; then rm -f "${tab}"; else cat > "${tab}"; fi\n`);
 chmodSync(join(bin, "crontab"), 0o755);
 writeFileSync(tab, "0 1 * * * other\n");
 env.PATH = bin + ":" + env.PATH;
@@ -115,6 +119,13 @@ let lines = readFileSync(tab, "utf8").trim().split("\n");
 ok("2 回 入れても 1 行。ほかの 予定は のこる", lines.length === 2 && lines[0] === "0 1 * * * other" && lines[1].startsWith("*/5 "), lines);
 await run("--remove");
 ok("外せる", readFileSync(tab, "utf8") === "0 1 * * * other\n", readFileSync(tab, "utf8"));
+
+writeFileSync(join(box, "broken"), "");
+for (const a of ["--install", "--remove"]) { r = await run(a); ok(a + ": 予定が 読めなければ 何も 変えない", r.code === 1 && readFileSync(tab, "utf8") === "0 1 * * * other\n", r); }
+rmSync(join(box, "broken"));
+rmSync(tab);
+r = await run("--install");
+ok("予定が 1 つも 無くても 入れられる", r.code === 0 && readFileSync(tab, "utf8").startsWith("*/5 "), r);
 
 server.close();
 rmSync(box, { recursive: true, force: true });

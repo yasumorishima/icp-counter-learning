@@ -40,7 +40,16 @@ ci() {
     else console.log(main.every(r => r.conclusion === "success") ? "green" : "red");'
 }
 
-others() { crontab -l 2>/dev/null | grep -vF "$MARK" || true; }
+# ほかの 予定。読めなかった ときは「予定なし」と 見なさず 止まる（空で 上書きすると 全部 消える）
+others() {
+  local all
+  if ! all="$(LC_ALL=C crontab -l 2>&1)"; then
+    case "$all" in "no crontab for"*) return 0 ;; esac
+    echo "crontab が 読めないので 何も 変えません: $all" >&2
+    return 1
+  fi
+  printf '%s\n' "$all" | grep -vF "$MARK" || true
+}
 
 install_cron() {
   command -v crontab >/dev/null || { echo "crontab が ありません" >&2; exit 1; }
@@ -53,14 +62,16 @@ install_cron() {
   } > "$HOME_DIR/env"
   # 先に 全部 読んでから 書く（読みながら 書くと、ほかの 予定が 消える おそれが ある）
   local rest
-  rest="$(others)"
+  rest="$(others)" || exit 1
   { if [ -n "$rest" ]; then printf '%s\n' "$rest"; fi
     printf '*/5 * * * * . "%s/env" && bash "%s/scripts/auto-deploy.sh" >> "%s" 2>&1 %s\n' "$HOME_DIR" "$CLONE" "$LOG" "$MARK"
   } | crontab -
   echo "入れました: $(crontab -l | grep -F "$MARK")"
 }
 
+# 引数 again = 本番の 版が 新しくても 出し直す（部品が 欠けて 失敗した ときの --retry）
 run() {
+  local again="${1:-}"
   mkdir -p "$HOME_DIR"
   exec 9> "$HOME_DIR/lock"
   flock -n 9 || exit 0
@@ -69,13 +80,17 @@ run() {
   local new now
   new="$(git rev-parse origin/main)"
   now="$(live)" || { once "本番の 版が 読めない"; exit 0; }
-  [ "$now" != "$new" ] || exit 0
+  [ "$now" != "$new" ] || [ -n "$again" ] || exit 0
   [ "$(cat "$FAILED" 2>/dev/null || true)" != "$new" ] || exit 0
   if ! [[ "$now" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$now" "$new" 2>/dev/null; then
     once "本番の 版が main に 無い（${now:0:45}）。人が bash scripts/deploy.sh で 出し直す まで 触らない"; exit 0
   fi
   # 画面に 関わる ものが 変わって いなければ 出さない（文書だけの 変更で cycles を 使わない）
-  if git diff --quiet "$now" "$new" -- src package.json package-lock.json webpack.config.js tsconfig.json dfx.json canister_ids.json scripts/deploy.sh; then exit 0; fi
+  if [ -z "$again" ] && git diff --quiet "$now" "$new" -- src package.json package-lock.json webpack.config.js tsconfig.json dfx.json canister_ids.json scripts/deploy.sh; then
+    # この スクリプトの 直しは 写しに 入れて おく（つぎの 回から 新しい 方が 動く）
+    if [ "$(git rev-parse HEAD)" != "$new" ] && [ "$(ci "$new" || echo wait)" = green ]; then git checkout -q --force --detach "$new"; fi
+    exit 0
+  fi
   if ! git diff --quiet "$now" "$new" -- src/todo_app_backend dfx.json canister_ids.json; then
     once "${new:0:7}: バックエンドか 配備の 設定が 変わって いる。自動では 出さない（人が 出す）"; exit 0
   fi
@@ -110,8 +125,8 @@ run() {
 # bash は 実行中の ファイルを 読み進める。checkout で 中身が 変わっても よい ように、最後の 1 行に まとめる
 case "${1:-}" in
   --install) install_cron; exit ;;
-  --remove) rest="$(others)"; if [ -n "$rest" ]; then printf '%s\n' "$rest" | crontab -; else crontab -r 2>/dev/null || true; fi; echo "外しました"; exit ;;
-  --retry) rm -f "$FAILED" "$SEEN"; run; exit ;;
+  --remove) rest="$(others)" || exit 1; if [ -n "$rest" ]; then printf '%s\n' "$rest" | crontab -; else crontab -r 2>/dev/null || true; fi; echo "外しました"; exit ;;
+  --retry) again=""; if [ -f "$FAILED" ]; then again=1; fi; rm -f "$FAILED" "$SEEN"; run "$again"; exit ;;
   "") run; exit ;;
   *) echo "使い方: bash scripts/auto-deploy.sh [--install|--remove|--retry]" >&2; exit 2 ;;
 esac
