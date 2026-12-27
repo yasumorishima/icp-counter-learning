@@ -215,7 +215,9 @@ function ground(ctx, cam, k) {
   if (cam.path(ctx, [[-0.4, 18.1, 0.02], [0.4, 18.1, 0.02], [0.4, 18.3, 0.02], [-0.4, 18.3, 0.02]])) ctx.fill();
   ctx.restore();
 }
+/** 球場の 大きい 得点板。左上・右上の 小さい 得点板が 出て いる 間は、同じ ことを 二重に 出さない */
 function board(ctx, cam, S) {
+  if (!S.board || S.hud) return;
   const a = cam.at([-15, 128, 32]), b = cam.at([15, 128, 17.5]);
   if (!a || !b) return;
   const x = a[0], y = a[1], w = b[0] - a[0], h = b[1] - a[1];
@@ -227,7 +229,6 @@ function board(ctx, cam, S) {
   ctx.strokeStyle = "#cfd8e6";
   ctx.lineWidth = Math.max(1, w * 0.012);
   ctx.stroke();
-  if (!S.board) return;
   const fs = h * 0.2;
   ctx.textBaseline = "middle";
   ctx.font = `800 ${fs}px ${FONT}`;

@@ -33,7 +33,7 @@ const GROUP = { atk: ["bat", "run"], def: ["pitch", "field"] };
 const o = {
   id: "bb", body: "yakyu-body", key: "baseball.v1", game, sound,
   programs: PROGRAMS, start: START, groups: GROUP, stages: TEAMS, speeds: [1, 2, 4],
-  labels: { field: "bb_field", atk: "bb_atk", def: "bb_def", foe: "bb_foe", foeWide: "bb_foeWide", locked: "bb_locked", later: "bb_later", quit: "bb_quit", all: "bb_all" },
+  labels: { field: "bb_field", atk: "bb_atk", def: "bb_def", foe: "bb_foe", foeWide: "bb_foeWide", locked: "bb_locked", later: "bb_later", start: "bb_start", all: "bb_all" },
   wordKey, nameKey: k => "bb_n_" + k, stageKey: x => "bb_t_" + x.id,
   aboutKey: (k, list, id) => (list === "acts" ? `bb_s_${k}_${id}` : list === "places" ? "bb_dp_" + id : "bb_d_" + (k === "bat" || k === "pitch" ? "" : k + "_") + id),
   titleKey: (k, what) => ({ cond: "bb_when", act: k === "pitch" ? "bb_which" : "bb_what", place: "bb_where" })[what],
@@ -44,24 +44,21 @@ const o = {
     // 相手の ブロックは、いま 向き合って いる ほうを 先に
     groups: playing => (playing && game.game && game.game.half === 1 ? [GROUP.atk, GROUP.def] : [GROUP.def, GROUP.atk]),
   },
-  notes: ({ ro, intro }) => (ro ? `<p class="bb-note">${th("bb_foeNote", tm("bb_t_" + TEAMS[screen.at].id))}</p>`
-    : intro ? `<p class="bb-note">${th("bb_about")} ${th("bb_rules")}</p><p class="bb-note bb-truth"><b>${th("bb_truth")}</b> ${th("bb_truthWhy")}</p>` : ""),
+  foeNote: () => th("bb_foeNote", tm("bb_t_" + TEAMS[screen.at].id)),
+  intro() {
+    const now = TEAMS[screen.at];
+    return { name: th("bb_t_" + now.id), says: th("bb_says_" + now.id), truth: th("bb_truth"), why: th("bb_truthWhy"), how: `${th("bb_about")}<br>${th("bb_rules")}` };
+  },
   sync,
   render: (ctx, W, H) => render(ctx, game.cam, game.S, W, H, game.time),
   beforeIntro: () => game.intro(TEAMS[screen.at], team),
-  introCard, overCard,
+  overCard,
   play: () => game.start(TEAMS[screen.at], team, (Math.random() * 2 ** 31) | 0),
 };
 const screen = createScreen(o);
 sync();
 
 function sync() { Object.assign(team, HOME, screen.mine()); }
-
-function introCard() {
-  const now = TEAMS[screen.at];
-  return `<div class="bb-vs"><h3>${th("bb_t_" + now.id)}<span class="bb-stars" role="img" aria-label="${t("bb_stars", now.stars)}">${"★".repeat(now.stars)}${"☆".repeat(5 - now.stars)}</span></h3>
-    <p>${th("bb_says_" + now.id)}</p><p class="bb-luck">${th("bb_luck")}</p>${goHtml("go", "bb_start")}</div>`;
-}
 
 function onOver(g) {
   const win = g.winner === 0, got = screen.over(win);

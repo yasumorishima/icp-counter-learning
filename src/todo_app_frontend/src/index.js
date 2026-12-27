@@ -113,6 +113,21 @@ function applyTheme(theme) {
   syncThemeColor();
 }
 
+/** 野球と ロボの 冒険では、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
+function setupTools() {
+  const button = $("tools-toggle"), box = button.parentElement;
+  const open = on => { document.body.classList.toggle("tools-open", on); button.setAttribute("aria-expanded", String(on)); };
+  button.addEventListener("click", () => open(!document.body.classList.contains("tools-open")));
+  // 中の ボタンは 押すと 描き直されて 消える ことが ある ので、通った 道で 見分ける
+  document.addEventListener("click", event => { if (!event.composedPath().includes(box) || event.target.closest('[data-what="open"]')) open(false); });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !document.body.classList.contains("tools-open")) return;
+    open(false);
+    button.focus();
+  });
+  window.addEventListener("hashchange", () => open(false));
+}
+
 function setupTheme() {
   const stored = readPref("theme");
   applyTheme(stored === "dark" || stored === "light" ? stored : DEFAULT_THEME);
@@ -340,6 +355,7 @@ function showView(id) {
   if (id !== "view-robo") LAZY.robo.part?.stopRobo();
   if (id !== "view-yakyu") LAZY.yakyu.part?.stopBaseball();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
+  document.body.classList.toggle("on-game", id === "view-robo" || id === "view-yakyu");
   document.body.classList.toggle("on-program", ["view-program", "view-robo", "view-yakyu"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
@@ -484,6 +500,7 @@ async function init() {
   watchSeason();
   setupZoomLock();
   setupTheme();
+  setupTools();
   setupTextSize();
   setupRuby();
   setupLangSelect();

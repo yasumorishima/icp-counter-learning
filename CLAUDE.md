@@ -20,11 +20,13 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
   - ロボの 冒険（`#/program/robot`）: `robo-engine.mjs`（計算・画面なしで 動く）/ `robo-blocks.mjs`（ブロック）/ `robo-stages.mjs`（5 つの 面と 強敵）/ `robo-advice.mjs`（しくじった ときの ひとこと）/
     `robo-director.js`（進行）/ `robo-view.js` `robo-robot.js` `robo-foes.js` `robo-world.js` `robo-draw.js`（絵）/ `robo.js`（画面）。
     **組んだ とおりに 動く**: 計算に くじ引きを 入れない。面・ブロック・ひとことを 変えたら `tests/robo.test.mjs`（ひとことの とおりに 直すと 全部の 面で 勝てる）を 回す
-  - `block-screen.js`: 野球と ロボの 冒険で 共通の 画面（ブロックの 棚・えらぶ 紙・タイム・記録）。直したら 両方を 動かして 見る
+  - `block-screen.js`: 野球と ロボの 冒険で 共通の 画面（ブロックの 棚・えらぶ 紙・タイム・記録）。直したら 両方を 動かして 見る。
+    **混んで 見せない**（持ち主の 指摘。2026-12-27）: 舞台の 上は「始める」ボタンと タイム・速さだけ、説明は 1 か所、濃い 色は いま 使われた 行だけ、
+    たまに 使う ボタンは 右上の「⋯」（`#game-more`・この 2 つの 画面だけ。`index.js` の `setupTools`）の 中
   - ブロック野球（`#/program/yakyu`）: `baseball-engine.mjs`（試合の 計算・画面なしで 動く）/ `baseball-blocks.mjs`（ブロックの 一覧）/ `baseball-teams.mjs`（相手 5 チーム）/
     `baseball-director.js`（進行）/ `baseball-view.js` `baseball-figure.js` `baseball-stadium.js`（絵）/ `baseball.js`（画面）。ここも 別ファイルで、開いた ときに 読む。
     入口は 持ち主が 決めた 形: トップの「プログラミング」→「ロボット」（`#/program/robot`）と「野球」の 2 つ。
-    **野球は プログラムどおりには 動かない**（持ち主の 方針。2026-12-27）: 成功率を 100% に しない。本来の プログラミングとは ちがうこと、それが 野球の 楽しさで あることを、画面で 必ず 正しく 伝える（`bb_luck` `bb_truth` `bb_truthWhy`）。「ブロックの とおりに 動く」と 書かない
+    **野球は プログラムどおりには 動かない**（持ち主の 方針。2026-12-27）: 成功率を 100% に しない。本来の プログラミングとは ちがうこと、それが 野球の 楽しさで あることを、画面で 必ず 正しく 伝える（`bb_truth` `bb_truthWhy`。`bb_truth` は スマホでも スクロールなしで 見える）。「ブロックの とおりに 動く」と 書かない
     持ち主の 条件: 操作は ボタンで なく ブロック・ふりがな 必須・ロボットの プログラミングも 残す。強さや ブロックを 変えたら `tests/baseball.test.mjs`（どの 相手にも 勝てる 組み方が ある）を 回す
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
 - `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（484 項目）
