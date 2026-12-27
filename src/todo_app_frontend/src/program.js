@@ -9,7 +9,8 @@ import { setRuby } from "./ruby";
 import { FPS, STAGE_H, STAGE_W, VM, toStr } from "./program-vm.mjs";
 import { CAST, CAST_GROUPS, BACKDROP_IDS } from "./program-art.mjs";
 import { KEYS } from "./program-blocks.mjs";
-import { SAMPLE_IDS, blankProject, lessonProject, castSprite, makeSample } from "./program-samples.mjs";
+import { Demo } from "./program-demo.js";
+import { SAMPLE_IDS, blankProject, finishedLesson, introProject, lessonProject, castSprite, makeSample } from "./program-samples.mjs";
 import { LIMIT, deleteProject, fromFile, listProjects, loadProject, makeCostume, makeSprite, newId, saveProject, toFile } from "./program-store.mjs";
 import { Audio, Stage, onPicture, pictureOf, srcOf } from "./program-stage";
 import { askText, confirmBox, el, openPanel } from "./program-dialog";
@@ -21,7 +22,10 @@ import { Guide } from "./program-guide";
 
 const LAST = "program.last";
 const LEVEL = "program.level";
-const SMALL = window.matchMedia("(max-width: 900px)");
+// 縦の タブレットと スマホは、舞台と 案内を 上、ブロックを 下に 積む（style.css と 同じ 条件）
+const STACK = window.matchMedia("(max-width: 900px) and (orientation: portrait), (max-width: 640px)");
+// 棚を 下に 横長で 出す。横の タブレットまで
+const ROW = window.matchMedia("(max-width: 1200px)");
 const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
   flag: '<path d="M6 21V4M6 5c4-3 8 3 13 0v9c-5 3-9-3-13 0" fill="currentColor"/>',
@@ -57,6 +61,8 @@ function setLevel(id) {
   editor.close();
   makeEditor();
 }
+// お手本を 見せて いる あいだの もの と、その あいだ よけて おく いまの 作品
+let demo = null, held = null;
 const q = s => root.querySelector(s);
 
 // --- 骨組み ------------------------------------------------------------------
@@ -64,28 +70,27 @@ const q = s => root.querySelector(s);
 const iconBtn = (id, key, d, label) => `<button type="button" class="pg-btn" id="pg-${id}" aria-label="${t(key)}">${icon(d)}${label ? `<span>${th(key)}</span>` : ""}</button>`;
 
 function build() {
-  const look = [currentLang(), document.documentElement.dataset.ruby, document.documentElement.dataset.theme, SMALL.matches].join();
+  const look = [currentLang(), document.documentElement.dataset.ruby, document.documentElement.dataset.theme, STACK.matches, ROW.matches].join();
   if (builtFor === look) return;
-  const tab = root.dataset.tab || "blocks";
   if (editor) { keepBlocks(); editor.close(); editor = null; }
   builtFor = look;
   asked = null; // 答える 欄も 作り直す
-  root.dataset.tab = tab;
+  root.classList.remove("is-more");
   root.innerHTML = `
+    <div class="pg-top">
     <div class="pg-bar">
       ${iconBtn("flag", "pg_flag", I.flag, true)}${iconBtn("stop", "pg_stop", I.stop, true)}
-      <div class="pg-tabs" role="group" aria-label="${t("pg_title")}">
-        <button type="button" data-tab="blocks">${th("pg_tabBlocks")}</button><button type="button" data-tab="stage">${th("pg_tabStage")}</button>
-      </div>
       <span class="pg-gap"></span>
+      ${iconBtn("undo", "pg_undo", I.undo)}${iconBtn("redo", "pg_redo", I.redo)}
+    </div>
+    <div class="pg-menu">
       <button type="button" class="pg-btn" id="pg-how">${icon(I.how)}<span>${th("pg_how")}</span></button>
       <button type="button" class="pg-btn" id="pg-level">${icon(I.level)}<span>${th("pg_level" + (level ? "_" + level : ""))}</span></button>
-      ${iconBtn("undo", "pg_undo", I.undo)}${iconBtn("redo", "pg_redo", I.redo)}
       <button type="button" class="pg-btn" id="pg-projects">${icon(I.folder)}<span>${th("pg_projects")}</span></button>
       <button type="button" class="pg-btn pg-name" id="pg-name"></button>
     </div>
+    </div>
     <button type="button" class="pg-nosave is-hidden" id="pg-nosave" role="alert">${th("pg_notSaved")}</button>
-    <div class="pg-guide is-hidden" id="pg-guide"></div>
     <div class="pg-main">
       <section class="pg-edit" aria-label="${t("pg_workspace")}">
         <div class="pg-ws" id="pg-ws"></div>
@@ -93,6 +98,7 @@ function build() {
         <div class="pg-zoom">${iconBtn("zoomin", "pg_zoomIn", I.plus)}${iconBtn("zoomout", "pg_zoomOut", I.minus)}</div>
       </section>
       <section class="pg-side" aria-label="${t("pg_stage")}">
+        <div class="pg-guide is-hidden" id="pg-guide"></div>
         <div class="pg-stagebox" id="pg-stagebox">
           <canvas id="pg-canvas" role="img" aria-label="${t("pg_stageLabel")}" tabindex="0"></canvas>
           <form class="pg-ask is-hidden" id="pg-ask">
@@ -103,25 +109,30 @@ function build() {
         </div>
         <div class="pg-keys" id="pg-keys" role="group" aria-label="${t("pg_keys")}"></div>
         <p class="sr-only" id="pg-said" role="status"></p>
-        <h3 class="pg-h">${th("pg_sprites")}</h3>
-        <div class="pg-list" id="pg-sprites"></div>
-        <div class="pg-props" id="pg-props"></div>
-        <h3 class="pg-h" id="pg-looks-title"></h3>
-        <div class="pg-list" id="pg-looks"></div>
+        <div class="pg-strip">
+          <h3 class="pg-h">${th("pg_sprites")}</h3>
+          <div class="pg-list" id="pg-sprites"></div>
+          <button type="button" class="pg-btn" id="pg-morebtn" aria-expanded="false" aria-controls="pg-more"></button>
+        </div>
+        <div class="pg-more" id="pg-more">
+          <div class="pg-props" id="pg-props"></div>
+          <h3 class="pg-h" id="pg-looks-title"></h3>
+          <div class="pg-list" id="pg-looks"></div>
+        </div>
       </section>
     </div>
-    <p class="pg-hint">${th(SMALL.matches ? "pg_hintPhone" : "pg_hint")} ${th("pg_saved")}</p>`;
+    <p class="pg-hint">${th(ROW.matches ? "pg_hintRow" : "pg_hint")} ${th("pg_saved")}</p>`;
 
   stage = new Stage(q("#pg-canvas"));
   if (vm) stage.vm = vm;
   wire();
-  showTab(tab);
+  setMore(false);
 }
 
 function wire() {
   q("#pg-flag").addEventListener("click", () => {
     audio.wake();
-    if (SMALL.matches) showTab("stage");
+    setMore(false);
     keepBlocks();
     vm.flag();
     guide.did("go");
@@ -132,20 +143,15 @@ function wire() {
   q("#pg-nosave").addEventListener("click", exportFile);
   q("#pg-nosave").classList.toggle("is-hidden", !saveWarned);
   q("#pg-stop").addEventListener("click", () => { vm.stopAll(); kick(); });
-  q("#pg-how").addEventListener("click", () => (level ? showLessons() : guide.ask()));
+  q("#pg-how").addEventListener("click", () => (level ? showLessons() : guide.intro()));
   q("#pg-level").addEventListener("click", showLevels);
-  // スマホで ブロックを 並べて いる とき、小さく 出て いる 舞台を 押すと 大きく なる
-  q("#pg-stagebox").addEventListener("click", () => { if (SMALL.matches && root.dataset.tab === "blocks") showTab("stage"); });
+  q("#pg-morebtn").addEventListener("click", () => setMore(!root.classList.contains("is-more")));
   q("#pg-undo").addEventListener("click", () => editor.undo(false));
   q("#pg-redo").addEventListener("click", () => editor.undo(true));
   q("#pg-zoomin").addEventListener("click", () => editor.zoom(1));
   q("#pg-zoomout").addEventListener("click", () => editor.zoom(-1));
   q("#pg-projects").addEventListener("click", showProjects);
-  q("#pg-name").addEventListener("click", async () => {
-    const r = await askText(title("pg_rename"), project.name);
-    if (r && r.text) { project.name = r.text; refreshName(); changed(); }
-  });
-  root.querySelectorAll(".pg-tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  q("#pg-name").addEventListener("click", rename);
   q("#pg-big").addEventListener("click", () => setBig(!root.classList.contains("is-big")));
   q("#pg-ask").addEventListener("submit", e => {
     e.preventDefault();
@@ -202,6 +208,11 @@ function wire() {
   canvas.addEventListener("pointercancel", up);
 }
 
+async function rename() {
+  const r = await askText(title("pg_rename"), project.name);
+  if (r && r.text) { project.name = r.text; refreshName(); changed(); }
+}
+
 function setBig(on) {
   root.classList.toggle("is-big", on);
   document.body.classList.toggle("pg-big-on", on);
@@ -211,16 +222,39 @@ function setBig(on) {
   fit();
 }
 
-function showTab(tab) {
-  root.dataset.tab = tab;
-  root.querySelectorAll(".pg-tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
-  fit();
+/** 名前・大きさ・絵を 直す 所。縦の 画面では、同じ 画面の ブロックの 上に 重ねて 出す */
+function setMore(on) {
+  root.classList.toggle("is-more", on);
+  const b = q("#pg-morebtn");
+  b.setAttribute("aria-expanded", String(on));
+  setRuby(b, tm(on ? "pg_close" : "pg_more"));
 }
+
+/** 舞台・案内・ブロック・棚が、送らなくても 1 画面に 入る 高さに する */
+function sizeUp() {
+  const box = q(STACK.matches ? ".pg-edit" : ".pg-main");
+  q(".pg-edit").style.height = q(".pg-main").style.height = "";
+  if (root.classList.contains("is-big")) return;
+  const top = box.getBoundingClientRect().top, whole = innerHeight - (top + scrollY) - 10, least = STACK.matches ? 380 : 480;
+  // 見出しまで 入れると せまい ときは、見出しを 画面の 外へ 送った 高さに する
+  const tall = whole >= least ? whole : Math.max(220, innerHeight - (top - root.getBoundingClientRect().top) - 10);
+  box.style.height = tall + "px";
+  q(".pg-more").style.height = STACK.matches ? tall + "px" : "";
+  short = whole < least;
+}
+let short = false;
+/** 1 画面に 入る 所まで 送る */
+const settle = () => {
+  if (root.classList.contains("is-big")) return;
+  if (short) root.scrollIntoView({ block: "start" }); else if (guide.on) scrollTo(0, 0); // 長い 一覧を 開くと ブラウザが 画面を ずらす ことが ある
+};
 
 function fit() {
   if (!active) return;
+  sizeUp();
   if (stage) stage.resize();
   if (editor && q("#pg-ws").clientWidth) editor.resize();
+  if (demo && editor) editor.fitAll();
   dirty = true;
   kick();
 }
@@ -233,14 +267,62 @@ function openProject(p) {
   project = p;
   if (!project.msgs.length) project.msgs.push({ id: newId("m"), name: t("pg_msg1") });
   sprite = project.sprites[1] || project.sprites[0];
-  vm = new VM(project, stage.io(audio));
-  stage.vm = vm;
-  vm.io.penClear();
+  newVm();
   delete q("#pg-props").dataset.of; // 写しは キャラクターの 番号が 同じ。前の 作品の 欄を のこさない
-  try { localStorage.setItem(LAST, project.id); } catch (error) { /* つぎに 開く ときに 一覧から えらべば よい */ }
+  if (!demo) try { localStorage.setItem(LAST, project.id); } catch (error) { /* つぎに 開く ときに 一覧から えらべば よい */ }
   if (editor) { editor.close(); editor = null; }
   makeEditor();
   refreshAll();
+}
+
+function newVm() {
+  vm = new VM(project, stage.io(audio));
+  if (demo) vm.slow = 0.55;
+  stage.vm = vm;
+  vm.io.penClear();
+}
+
+/** お手本を 動かして 見せる。ブロックは さわれない。保存も しない */
+function openDemo(p, last) {
+  setMore(false);
+  if (saveTimer) saveNow();
+  if (!demo) held = project;
+  demo = new Demo({
+    vm: () => vm, target: () => vm.target(sprite.id), spriteBox: () => boxAt(vm.target(sprite.id)), answer: () => t("pa_robot"),
+    mouseBox: () => boxAt({ ...vm.mouse, size: 30 }), keyButton: k => q(".pg-key.is-" + k),
+    restart: () => {
+      vm.stopAll();
+      project = demo.project();
+      sprite = project.sprites[1];
+      newVm();
+      // 2 回目からは 音を 出さない（ずっと 鳴ると うるさい）
+      Object.assign(vm.io, { playSound: () => 0.3, playNote() {} });
+      refreshAll();
+    },
+  }, p, last);
+  guide.opening = true;
+  openProject(demo.project());
+  guide.opening = false;
+  settle();
+}
+function closeDemo(back) {
+  if (!demo) return;
+  demo = null;
+  dressDemo();
+  vm.stopAll();
+  if (back) { guide.opening = true; openProject(held); guide.opening = false; }
+  held = null;
+}
+/** 見て いる あいだは、ブロックや キャラクターの 段を 押せなく する */
+function dressDemo() {
+  root.classList.toggle("is-demo", !!demo);
+  for (const s of [".pg-edit", ".pg-strip", ".pg-more"]) q(s).inert = !!demo;
+}
+
+/** 舞台の 上の x・y に いる ものの、画面での 四角 */
+function boxAt(o) {
+  const r = q("#pg-canvas").getBoundingClientRect(), k = r.width / STAGE_W, w = 90 * k * o.size / 100;
+  return { left: r.left + (o.x + STAGE_W / 2) * k - w / 2, top: r.top + (STAGE_H / 2 - o.y) * k - w / 2, width: w, height: w };
 }
 
 function makeEditor() {
@@ -261,10 +343,10 @@ function makeEditor() {
       kick();
     },
     level: () => level || "high",
-    onShelf: open => root.classList.toggle("is-shelf", open),
     newMsg, renameVar, deleteVar, newVar, newBlock: () => editBlock(null), editBlock,
-  }, { small: SMALL.matches });
+  }, { row: ROW.matches });
   q("#pg-empty").classList.toggle("is-hidden", !editor.empty());
+  dressDemo();
 }
 
 /** 作業場の 並びを 作品と エンジンに 移す */
@@ -275,13 +357,14 @@ function keepBlocks() {
 }
 
 function changed() {
+  if (demo) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 700);
 }
 function saveNow() {
   clearTimeout(saveTimer);
   saveTimer = 0;
-  if (!project) return;
+  if (!project || demo) return;
   keepBlocks();
   vm.store();
   const kept = saveProject(project), first = !kept && !saveWarned;
@@ -312,7 +395,8 @@ function showLessons() {
       el("div", { class: "pg-cards" }, ...list.map((l, i) => el("button", { type: "button", class: "pg-card" + (done.includes(l.id) ? " is-done" : ""), onclick: () => { close(); guide.start(l); } },
         el("img", { src: srcOf({ art: CAST.find(c => c.id === l.cast).arts[0] }), alt: "" }),
         el("span", {}, el("b", { class: "pg-num" }, el("i", {}, String(i + 1)), el("span", { marked: tm("pl_" + l.id) })), done.includes(l.id) ? el("em", { class: "pg-tag is-done", marked: tm("pg_lessonDone") }) : null)))),
-      el("div", { class: "pg-row" }, el("button", { type: "button", class: "btn-ghost", marked: tm("pg_level"), onclick: () => { close(); showLevels(); } })));
+      el("div", { class: "pg-row" }, el("button", { type: "button", class: "btn-ghost", marked: tm("pg_what"), onclick: () => { close(); guide.intro(); } }),
+        el("button", { type: "button", class: "btn-ghost", marked: tm("pg_level"), onclick: () => { close(); showLevels(); } })));
   }, { wide: true });
 }
 
@@ -363,7 +447,8 @@ function showProjects() {
           changed();
         } }),
         el("button", { type: "button", class: "btn-ghost", marked: tm("pg_export"), onclick: exportFile }),
-        el("button", { type: "button", class: "btn-ghost", marked: tm("pg_import"), onclick: () => file.click() }), file),
+        el("button", { type: "button", class: "btn-ghost", marked: tm("pg_import"), onclick: () => file.click() }), file,
+        el("button", { type: "button", class: "btn-ghost", marked: tm("pg_rename"), onclick: () => { close(); rename(); } })),
       warn,
       // 続きを 開く 子が 多い。自分の 作品を お手本より 先に 出す
       el("h4", { class: "pg-h", marked: tm("pg_mine") }), mine,
@@ -701,6 +786,8 @@ function refreshLooks() {
 function refreshKeys() {
   const text = project.sprites.map(s => JSON.stringify(s.blocks || "")).join();
   const used = new Set([...text.matchAll(/"KEY":"(\w+)"/g)].map(m => m[1]));
+  // 練習で 使う キーは はじめから 出す（途中で 出ると、画面が 下へ ずれる）
+  if (guide.lesson && (guide.mode === "do" || guide.mode === "show" || guide.opening)) guide.lesson.steps.forEach(s => { const k = s.key || (s.pick === "KEY" && s.to); if (k) used.add(k); });
   if (used.delete("any")) used.add("space");
   const arrows = ["left", "up", "down", "right"].filter(k => used.has(k));
   const keys = [...arrows, ...KEYS.filter(k => used.has(k) && !arrows.includes(k))];
@@ -720,6 +807,7 @@ function refreshKeys() {
     b.addEventListener("click", e => { if (e.detail === 0) { vm.keyDown(k); guide.did("key", k); kick(); setTimeout(up, 120); } });
     return b;
   }));
+  fit();
 }
 
 /** 値の ブロックを 押した ときの 答え */
@@ -749,6 +837,7 @@ function loop(now) {
     last = now - last > step * 3 ? now : last + step;
     // 1 コマで 終わる ものも「動いて、止まった」と 数える
     if (vm.running) wasRunning = true;
+    if (demo) demo.frame();
     try { if (vm.frame()) dirty = true; } catch (error) { vm.stopAll(); console.error(error); tell("pg_broke"); }
     if (vm.redraw) dirty = true;
     if (dirty) { stage.render(); dirty = false; }
@@ -758,14 +847,15 @@ function loop(now) {
 }
 
 function afterFrame() {
-  if (editor) editor.glow(vm.threads.filter(th2 => th2.target.id === sprite.id).map(th2 => th2.top).filter((v, i, a) => a.indexOf(v) === i));
+  if (editor && demo) editor.glow(vm.running && vm.at ? [vm.at] : []);
+  else if (editor) editor.glow(vm.threads.filter(th2 => th2.target.id === sprite.id).map(th2 => th2.top).filter((v, i, a) => a.indexOf(v) === i));
   root.classList.toggle("is-running", vm.running);
   if (vm.asking !== asked) {
     asked = vm.asking;
     q("#pg-ask").classList.toggle("is-hidden", !asked);
     if (asked) {
       q("#pg-question").textContent = asked.text;
-      q("#pg-answer").focus({ preventScroll: true });
+      if (!demo) q("#pg-answer").focus({ preventScroll: true });
     }
   }
   // 目で 見えない 人にも、せりふを 伝える
@@ -819,7 +909,7 @@ export function renderProgram() {
     guide = new Guide({
       get root() { return root; },
       get card() { return q("#pg-guide"); },
-      editor: () => editor, small: () => SMALL.matches, tab: () => root.dataset.tab, level: () => level || "low", setLevel,
+      editor: () => editor, level: () => level || "low", setLevel,
       onSamples: showProjects,
       // 練習は 新しい 作品で する。いまの 作品は のこって いる
       focusStage: () => q("#pg-canvas").focus({ preventScroll: true }),
@@ -828,14 +918,15 @@ export function renderProgram() {
         const i = project.sprites.findIndex(s => s.id === hero);
         return i < 0 ? null : sprite.id === hero ? undefined : q("#pg-sprites").children[i - 1];
       },
-      spriteBox: () => {
-        const r = q("#pg-canvas").getBoundingClientRect(), s = vm.target(sprite.id), k = r.width / STAGE_W, w = 90 * k * s.size / 100;
-        return { left: r.left + (s.x + STAGE_W / 2) * k - w / 2, top: r.top + (STAGE_H / 2 - s.y) * k - w / 2, width: w, height: w };
-      },
+      spriteBox: () => boxAt(vm.target(sprite.id)),
+      demo: () => { const at = demo && demo.tick(); kick(); return at; },
+      onIntro: () => openDemo(introProject(t), { do: "go" }),
+      onAsk: () => closeDemo(true),
+      onShow: lesson => openDemo(finishedLesson(lesson, t), lesson.steps.at(-1)),
       onDone: lesson => { if (!done.includes(lesson.id)) { done.push(lesson.id); try { localStorage.setItem(DONE, JSON.stringify(done)); } catch (error) { /* しるしが のこらない だけ */ } } },
-      onStart: lesson => { if (SMALL.matches) root.scrollIntoView({ block: "start" }); if (saveTimer) saveNow(); guide.opening = true; openProject(lessonProject(lesson, t)); hero = sprite.id; guide.opening = false; showTab("blocks"); },
-      onEnd: () => { root.classList.remove("is-guided"); fit(); },
-      onCard: () => { root.classList.add("is-guided"); fit(); },
+      onStart: lesson => { closeDemo(false); setMore(false); if (saveTimer) saveNow(); guide.opening = true; openProject(lessonProject(lesson, t)); hero = sprite.id; guide.opening = false; settle(); },
+      onEnd: () => { root.classList.remove("is-guided"); root.classList.remove("is-step"); delete root.dataset.guide; closeDemo(true); fit(); },
+      onCard: () => { root.classList.add("is-guided"); fit(); if (!demo) editor.keep(); settle(); },
     });
     setPrompt(async (message, value, done) => {
       const r = await askText(title("pg_value"), value, { numeric: askedNumber() });
@@ -851,7 +942,7 @@ export function renderProgram() {
     onPicture(() => { dirty = true; kick(); });
     const again = () => { if (active) rebuild(); };
     new MutationObserver(again).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-ruby"] });
-    SMALL.addEventListener("change", again);
+    for (const m of [STACK, ROW]) m.addEventListener("change", again);
   }
   rebuild();
 }
@@ -865,17 +956,19 @@ function rebuild() {
     makeEditor();
     refreshAll();
   }
-  if (guide.on) { if (builtFor !== before) { guide.key = ""; guide.run(); } } else if (!level && !listProjects().length && before === "") guide.ask();
+  if (guide.kept) guide.resume();
+  else if (guide.on) { if (builtFor !== before) { guide.key = ""; guide.run(); } } else if (!level && !listProjects().length && before === "") guide.intro();
   // さいしょの 絵を 読んで おく（始めた ときに ちらつかない）
   project.sprites.forEach(s => s.costumes.forEach(pictureOf));
   fit();
+  if (builtFor !== before) settle();
 }
 
 export function stopProgram() {
   if (!active) return;
   if (saveTimer) saveNow();
   active = false;
-  guide.end();
+  guide.pause();
   // 開いて いた 窓を ほかの 画面に のこさない
   document.querySelectorAll("dialog.pg-dialog[open]").forEach(d => d.close());
   if (editor) editor.hide();

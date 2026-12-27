@@ -76,6 +76,37 @@ export function lessonProject(lesson, t) {
   return p;
 }
 
+/** 練習を 手順どおりに 作り終えた 形。作る 前に「これを 作るよ」と 動かして 見せる */
+export function finishedLesson(lesson, t) {
+  const p = lessonProject(lesson, t), made = [], stacks = [];
+  const own = { var: p.vars[0] && p.vars[0].id, msg: "m1" };
+  if (!p.msgs.length) p.msgs.push({ id: "m1", name: t("pg_msg1") });
+  own.msg = p.msgs[0].id;
+  lesson.steps.forEach((step, i) => {
+    if (step.do) return;
+    if (step.add) {
+      const b = made[i] = mk(step.add, ...SPEC.get(step.add).args.map(a => (a.kind === "menu" ? own[a.menu]
+        : ["num", "text", "note"].includes(a.kind) ? (a.init.startsWith("pd_") ? t(a.init) : a.init.replace(/^#/, "")) : undefined)));
+      const on = made[step.of];
+      if (step.how === "top") stacks.push(b);
+      else if (step.how === "next") on.next = { block: b };
+      else on.inputs[step.how] = { ...on.inputs[step.how], block: b };
+      return;
+    }
+    const b = made[step.of], key = step.set || step.pick;
+    if (key in b.fields) b.fields[key] = step.to; else b.inputs[key].shadow.fields.V = step.to;
+  });
+  p.sprites[1].blocks = sheet(...stacks.map(b => [b]));
+  return p;
+}
+
+/** はじめて 開いた 子に 見せる 作品。あいさつして、歩いて、くるっと 回る */
+export function introProject(t) {
+  const robot = castSprite("robot", t, { x: -130, y: -30, size: 130 });
+  robot.blocks = sheet([mk("ev_flag"), mk("lo_sayfor", t("pd_hello"), 2), mk("ct_repeat", 20, [mk("mo_move", 13)]), mk("ct_repeat", 24, [mk("mo_right", 15)])]);
+  return start("pg_untitled", t, ["grass"], [robot]);
+}
+
 /** まっさらな 作品（ロボットが 1 体） */
 export function blankProject(t) {
   return makeProject(t("pg_untitled"), t("pg_stage"), [backdrop("white", t)], [castSprite("robot", t)]);

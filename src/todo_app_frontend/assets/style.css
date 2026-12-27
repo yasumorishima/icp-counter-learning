@@ -2105,9 +2105,15 @@ body.on-program { padding-bottom: 24px; }
 :root[data-theme="dark"] #pg-stop { color: #ff9db5; }
 .is-running #pg-flag { box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.55); }
 .pg-name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
-.pg-tabs { display: none; }
+/* 広い 画面は 1 段に 並べる */
+.pg-top { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 4px 0 10px; }
+.pg-top .pg-bar { flex: 1 1 auto; margin: 0; }
+/* 見出しの 段に 全部 並べる。縦の 画面では、案内が 出る 所に 積む */
+.pg-menu { display: flex; flex-wrap: wrap; gap: 8px; }
+#pg-morebtn { display: none; }
 
-.pg-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 34%); gap: 12px; height: max(560px, calc(100dvh - 176px)); }
+/* 高さは program.js が 決める（舞台・案内・ブロック・棚が 1 画面に 入る ように） */
+.pg-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 34%); gap: 12px; height: 560px; }
 .pg-edit { position: relative; min-width: 0; border: 2px solid var(--line-strong); border-radius: 16px; background: var(--card); }
 /* えらぶ 窓は この 中に できる。はみ出しを 切ると 選べない ので、切るのは 作業場の 絵だけ */
 .pg-ws { position: absolute; inset: 0; }
@@ -2118,6 +2124,11 @@ body.on-program { padding-bottom: 24px; }
   border: 2px dashed var(--line-strong); border-radius: 12px; color: var(--muted); font-size: 0.9rem; pointer-events: none;
 }
 .pg-side { min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 0 4px 8px 0; }
+/* 舞台は いつも いちばん 上で 動かない。案内の 文の 長さで 上下しない */
+.pg:not(.is-big) .pg-side { display: flex; flex-direction: column; }
+.pg-side > * { flex: none; }
+.pg-side > .pg-guide { order: 1; margin: 10px 0 0; }
+.pg-side > :is(.pg-strip, .pg-more) { order: 2; }
 .pg-hint { margin: 10px 2px 0; font-size: 0.86rem; color: var(--muted); line-height: 1.9; }
 .pg-h { margin: 12px 0 6px; font-size: 0.92rem; font-weight: 800; }
 
@@ -2165,9 +2176,11 @@ body.on-program { padding-bottom: 24px; }
 .pg-value { position: absolute; z-index: 40; margin: 0; padding: 6px 14px; max-width: 300px; border-radius: 12px; border: 2px solid #26324a; background: #fff; color: #26324a; font-weight: 800; overflow-wrap: anywhere; }
 
 /* 作り方の 案内 */
-.pg-guide { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 10px; padding: 10px 14px; border: 3px solid #f7bd2d; border-radius: 16px; background: var(--card); }
+.pg-guide { display: flex; flex-direction: column; justify-content: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; border: 3px solid #f7bd2d; border-radius: 16px; background: var(--card); }
 .pg-guide.is-hidden { display: none; }
-.pg-guide-text { flex: 1 1 260px; display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* 案内の あいだは、ほかの ものを 出さない */
+.is-guided .pg-menu { display: none; }
+.pg-guide-text { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pg-guide-text p { margin: 0; font-size: 1.12rem; font-weight: 800; line-height: 1.8; }
 .pg-guide-step { flex: none; display: grid; justify-items: center; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
 .pg-guide-said { min-width: 0; }
@@ -2180,8 +2193,7 @@ body.on-program { padding-bottom: 24px; }
 .pg-guide-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .pg-guide.no-voice .pg-hear { display: none; }
 .is-guided .pg-empty { display: none; }
-.is-guided .pg-main { height: max(480px, calc(100dvh - 262px)); }
-.pg-ring, .pg-hand { position: fixed; z-index: 70; pointer-events: none; display: none; }
+.pg-ring, .pg-hand { position: fixed; z-index: 90; pointer-events: none; display: none; }
 .pg-ring.is-on { display: block; border: 4px solid #ff8a00; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 0 18px 6px rgba(255, 138, 0, 0.6); animation: pg-pulse 1.2s ease-in-out infinite; }
 .pg-hand.is-on { display: block; width: 46px; height: 46px; animation: pg-tap 1.2s ease-in-out infinite; }
 .pg-hand.is-drag { animation: pg-drag 2.4s ease-in-out infinite; }
@@ -2192,42 +2204,96 @@ body.on-program { padding-bottom: 24px; }
 
 /* 画面いっぱい */
 body.pg-big-on { overflow: hidden; }
-.pg.is-big .pg-side { position: fixed; inset: 0; z-index: 60; padding: 8px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.pg.is-big .pg-side { position: fixed; inset: 0; z-index: 80; padding: 8px; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .pg.is-big .pg-stagebox { width: min(100%, calc((100dvh - 96px) * 4 / 3)); }
-.pg.is-big :is(.pg-props, .pg-h, .pg-list) { display: none; }
-.pg.is-big .pg-bar { position: fixed; left: 8px; bottom: 8px; z-index: 61; margin: 0; }
+.pg.is-big :is(.pg-strip, .pg-more, .pg-guide) { display: none; }
+.pg.is-big .pg-bar { position: fixed; left: 8px; bottom: 8px; z-index: 81; margin: 0; }
+.pg.is-big .pg-menu { display: none; }
 .pg.is-big .pg-bar > :not(#pg-flag):not(#pg-stop) { display: none; }
 .pg.is-big .pg-keys { margin-left: 0; }
 
-@media (max-width: 900px) {
-  .pg-bar { gap: 6px; }
-  .pg-btn { padding: 4px 9px; }
-  .pg-tabs { display: inline-flex; border: 2px solid var(--line-strong); border-radius: 14px; overflow: hidden; }
-  .pg-tabs button { min-height: 44px; padding: 2px 12px; border: 0; background: var(--card); color: var(--ink); font: inherit; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
-  .pg-tabs button[aria-pressed="true"] { background: #6d4fd6; color: #fff; }
-  .pg-main { display: block; height: auto; }
-  .pg-edit { height: max(430px, calc(100dvh - 210px)); }
-  .pg-main { position: relative; }
-  .pg[data-tab="stage"] .pg-edit { display: none; }
-  .pg-side { overflow: visible; padding: 0; }
-  /* ブロックを 並べて いる ときも、舞台を 小さく 出して おく（押した けっかが 見える） */
-  .pg[data-tab="blocks"]:not(.is-big) .pg-side { position: absolute; right: 6px; top: 6px; width: 92px; z-index: 5; }
-  .pg[data-tab="blocks"]:not(.is-big) .pg-side > :not(.pg-stagebox) { display: none; }
-  .pg[data-tab="blocks"]:not(.is-big) .pg-stagebox > :not(canvas) { display: none; }
-  .pg[data-tab="blocks"]:not(.is-big) #pg-canvas { pointer-events: none; }
-  .pg[data-tab="blocks"]:not(.is-big) .pg-stagebox { cursor: pointer; }
-  .pg.is-shelf[data-tab="blocks"]:not(.is-big) .pg-side { display: none; }
-  .is-guided .pg-main { height: auto; }
-  .is-guided .pg-edit { height: max(380px, calc(100dvh - 240px)); }
+/* お手本を 見せて いる あいだ。見る ものを 舞台と ブロックだけに する */
+[data-guide="ask"] :is(.blocklyFlyout, .blocklyFlyoutScrollbar, .blocklyToolbox, .pg-zoom) { visibility: hidden; }
+.is-demo :is(.pg-strip, .pg-more) { opacity: 0.25; }
+.is-demo :is(.blocklyFlyout, .blocklyFlyoutScrollbar, .blocklyToolbox, .pg-zoom, #pg-undo, #pg-redo, #pg-stop) { visibility: hidden; }
+.is-demo .pg-lit > .blocklyPath { stroke: #ff8a00; stroke-width: 7px; }
+
+/* 棚を 下に 横長で 出す とき（program.js の ROW と 同じ 条件） */
+@media (max-width: 1200px) {
+  .pg-zoom { right: 10px; top: 10px; bottom: auto; display: flex; }
+  .pg-empty { right: auto; left: 20px; top: 20px; max-width: 50%; }
+  /* 作業場は 指で 動かす。太い 棒は ブロックと まぎらわしい */
+  .pg .blocklyMainWorkspaceScrollbar { display: none; }
+  .pg .blocklyToolbox { border-radius: 0 0 14px 14px; overflow: auto hidden; padding: 4px 6px; scrollbar-width: none; }
+  .pg .blocklyToolboxCategoryGroup { display: flex; flex-direction: row; width: max-content; min-width: 100%; justify-content: center; }
+  .pg .blocklyToolbox[layout="h"] .pg-cat { margin: 0 2px; }
+}
+
+/* 縦の タブレットと スマホ（program.js の STACK と 同じ 条件）。
+   切りかえは 作らない。上に 舞台と 案内、下に ブロックと 棚を、いつも 全部 出す */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 640px) {
   .pg { scroll-margin-top: 4px; }
-  .pg[data-tab="blocks"] .pg-name { display: none; }
-  .is-guided :is(#pg-how, #pg-level, #pg-undo, #pg-redo, #pg-projects, #pg-name, .pg-gap) { display: none; }
-  .pg-guide { padding: 8px 10px; }
-  .pg-guide-text p { font-size: 1rem; line-height: 1.65; }
-  .pg-guide-text .is-why { font-size: 0.86rem; }
-  .pg-zoom { right: 30px; bottom: 30px; }
-  .pg-empty { top: auto; bottom: 20px; right: auto; left: 92px; max-width: 48%; }
-  .pg-name { max-width: 150px; }
+  .pg:not(.is-big) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "bar bar" "note note" "stage aside" "keys keys" "strip strip" "edit edit" "hint hint"; column-gap: 10px; }
+  .pg:not(.is-big) :is(.pg-top, .pg-main, .pg-side) { display: contents; }
+  .pg-top .pg-bar { grid-area: bar; gap: 6px; margin: 2px 0 8px; }
+  .pg-nosave { grid-area: note; }
+  .pg-stagebox { grid-area: stage; align-self: start; margin-bottom: 8px; }
+  .pg-menu { grid-area: aside; flex-direction: column; flex-wrap: nowrap; justify-content: center; margin-bottom: 8px; }
+  .pg-side > .pg-guide { grid-area: aside; margin: 0 0 8px; }
+  .pg-keys { grid-area: keys; margin: 0 0 8px; }
+  .pg-strip { grid-area: strip; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-width: 0; }
+  .pg-strip .pg-h { display: none; }
+  .pg-strip .pg-list { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; padding: 4px; }
+  .pg-strip .pg-thumb { flex: none; }
+  #pg-morebtn { display: inline-flex; flex: none; }
+  .pg-edit { grid-area: edit; }
+  .pg:not(.is-big) .pg-more { display: none; }
+  .pg.is-more:not(.is-big) .pg-more { display: block; grid-area: edit; z-index: 75; overflow: auto; padding: 10px 14px; border: 2px solid var(--line-strong); border-radius: 16px; background: var(--card); }
+  .pg-hint { grid-area: hint; }
+  .pg-name { max-width: none; }
+}
+@media (max-width: 560px) {
+  .pg-btn { padding: 4px 9px; }
+  .pg-top .pg-bar { flex-wrap: nowrap; }
+  .is-step .pg-zoom { display: none; } /* ブロックに 重なる。練習では 要らない（2 本の 指でも 変えられる） */
+  .pg-name { display: none; }
+  .pg-menu { gap: 6px; }
+  .pg-menu .pg-btn { min-height: 44px; font-size: 0.84rem; }
+  .pg-strip .pg-thumb { width: 60px; min-height: 58px; padding: 2px; font-size: 0.68rem; line-height: 1.2; }
+  .pg-strip .pg-thumb img { width: 40px; height: 30px; }
+  .is-guided:not([data-guide="who"]) .pg-strip { display: none; }
+  .pg-key { height: 48px; }
+  .pg-empty { left: 12px; top: 12px; padding: 6px 10px; max-width: calc(100% - 134px); font-size: 0.8rem; }
+  .pg-guide { padding: 6px 8px; gap: 4px; border-width: 2px; }
+  .pg-guide-text { display: block; }
+  .pg-guide-step { display: inline-flex; align-items: center; gap: 4px; }
+  .pg-guide-step b { width: 26px; height: 26px; font-size: 0.95rem; }
+  .pg-guide-text p { font-size: 0.94rem; line-height: 1.7; }
+  .pg-guide-text .is-why { font-size: 0.78rem; line-height: 1.7; }
+  .pg .pg-guide .btn-ghost { padding: 2px 10px; min-height: 44px; font-size: 0.82rem; }
+  /* 手順の 番号と「やめる」を 1 段に。ブロックを 並べる 所を 広く 残す */
+  .pg.is-step .pg-guide-btns { order: -1; position: absolute; right: 6px; top: 4px; }
+  .pg.is-step .pg-guide { position: relative; justify-content: flex-start; }
+  .pg.is-step .pg-guide-step { min-height: 42px; }
+  /* 押す ところは 下に 横 1 段。文の 箱が 高く ならない */
+  .pg:is([data-guide="show"], [data-guide="intro"], [data-guide="end"]):not(.is-big) .pg-guide { display: contents; }
+  .pg:is([data-guide="show"], [data-guide="intro"], [data-guide="end"]):not(.is-big) .pg-guide-text { grid-area: aside; align-self: start; padding: 6px 8px; margin-bottom: 8px; border: 2px solid #f7bd2d; border-radius: 14px; background: var(--card); }
+  .pg:is([data-guide="show"], [data-guide="intro"], [data-guide="end"]):not(.is-big) .pg-guide-btns { grid-area: strip; margin-bottom: 8px; }
+  .pg .pg-samples { display: none; }
+  /* 学年を 聞く ときは 舞台が まだ 要らない。広く 使う */
+  .pg[data-guide="ask"] .pg-stagebox { display: none; }
+  .pg[data-guide="ask"] .pg-guide { grid-column: 1 / -1; padding: 10px 12px; }
+  /* 答えを 書く 欄は 小さい 舞台には 入らない。舞台の 下に 出す */
+  .pg:not(.is-big) .pg-stagebox { overflow: visible; }
+  .pg:not(.is-big) #pg-canvas { border-radius: 12px; }
+  .pg:not(.is-big) .pg-ask { left: 0; right: auto; bottom: auto; top: calc(100% + 6px); width: calc(200% + 10px); z-index: 12; }
+}
+
+@media (max-width: 350px) {
+  .pg-bar .pg-btn { padding: 4px 6px; gap: 4px; min-width: 44px; font-size: 0.84rem; }
+}
+@media (max-width: 560px) and (max-height: 600px) {
+  .pg.is-step .pg-guide-text .is-why { display: none; }
 }
 
 /* 窓 */
@@ -2284,6 +2350,13 @@ body.pg-big-on { overflow: hidden; }
 .pg .blocklyToolboxCategory { padding: 5px 2px; min-height: 44px; border-radius: 10px; }
 .pg .blocklyToolboxCategoryLabel { font-size: 12px; font-weight: 800; line-height: 1.7; color: var(--ink); font-family: var(--font); }
 .pg .blocklyToolboxCategory.blocklyToolboxSelected { background: var(--chip) !important; }
+/* 下に 横長で 出す ときは、指で 押しやすく 大きく */
+.pg .blocklyToolbox[layout="h"] { width: 100%; border-right: 0; border-top: 2px solid var(--line); overflow-x: auto; }
+.pg .blocklyToolbox[layout="h"] .blocklyToolboxCategory { min-width: 50px; }
+@media (min-width: 700px) {
+  .pg .blocklyToolbox[layout="h"] .blocklyToolboxCategory { min-width: 54px; padding: 5px 4px; }
+  .pg .blocklyToolbox[layout="h"] .blocklyToolboxCategoryLabel { font-size: 13px; }
+}
 .pg .categoryBubble { width: 20px; height: 20px; border: 2px solid rgba(255, 255, 255, 0.6); margin-bottom: 5px; }
 .pg-yomi { font: 700 8px var(--font); text-anchor: middle; dominant-baseline: auto; pointer-events: none; }
 .pg .pg-yomi, .blocklyDragSurface .pg-yomi { fill: #fff !important; }
