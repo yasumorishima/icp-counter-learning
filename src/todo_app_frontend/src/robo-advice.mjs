@@ -54,11 +54,17 @@ export function advice(last, prog, lv, stage, slips = []) {
   return (run && wins(prog.fight, stage) ? run : one(last, prog, lv, stage)) || run;
 }
 
-function one(last, prog, lv, stage) {
+/** いま 当たった ことだけに ついて 言う（まだ 戦って いる 途中。まとめの ひとことは advice） */
+export const adviceNow = (last, prog, lv, stage) => one(last, prog, lv, stage, true);
+
+function one(last, prog, lv, stage, now = false) {
   if (!last) return null;
   const P = PROGRAMS[last.prog], rows = prog[last.prog];
   let facts = last.facts, conds = RUN;
-  if (last.prog === "fight") {
+  if (last.prog === "fight" && now) {
+    facts = facts.filter(c => c !== "full");
+    conds = FIGHT;
+  } else if (last.prog === "fight") {
     const w = worst(prog, stage, last.why);
     if (!w) return lv >= 4 && last.why === "empty" ? { cond: "open", lines: [["rb_t_load"]] } : null;
     if (w[0] === "gair" && lv >= 4) return { cond: "guard", lines: [["rb_h_gair"], ["rb_t_gair"]] };

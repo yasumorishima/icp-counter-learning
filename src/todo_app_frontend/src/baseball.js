@@ -54,6 +54,10 @@ const o = {
   render: (ctx, W, H) => render(ctx, game.cam, game.S, W, H, game.time),
   beforeIntro: () => game.intro(TEAMS[screen.at], team),
   overCard,
+  guide,
+  // まだ 1 度も 変えた ことが ない 子に、押せる 所を 見せる
+  hint: (tuned, playing) => (playing ? (!game.fresh && suggest() ? ".is-bat .bb-add" : "") : tuned ? "" : ".is-bat .is-last .is-act"),
+  point: () => (game.note ? { prog: game.note.prog, row: screen.mine()[game.note.prog].indexOf(game.note.act) } : null),
   next: () => { game.turn = false; },
   play: () => game.start(TEAMS[screen.at], team, (Math.random() * 2 ** 31) | 0),
 };
@@ -64,17 +68,37 @@ function sync() { Object.assign(team, HOME, screen.mine()); }
 
 function onOver(g) {
   const win = g.winner === 0, got = screen.over(win);
-  result = { win, champ: win && screen.at === 4, draw: g.winner < 0, score: g.score.slice(), got, called: !!g.called, tip: win ? null : advice(g, screen.mine(), screen.level()) };
+  result = { at: screen.at, blocks: JSON.stringify(screen.mine()), win, champ: win && screen.at === 4, draw: g.winner < 0, score: g.score.slice(), got, called: !!g.called, tip: win ? null : advice(g, screen.mine(), screen.level()) };
   screen.say(t("bb_score", t(endKey()), ...result.score));
   screen.showOver();
 }
+
+function guide(phase) {
+  if (phase === "plan") {
+    const same = result && !result.win && result.at === screen.at && result.blocks === JSON.stringify(screen.mine());
+    return `${same && result.tip ? `${rubyHtml(tipText(result.tip))} ` : ""}${th("bb_g_plan")}`;
+  }
+  const n = game.note, now = th(game.game.half ? (game.fresh ? "bb_g_def" : "bb_g_def2") : game.fresh ? "bb_g_atk" : "bb_g_atk2");
+  // 攻守が 入れかわった ときは、前の 球の 話を 混ぜない
+  if (game.fresh) return `${game.swap ? `<b>${th("bb_g_swap")}</b> ` : ""}${now}`;
+  const word = id => tm(wordKey("bat", "conds", id)), more = suggest();
+  if (more) screen.want = more;
+  return `${n?.text ? `<b>${n.came ? `${th("bb_g_came", ...n.came.map(word))} ` : ""}${th("bb_g_last", screen.rowText(n.prog, n.act), n.text)}</b> ` : ""}${more ? th("bb_g_more", word(more)) : now}`;
+}
+/** うまく いかない 球が 続いた とき、足して みると よい「もし」。無ければ null */
+function suggest() {
+  const n = game.note, rows = screen.mine().bat, id = n?.came?.[0];
+  if (!id || game.game.half || game.poor < 2 || rows.length >= PROGRAMS.bat.rows[screen.level()] || rows.some(r => r.if?.includes(id))) return null;
+  return PROGRAMS.bat.conds.some(c => c.id === id && c.lv <= screen.level()) ? id : null;
+}
+const tipText = tip => tm(tip[0], ...tip.slice(1).map(x => (x.key ? tm(x.key) : x)));
 
 const endKey = () => (result.champ ? "bb_champ" : result.win ? "bb_win" : result.draw ? "bb_draw" : "bb_lose");
 
 function overCard() {
   const { win, champ, score, got, tip, called } = result;
-  const line = tip && tm(tip[0], ...tip.slice(1).map(x => (x.key ? tm(x.key) : x)));
-  return `<div class="bb-res"><h3>${th(endKey())}<span class="bb-sc">${score[0]} − ${score[1]}</span></h3>${called ? `<p>${th("bb_called")}</p>` : ""}${got.length ? gotHtml(got, o) : line ? `<p>${rubyHtml(line)}</p>` : ""}<div class="bb-btns">${win && !champ ? goHtml("next", "bb_next") + goHtml("go", "bb_again", true) : goHtml("go", "bb_again") + goHtml("pick", "bb_choose", true)}</div></div>`;
+  const line = tip && tipText(tip);
+  return `<div class="bb-res"><h3>${th(endKey())}<span class="bb-sc">${score[0]} − ${score[1]}</span></h3>${called ? `<p>${th("bb_called")}</p>` : ""}${got.length ? gotHtml(got, o) : line ? `<p>${rubyHtml(line)}</p>` : ""}<div class="bb-btns">${win && !champ ? goHtml("next", "bb_next") + goHtml("plan", "bb_again", true) : goHtml("plan", win ? "bb_again" : "bb_fix") + goHtml("pick", "bb_choose", true)}</div></div>`;
 }
 
 export const renderBaseball = screen.show;

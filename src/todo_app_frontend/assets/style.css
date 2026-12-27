@@ -2406,14 +2406,6 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
    白い 紙に 淡い 色の ブロックを 置く。濃い 色は、いま 使われた 行だけ（混んで 見えない ように）
    ========================================================================== */
 
-.pick-ball::before {
-  content: ""; display: block; width: 54px; height: 54px; border-radius: 50%;
-  background:
-    radial-gradient(circle at -34% 50%, transparent 0 58%, #e0402f 59% 63%, transparent 64%),
-    radial-gradient(circle at 134% 50%, transparent 0 58%, #e0402f 59% 63%, transparent 64%),
-    #fff;
-  border: 3px solid #38344f;
-}
 
 .bb {
   --bb-paper: #fff; --bb-ink: #2c2a44; --bb-soft: #5d5a78; --bb-quiet: #e4e0f3; --bb-gold: #ffbf1f; --bb-cond: #fff0bf; --bb-mark: #fffaea;
@@ -2441,6 +2433,9 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb-over:empty { display: none; }
 .bb-start { position: absolute; left: 50%; bottom: 18px; width: min(300px, 74%); transform: translateX(-50%); }
 .bb-start.is-turn { left: auto; right: 10px; bottom: 10px; width: min(300px, calc(100% - 82px)); transform: none; }
+/* ロボの 前に 見える ものを ボタンで かくさない（ロボの 足もとの 左がわに 置く） */
+#robo-body .bb-start.is-turn { left: 72px; right: auto; width: min(300px, 46%); }
+#robo-body .is-turn .bb-go { padding-inline: 8px; }
 .bb-ctl { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; }
 .bb .bb-ico { width: 48px; height: 48px; border-radius: 50%; background: rgba(20, 24, 48, 0.78); color: #fff; display: grid; place-items: center; font-size: 0.95rem; font-weight: 800; }
 .bb .bb-ico[hidden] { display: none; }
@@ -2476,6 +2471,14 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb .bb-links > * { background: var(--bb-paper); }
 .bb-links a { display: grid; place-content: center; text-decoration: none; }
 
+.bb .bb-guide { flex: none; margin: 0; padding: 8px 14px; border-radius: 16px; background: var(--bb-mark); border: 2px solid var(--bb-gold); font-size: 0.98rem; }
+.bb.is-flow .bb-tab { display: none; }
+.bb-guide b { font-weight: 900; }
+.bb-guide.is-off { opacity: 0.45; }
+.bb-row.is-next { box-shadow: 0 0 0 3px var(--bb-gold); background: var(--bb-mark); }
+.bb .is-hint { animation: bb-hint 1.4s ease-in-out infinite; }
+@keyframes bb-hint { 50% { box-shadow: 0 0 0 5px var(--bb-gold); } }
+@media (prefers-reduced-motion: reduce) { .bb .is-hint { animation: none; box-shadow: 0 0 0 4px var(--bb-gold); } }
 .bb-progs { flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 0 10px; }
 .bb-progs.is-wide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 0 12px; }
 .bb-progs.is-wide .bb-note { grid-column: 1 / -1; }
@@ -2511,10 +2514,11 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 9px; }
 .bb .bb-choices button { min-height: 58px; padding: 6px; border-radius: 14px; background: var(--bb-quiet); font-size: 0.96rem; text-align: center; }
 .bb .is-cond .bb-choices button { background: var(--bb-cond); }
-.bb-choices small { display: block; padding-top: 4px; color: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.75; }
+.bb .bb-choices button:disabled { opacity: 1; background: transparent; border: 2px dashed var(--bb-quiet); color: var(--bb-soft); cursor: default; }
+.bb-choices small { display: block; padding-top: 9px; color: inherit; font-size: 0.76rem; font-weight: 600; line-height: 1.75; }
 .bb .bb-choices button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--bb-ink); }
 .bb .bb-long { display: block; width: 100%; min-height: 48px; margin-top: 9px; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--bb-quiet); font-size: 0.95rem; }
-.bb .bb-locked { margin: 10px 0 0; color: var(--bb-soft); font-size: 0.82rem; font-weight: 600; text-align: center; }
+.bb .bb-locked { margin: 20px 0 0; color: var(--bb-soft); font-size: 0.82rem; font-weight: 600; text-align: center; }
 .bb-move { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 2px solid var(--bb-quiet); color: var(--bb-soft); font-size: 0.88rem; }
 .bb .bb-move button { min-width: 44px; min-height: 44px; padding-inline: 14px; border-radius: 12px; background: var(--bb-quiet); color: var(--bb-ink); }
 
@@ -2537,7 +2541,7 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb-sc { margin-left: 12px; font-size: 0.8em; color: #fff; }
 .bb-res p { width: 100%; max-width: 560px; margin: 0 auto; font-size: 0.92rem; }
 .bb-got { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-.bb-got span { padding: 7px 10px 3px; border-radius: 9px; background: #6236b5; font-size: 0.85rem; }
+.bb-got span { padding: 12px 10px 4px; border-radius: 9px; background: #6236b5; font-size: 0.85rem; }
 .bb-got :is(.is-bat, .is-fight) { background: #b3261e; }
 .bb-got .is-run { background: #17694a; }
 .bb-got .is-pitch { background: #1c55b0; }
@@ -2571,3 +2575,13 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .game-more { flex: 1 0 100%; display: grid; gap: 6px; padding-top: 8px; border-top: 2px solid var(--line); }
 .game-more button { min-height: 48px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--chip); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .bb-row, .bb-row.is-new { transition: none; animation: none; } }
+
+/* ふりがなが 上の 行に かぶらない ように、行の 間を 空ける（端末の 字の 大きさや 書体で 詰まる。持ち主の 指摘。2026-12-28） */
+:root[lang="ja"]:not([data-ruby="off"]) .pick-card .pick-note { line-height: 2.2; min-height: 4.4em; }
+:root[lang="ja"]:not([data-ruby="off"]) .pick-card.pick-drill .pick-note { min-height: 0; }
+/* スマホでは 5 枚を 1 画面に おさめる。読みの ための 行間は けずらず、カードの 余白を けずる */
+@media (max-width: 560px) {
+  :root[lang="ja"]:not([data-ruby="off"]) .pick-card .pick-note { min-height: 0; }
+  :root[lang="ja"] .pick-grid { gap: 8px; }
+  :root[lang="ja"] .pick-card:not(.pick-drill) { padding: 6px 8px 7px; }
+}

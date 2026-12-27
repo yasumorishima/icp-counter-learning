@@ -13,7 +13,7 @@
  *
  * 混んで 見えない ように: 舞台の 上は「始める」ボタンだけ。説明は 1 か所。たまに 使う もの（はじめに 戻す・全部 出す）は 右上の「⋯」に 入れる
  */
-import { currentLang, t, th } from "./i18n";
+import { currentLang, t, th, tm } from "./i18n";
 import { soundOn } from "./effects";
 
 /** ブロックを 組む 所が これより 広ければ、2 枚を 並べて 出す（タブレット・パソコン） */
@@ -61,12 +61,12 @@ export function createScreen(o) {
   // --- 画面の 状態 ---------------------------------------------------------------
 
   let root = null, cv = null, ctx = null, W = 390, H = 300, ratio = 1, slow = 0;
-  let tab = "atk", page = "atk", wide = false, phase = "intro", paused = false, turn = "";
+  let tab = "atk", page = "atk", wide = false, phase = "intro", paused = false, turn = "", from = "1";
   let editing = null, reading = false, fresh = "", undo = null, builtFor = "", bad = null;
   let raf = 0, last = 0, glow = 0, active = false, touched = -1e9;
   /** 外（遊びごとの 画面）から 見える もの。at = いま 向き合って いる 相手の 番号 */
   const me = {
-    save, copy, level, mine, keep, onTrace, turnTo, say, mark, ask, intro, start: startPlay, over, setCalm, show, stop,
+    save, copy, level, mine, keep, onTrace, turnTo, say, mark, ask, rowText, intro, start: startPlay, over, setCalm, show, stop,
     at: level(),
     get phase() { return phase; },
     get tab() { return tab; },
@@ -99,6 +99,7 @@ export function createScreen(o) {
           <button type="button" class="bb-tab" data-tab="foe"></button>
           <span class="bb-links" id="${o.id}-links"></span>
         </div>
+        <p class="bb-guide" id="${o.id}-guide" role="status"></p>
         <div class="bb-progs" id="${o.id}-progs"></div>
         </div>
         <div class="bb-sheet" id="${o.id}-sheet" role="dialog" aria-labelledby="${o.id}-sheet-title" hidden></div>
@@ -195,22 +196,64 @@ export function createScreen(o) {
     // 「なぜ」の 文は、広ければ 見出しの 下に、スマホでは 棚と いっしょに 送れる 所に 置く
     const why = `<p class="bb-note">${words.why}</p>`;
     q(`#${o.id}-info`).innerHTML = intro ? `<div class="bb-name"><h3>${words.name}</h3>${teamsHtml()}</div><p class="bb-says">${words.says}</p><p class="bb-truth"><b>${words.truth}</b>${wide ? ` ${words.why}` : ""}</p>` : "";
-    q(`#${o.id}-links`).innerHTML = (phase === "play" ? "" : `<button type="button" data-what="how">${th("bb_how")}</button>`)
-      + (intro ? words.link || "" : "") + (phase === "play" ? `<button type="button" data-what="quit">${th("bb_quit")}</button>` : "");
+    q(`#${o.id}-links`).innerHTML = (phase === "play" || phase === "plan" ? "" : `<button type="button" data-what="how">${th("bb_how")}</button>`)
+      + (intro ? words.link || "" : "") + (phase === "play" || phase === "plan" ? `<button type="button" data-what="quit">${th("bb_quit")}</button>` : "");
     more();
     box.classList.toggle("is-wide", wide);
     box.innerHTML = (ro ? `<p class="bb-note">${o.foeNote()}</p>` : intro && !wide ? why : "")
-      + cols.map(g => `<div class="bb-col">${g.map(k => progHtml(k, src[k], ro)).join("")}</div>`).join("");
+      // スマホの 説明の 画面には ブロックを 出さない。まず 読んで、つぎの 画面で 組む
+      + (intro && !wide && !ro ? [] : cols).map(g => `<div class="bb-col">${g.map(k => progHtml(k, src[k], ro)).join("")}</div>`).join("");
     q('[data-tab="atk"]').innerHTML = th(wide ? "bb_mine" : o.labels.atk);
     q('[data-tab="foe"]').innerHTML = th(wide ? o.labels.foeWide : o.labels.foe);
     q(`#${o.id}-bar`).classList.toggle("is-wide", wide);
     root.querySelectorAll(".bb-tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+    guide();
     if (at) focusOn(at);
     if (fresh) { q(`[data-row="${fresh}"]`)?.classList.add("is-new"); fresh = ""; }
     bar();
     root.classList.toggle("is-card", phase !== "play");
+    root.classList.toggle("is-plan", phase === "plan");
     // スマホの 始める 前は 説明が 長いので、説明と ブロックを ひとつづきで 送る
     root.classList.toggle("is-flow", intro && !wide);
+  }
+
+  /**
+   * いま 何が 起きて いて、何を すれば いいか。止まって いる 間だけ 書きかえる（動いて いる 間は うすく 残して、下の ブロックを 動かさない）。
+   * o.point() = 話に 出て くる 行。金色の わくで 示す
+   */
+  function guide() {
+    const box = q(`#${o.id}-guide`), on = phase === "plan" || (phase === "play" && !!turn);
+    box.hidden = !on && phase !== "play";
+    box.classList.toggle("is-off", !on);
+    root.querySelectorAll(".is-next, .is-hint").forEach(e => e.classList.remove("is-next", "is-hint"));
+    if (!on) return;
+    const key = turn && o.turnKey?.();
+    if (key && key !== turn) { turn = key; cards(); }
+    root.querySelectorAll(".is-yes, .is-no").forEach(e => e.classList.remove("is-yes", "is-no"));
+    const html = o.guide(phase);
+    if (box.innerHTML !== html) box.innerHTML = html;
+    if (tab === "foe") return;
+    if (phase === "plan") {
+      // つぎに 押すと よい 所を 光らせる
+      const hint = o.hint(save.tuned);
+      if (hint) q(`.bb-progs ${hint}`)?.classList.add("is-hint");
+      return;
+    }
+    const at = o.point(), push = o.hint(save.tuned, true);
+    if (push) q(`.bb-progs ${push}`)?.classList.add("is-hint");
+    if (!at || at.row < 0) return;
+    const row = q(`[data-row="${at.prog}-${at.row}"]`);
+    if (!row) return;
+    row.classList.add("is-next");
+    const view = q(`#${o.id}-progs`), r = row.getBoundingClientRect(), v = view.getBoundingClientRect();
+    if (r.bottom > v.bottom) view.scrollTop += r.bottom - v.bottom + 10;
+    else if (r.top < v.top) view.scrollTop += r.top - v.top - 34;
+  }
+
+  /** 行を 文に する（「もし 穴 なら ジャンプ」） */
+  function rowText(k, r) {
+    const w = (list, id) => tm(o.wordKey(k, list, id)), act = w("acts", r.do) + (r.to ? tm("bb_g_to", w("places", r.to)) : "");
+    return r.if ? tm("bb_g_row", r.if.map(c => w("conds", c)).join(tm("bb_g_and")), act) : tm("bb_g_rowLast", act);
   }
 
   /** 右上の「⋯」の 中に、この 画面だけの ボタンを 足す（場所は index.html の #game-more） */
@@ -254,6 +297,7 @@ export function createScreen(o) {
     turn = key;
     cards();
     bar();
+    guide();
     if (key && document.activeElement === document.body) q("[data-turn]")?.focus({ preventScroll: true });
   }
 
@@ -286,6 +330,7 @@ export function createScreen(o) {
     if (!rows[row] || rows.length < trace.length) return;
     // 赤い しるしは、わけを 読んで から 見ても 間に合う だけ 残す
     if (bad && performance.now() - bad.at > 5000) { bad = null; root.querySelectorAll(".is-bad").forEach(e => e.classList.remove("is-bad")); }
+    root.querySelectorAll(".is-next").forEach(e => e.classList.remove("is-next"));
     // 前に 光った 行を 全部 消して から（trace は 当たった 行で 終わるので、下の 行の 光が 残る）
     rows.forEach(e => e.classList.remove("is-yes", "is-no"));
     trace.forEach((x, i) => {
@@ -323,6 +368,7 @@ export function createScreen(o) {
 
   function changed() {
     bad = null;
+    save.tuned = true;
     o.sync?.();
     keep();
   }
@@ -369,7 +415,10 @@ export function createScreen(o) {
 
   // --- えらぶ 紙 ------------------------------------------------------------------
 
-  /** back = 足した ばかりの とき、選ばずに 閉じたら もどす 前の 形 */
+  /**
+   * back = 足した ばかりの とき、選ばずに 閉じたら もどす 前の 形。
+   * まだ 選んで いない ものを、選んだ ように 見せない（そのまま × を 押すと 行が 消えて、わけが 分からなく なる）
+   */
   function open(k, i, what, j, back = null) {
     editing = { k, i, what, j, back };
     game.paused = true;
@@ -378,14 +427,17 @@ export function createScreen(o) {
     const list = what + "s", now = what === "cond" ? r.if[j] : what === "act" ? r.do : r.to;
     const can = P[list].filter(b => b.lv <= lv && !(what === "act" && !r.if && o.notLast.includes(b.id)) && !(what === "cond" && r.if.some((c, x) => x !== j && !o.together(k, c, b.id))));
     const next = P[list].filter(b => b.lv === lv + 1).length, later = P[list].filter(b => b.lv > lv).length;
+    // 同じ「もし」を 2 つ 並べても、下の 行は 使われない。まちがえて 選べない ように する
+    const used = what === "cond" && r.if.length === 1 && lv < o.andLevel ? rows.filter(x => x !== r && x.if).map(x => x.if[0]) : [];
+    const shut = id => used.includes(id) && can.some(b => !used.includes(b.id));
     const about = id => `<small>${th(o.aboutKey(k, list, id))}</small>`;
-    const body = `<div class="bb-pick${what === "cond" ? " is-cond" : ""}"><div class="bb-choices">${can.map(b => `<button type="button" data-v="${b.id}" aria-pressed="${b.id === now}">${word(k, list, b.id)}${about(b.id)}</button>`).join("")}</div>`
+    const body = `<div class="bb-pick${what === "cond" ? " is-cond" : ""}"><div class="bb-choices">${can.map(b => `<button type="button" data-v="${b.id}" ${shut(b.id) ? "disabled " : ""}${back && b.id === me.want && what === "cond" ? 'class="is-hint" ' : ""}aria-pressed="${!back && b.id === now}">${word(k, list, b.id)}${shut(b.id) ? `<small>${th("bb_used")}</small>` : about(b.id)}</button>`).join("")}</div>`
       + (what === "cond" && lv >= o.andLevel && !(back && o.addFirst) ? (r.if.length < 2 ? wideBtn("and", "bb_with", "＋ ") : wideBtn("one", "bb_without")) : "")
       + (later ? `<p class="bb-locked">${next ? th(o.labels.locked, next) : th(o.labels.later, later)}</p>` : "") + "</div>"
       // 行 そのものを 動かす・消す。足した ばかりの 行には 出さない
       + (r.if && !back ? `<div class="bb-move" role="group" aria-label="${t("bb_more")}"><span>${th("bb_this")}</span>${i > 0 ? moveBtn("up") : ""}${i < rows.length - 2 ? moveBtn("down") : ""}${moveBtn("del")}</div>` : "");
     openSheet(o.titleKey(k, what), body);
-    (sheet.querySelector('[aria-pressed="true"]') || sheet.querySelector(".bb-long") || sheet.querySelector("button")).focus({ preventScroll: true });
+    (sheet.querySelector('[aria-pressed="true"], .is-hint') || sheet.querySelector(".bb-long") || sheet.querySelector("button")).focus({ preventScroll: true });
   }
 
   const moveBtn = m => `<button type="button" data-m="${m}">${th("bb_" + m)}</button>`;
@@ -480,7 +532,8 @@ export function createScreen(o) {
     const box = q(`#${o.id}-over`);
     if (phase === "play") box.innerHTML = paused ? `<div class="bb-start">${goHtml("resume", "bb_go")}</div>`
       : turn ? `<div class="bb-start is-turn">${goHtml("turn", turn)}</div>` : "";
-    else box.innerHTML = phase === "intro" ? `<div class="bb-start">${goHtml("go", o.labels.start)}</div>` : o.overCard();
+    else box.innerHTML = phase === "intro" ? `<div class="bb-start">${goHtml("plan", "bb_plan")}</div>`
+      : phase === "plan" ? `<div class="bb-start">${goHtml("go", o.labels.start, false, from)}</div>` : o.overCard();
   }
 
   function teamsHtml() {
@@ -495,6 +548,7 @@ export function createScreen(o) {
     if (!b) return;
     sound.wake();
     if (b.dataset.t) { sound.tap(); me.at = Number(b.dataset.t); intro(); q(`[data-t="${me.at}"]`).focus({ preventScroll: true }); }
+    else if (b.dataset.plan) { sound.tap(); plan(b.dataset.plan); }
     else if (b.dataset.go) startPlay(b.dataset.go);
     else if (b.dataset.turn) { close(); ask(""); o.next(); }
     else if (b.dataset.resume) { sound.tap(); setPaused(false); }
@@ -503,6 +557,21 @@ export function createScreen(o) {
       intro();
       q(".bb-go").focus({ preventScroll: true });
     }
+  }
+
+  /** ブロックを 決める 時間。自分で「始める」を 押すまで 始まらない。負けた あとも、かならず ここに もどる */
+  function plan(how) {
+    close();
+    phase = "plan";
+    from = how;
+    turn = "";
+    paused = game.paused = false;
+    if (tab === "foe") tab = "atk";
+    o.beforeIntro();
+    cards();
+    draw();
+    settle();
+    q(".bb-go").focus({ preventScroll: true });
   }
 
   /** how = 押した ボタンの data-go（"1" は 最初から） */

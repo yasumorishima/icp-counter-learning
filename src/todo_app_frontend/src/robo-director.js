@@ -46,10 +46,10 @@ export function layout(course) {
   }
   return { obs, coins, end: x - GAP + 260 };
 }
-export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
+export function createDirector({ sound, onTrace, onMode, onFail, onOver, onAsk }) {
   const S = { theme: "field", mode: "intro", t: 0, wx: 0, dx: 0, y: 0, v: V, pose: ["run", 0], ph: 0, obs: [], coins: [], parts: [], pops: [], got: 0, hearts: HEARTS, foe: null, shake: 0, blink: 0, lift: 0, prog: 0, rot: 0 };
-  let dt = 0, script = null, team = null, stage = null, hits = 0, last = null, slips = [];
-  const D = { S, speed: 1, paused: false, get time() {
+  let dt = 0, script = null, team = null, stage = null, hits = 0, last = null, slips = [], note = "", helped = false;
+  const D = { S, speed: 1, paused: false, ask: null, get time() {
     return S.t;
   } };
   function* wait(s) {
@@ -58,6 +58,24 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
       a += dt;
       yield;
     }
+  }
+  /**
+   * 1 つ ごとに 止まって、押されるのを 待つ。勝手に 進まない（持ち主の 指摘。2026-12-28）。
+   * info = { prog, facts } これから 使う 行を 示す ／ { fail } しくじった わけ。note = すぐ 前の 結果
+   */
+  function* ask(info) {
+    const v = S.v;
+    S.v = 0;
+    pose("stand");
+    D.ask = { ...info, note };
+    note = "";
+    onAsk(D.ask);
+    while (D.ask) {
+      if (S.look) S.look.age = Math.min(S.look.age, 0.6);
+      yield;
+    }
+    S.v = v;
+    pose("run");
   }
   function* anim(s, f) {
     let a = 0;
@@ -100,6 +118,7 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
     for (let i = 0; i < n; i++) S.parts.push({ x: x + (Math.random() - 0.5) * 22, y: 4, puff: 1, r: 4 + Math.random() * 5, life: 0.35, age: 0, c: "rgba(255,255,255,.8)", vx: -40 - Math.random() * 60, vy: 24, g: 0 });
   };
   const pop = (text, x, y, color = "#fff", size = 20) => {
+    if (x === "mid") note = text;
     if (x === "mid" && S.act) S.act.age = Math.max(S.act.age, 1.02);
     S.pops.push({ text, x, y, color, size, age: 0, life: 1.05 });
   };
@@ -174,12 +193,16 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
     bump(4, 0.04);
   };
   function* cross(ob) {
-    let f = factsOf(ob.kind);
+    let f = factsOf(ob.kind), again = false;
+    helped = false;
     for (let n = 0; n < 6; n++) {
       const it = ob.items.find((q) => !q.gone && (q.k === "zap" ? f.has("zap") : true));
       S.look = { it, facts: [...f], age: 0 };
       if (S.cap) S.cap.age = Math.max(S.cap.age, 2.35);
       sound.scan();
+      // 「もう一度」を 押した すぐ あとに、同じ ことを 2 度 きかない
+      if (!again) yield* ask({ prog: "run", facts: f });
+      again = false;
       const d = shown(decide(team.run, f), "run"), a = d.act.do, o = step(f, a), L = it.x - it.half, R = it.x + it.half, hitAt = L - 26;
       onTrace("run", d);
       showAct("run", a);
@@ -206,8 +229,10 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
           continue;
         }
         yield* wait(1.3);
-        yield* hurt(ob, it, d, o, f);
-        return;
+        if (!(yield* hurt(ob, it, d, o, f))) return;
+        again = true;
+        n = -1;
+        continue;
       }
       if (a === "beam") {
         yield* wait(0.14);
@@ -252,8 +277,9 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
           if (o.why === "hop") it.up = 4 * 74 * u * (1 - u) * 1.2;
         });
       } else yield* until(o.why === "fall" ? L + 16 : o.why === "zap" ? L - 6 : hitAt);
-      yield* hurt(ob, it, d, o, f);
-      return;
+      if (!(yield* hurt(ob, it, d, o, f))) return;
+      again = true;
+      n = -1;
     }
   }
   const lose = (n = 1) => {
@@ -261,14 +287,36 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
     S.beat = 1;
     hits++;
   };
+  /** 空から おりて くる */
+  function* drop(x) {
+    const a = S.wx;
+    S.hide = true;
+    S.v = 0;
+    yield* anim(0.55, (k) => {
+      S.wx = mix(a, x, ease(k));
+    });
+    S.hide = false;
+    S.chute = 1;
+    pose("stand");
+    sound.chute();
+    yield* anim(0.85, (k) => {
+      S.y = 190 * (1 - k);
+    });
+    S.y = 0;
+    S.chute = 0;
+    dust(px());
+  }
+  /**
+   * しくじった。手前に もどって、組みかえるのを 待つ。true = 組みかえたので、同じ 所を もう一度 やる
+   * （直した ものが うまく いくかを、その 場で たしかめられる。持ち主の 指摘「設定を させる 時間を くれない」。2026-12-28）
+   */
   function* hurt(ob, it, d, o, f) {
     lose();
     last = { prog: "run", own: d.own, act: d.act, facts: [...f], why: o.why };
     slips.push(last);
-    caption(d, whyText(it, d, o), o.why === "fall" || o.why === "short" ? 0.5 : 0);
     onFail(last);
-    const y0 = S.y;
-    if (o.why === "fall" || o.why === "short") {
+    const y0 = S.y, back = ob.left - SEE, down = o.why === "fall" || o.why === "short";
+    if (down) {
       sound.fall();
       S.v = o.why === "short" ? 30 : 45;
       pose("hurt");
@@ -283,23 +331,9 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
         boom(S.wx, 10, 2);
         sound.boom();
         yield* wait(0.7);
-        return;
+        return false;
       }
-      const a = S.wx, b = it.x + it.half + 52;
-      yield* anim(0.55, (k) => {
-        S.wx = mix(a, b, ease(k));
-      });
-      S.hide = false;
-      S.blink = 1.7;
-      S.chute = 1;
-      pose("stand");
-      sound.chute();
-      yield* anim(0.85, (k) => {
-        S.y = 190 * (1 - k);
-      });
-      S.y = 0;
-      S.chute = 0;
-      dust(px());
+      yield* drop(back);
     } else {
       sound.hurt();
       bump(9, 0.1);
@@ -319,9 +353,22 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
         sound.boom();
         S.hide = true;
         yield* wait(0.7);
-        return;
+        return false;
       }
       yield* wait(0.45);
+      const a = S.wx;
+      yield* anim(0.5, (k) => {
+        S.wx = mix(a, back, ease(k));
+      });
+    }
+    it.up = 0;
+    S.look = { it, facts: [...f], age: 0 };
+    yield* ask({ fail: whyText(it, d, o), last, facts: f });
+    S.v = V;
+    pose("run");
+    if (decide(team.run, f).act.do !== d.act.do) return true;
+    if (down) yield* drop(it.x + it.half + 52);
+    else {
       for (const q of ob.items) if (!q.gone) {
         if (q.k === "low") {
           yield* anim(0.3, (k) => {
@@ -333,7 +380,6 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
           sound.off();
         } else if (q.k !== "pit" && q.k !== "wide") kill(q);
       }
-      S.blink = 1.3;
       if (ob.items.some((q) => !q.gone && (q.k === "pit" || q.k === "wide"))) {
         S.v = V;
         const p = ob.items.find((q) => q.k === "pit" || q.k === "wide");
@@ -343,8 +389,11 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
         yield* jump(len, p.k === "wide" ? 128 : 84);
       }
     }
+    S.blink = 1.3;
+    helped = true;
     pose("run");
     S.v = V;
+    return false;
   }
   const F = () => S.foe, fh = () => FOE[S.foe.id].h * S.foe.scale, fx = () => S.foe.x;
   function* hitFoe(n, why) {
@@ -365,7 +414,7 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
   function* hitMe(n, r) {
     lose(n);
     last = { prog: "fight", own: r.own, act: r.act, facts: [...S.facts], why: r.why };
-    caption({ ...r, prog: "fight" }, tm("rb_o_" + (["trade", "crushed", "cracked", "under", "far"].includes(r.why) ? r.why : "ouch")));
+    note = tm("rb_o_" + (["trade", "crushed", "cracked", "under", "far"].includes(r.why) ? r.why : "ouch"));
     onFail(last);
     sound.hurt();
     bump(9, 0.09);
@@ -454,7 +503,7 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
         if (T.pose === "rush") f.squash = 0.1 * Math.sin(k * 20);
       });
       f.squash = 0;
-      if (T.pose === "smash") yield* wait(0.2);
+      yield* ask({ prog: "fight", facts: T.facts });
       const r = shown(meTurn(g, team.fight), "fight"), a = r.act.do;
       onTrace("fight", r);
       showAct("fight", a);
@@ -571,6 +620,14 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
       pose("run");
       if (g.over) break;
       yield* home();
+      // 当たったら、つぎの 手の 前に、わけと 直し方を 読む 時間を とる
+      if (hurtMe) {
+        const why = note;
+        S.look = null;
+        f.pose = "rest";
+        note = "";
+        yield* ask({ fail: why, last, facts: last.facts });
+      }
       f.pose = "rest";
       f.hurt = 0;
       yield* wait(0.1);
@@ -586,6 +643,7 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
       for (const ob of S.obs) {
         yield* until(ob.left - SEE);
         yield* cross(ob);
+        note = !helped ? tm("rb_g_ok") : "";
         if (!S.hearts) {
           sound.music(null);
           return finish(false, "run");
@@ -614,6 +672,7 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
     bump(9, 0);
     yield* wait(0.7);
     const g = newFight(q, S.hearts);
+    note = "";
     yield* fight(g);
     sound.music(null);
     S.wave = S.shot = null;
@@ -681,6 +740,8 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
   const reset = (s, me) => {
     stage = s;
     team = me;
+    D.ask = null;
+    note = "";
     const L = layout(s.course);
     Object.assign(S, { theme: s.id, wx: 0, dx: 0, y: 0, v: V, rot: 0, ph: 0, obs: L.obs, coins: L.coins.map((c) => ({ ...c })), end: L.end, total: L.coins.length, parts: [], pops: [], got: 0, hearts: HEARTS, foe: null, hide: false, chute: 0, guard: 0, power: false, beam: null, shot: null, wave: null, look: null, act: null, cap: null, banner: null, blink: 0, shock: 0, white: 0, party: 0, freeze: 0, shake: 0, lift: 0 });
     pose("run");
