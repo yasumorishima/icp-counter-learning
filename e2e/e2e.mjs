@@ -3133,6 +3133,8 @@ async function drift(page, id, gap = 700) {
     x.drawImage(document.querySelector(q), 0, 0, 120, 90);
     return [...x.getImageData(0, 0, 120, 90).data];
   }, id);
+  // 出た 瞬間の 1〜2 コマは まだ 何も 描かれて いない
+  await page.waitForTimeout(500);
   const a = await grab();
   let most = 0;
   for (let i = 0; i < 3; i += 1) {
