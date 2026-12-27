@@ -1,4 +1,4 @@
-# 算数・将棋・空
+# 学習サイト
 
 [![CI](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml)
 
@@ -297,7 +297,7 @@ node e2e/e2e.mjs http://$(dfx canister id todo_app_frontend).localhost:4943/
 **行あたまに 来ては いけない 字**（小書きの かな・長音・句読点・とじかっこ）が
 320px と 390px で 1 つも 無いことまで、
 立体（回す・傾ける・展開図に ひらく・積み木を 入れる・320〜1280px と 文字 3 段階で はみ出さない）まで、
-**406 項目**を 実ブラウザで 確かめます。
+**407 項目**を 実ブラウザで 確かめます。
 
 画面が なくても できる 検算（node）は **240 項目 ＋ ことばの そろい ＋ 絵文字と 野球の 掃引**です。
 しょうぎの きまり 25／あいて 11／終わりかた 39、そらの 計算 29／星の 名前 93、
@@ -335,10 +335,11 @@ bash scripts/deploy.sh --reset-backend  # バックエンドを作り直す（�
 
 `dfx deploy` を直接使わないのは、**canister 名を指定しても依存先まで install してしまう**ため。
 
-配備に使う identity は `KIMARU_IDENTITY` で指定します。
+配備に使う identity は `DEPLOY_IDENTITY` で指定します。
+省くと、名前が `-deploy` で 終わる identity が 1 つだけ ある ときに それを 使います。
 
 ```bash
-KIMARU_IDENTITY=kimaru-deploy bash scripts/deploy.sh
+DEPLOY_IDENTITY=<配備用の identity> bash scripts/deploy.sh
 ```
 
 配備鍵は 平文で保存されているため dfx が メインネット向けのコマンドを 警告で止めますが、
@@ -347,7 +348,7 @@ KIMARU_IDENTITY=kimaru-deploy bash scripts/deploy.sh
 端末を持たない環境（ssh 越しなど）から バックエンドを作り直すときは、確認を 環境変数で明示します。
 
 ```bash
-KIMARU_RESET_CONFIRM=yes bash scripts/deploy.sh --reset-backend
+DEPLOY_RESET_CONFIRM=yes bash scripts/deploy.sh --reset-backend
 ```
 
 ### 初めて その identity で配備するとき
@@ -357,8 +358,8 @@ controller に加えただけでは `Caller does not have Prepare permission` �
 一度だけ Prepare と Commit を渡します。
 
 ```bash
-dfx --identity kimaru-deploy canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-cai grant_permission '(record { to_principal = principal "<配備する principal>"; permission = variant { Prepare } })'
-dfx --identity kimaru-deploy canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-cai grant_permission '(record { to_principal = principal "<配備する principal>"; permission = variant { Commit } })'
+dfx --identity <配備用の identity> canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-cai grant_permission '(record { to_principal = principal "<配備する principal>"; permission = variant { Prepare } })'
+dfx --identity <配備用の identity> canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-cai grant_permission '(record { to_principal = principal "<配備する principal>"; permission = variant { Commit } })'
 ```
 
 ### dfx のバージョン
@@ -370,7 +371,7 @@ dfx --identity kimaru-deploy canister --network ic call iqjbc-7aaaa-aaaaj-qnnsa-
 
 ## 前身
 
-このリポジトリは 「禁欲カウンター」→「キマル（日程調整）」を経て いまの形になりました。
+このリポジトリは 「禁欲カウンター」→ 日程調整アプリを経て いまの 学習サイトに なりました。
 カウンターは フッターに 小さく残してあります。
 当時の開発記録は [docs/icp-learning-log.md](docs/icp-learning-log.md) にあります。
 

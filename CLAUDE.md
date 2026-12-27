@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-こども向けの学習サイト「キマル」（さんすうドリル・しょうぎ・そら・あそび）。
+学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび）。
+サイトの 名前は「学習サイト」。前の 名前（日程調整アプリの ころの もの）は 画面にも 文書にも コードにも 書かない（持ち主の 方針。2026-12-27）。
 Internet Computer 上で動く。バックエンドは Motoko、フロントは素の JS（webpack）。
 詳しい設計と方針は README.md。応答・コミットメッセージ・コメントは日本語。
 
@@ -10,7 +11,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
 - `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、
   ことばは `i18n-*.js`（英語と日本語で同じキー）
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（406 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（407 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -36,7 +37,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 
 - **配備しない。** `scripts/deploy.sh` は人が RPi5 から実行する（配備鍵は外に出さない）。`--network ic` の dfx コマンドも打たない
   - ローカルの Claude Code に 渡す 依頼文には、**必ず 依頼元の セッション id と URL を 書いて 名乗る**（持ち主の 決まり。2026-12-22）
-  - 配備を頼まれたら、RPi5 の ローカル Claude Code に 渡す 依頼文を 書く: `git checkout main && git pull` → `KIMARU_IDENTITY=kimaru-deploy bash scripts/deploy.sh`（フロントだけなら オプション なし。`--reset-backend` は データが 消える）。
+  - 配備を頼まれたら、RPi5 の ローカル Claude Code に 渡す 依頼文を 書く: `git checkout main && git pull` → `bash scripts/deploy.sh`（フロントだけなら オプション なし。`--reset-backend` は データが 消える）。
     確かめは 本番の `index.js` を curl して、消した／足した 文字の 有無を 数える。画面は SW が 古い ことが あるので 2 回 読み込む
 - **こどものデータを外に出さない。** 記録は `localStorage` だけ。サーバーへ送る処理を足さない
 - **外部の CDN・フォント・画像を読み込まない。** すべて自前
@@ -45,7 +46,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
   画面へは `setRuby(el, tm(…))` か `th(…)`、読み上げの 名前・canvas・`<option>` は `t(…)`。数で 変わる 読み（分・本・日・人）は `fitCounts` が 直す。読みぬけは `tests/ruby.test.mjs` と e2e が 見る
 - アクセス解析は GA4 だけ、本番ホストでだけ動く（`analytics.js`）。CI・ローカルでは 1 本も送らない
 - 見やすさは数で担保（押すところ 44px 以上・コントラスト基準・320〜1280px で横あふれ 0）。e2e が全数検査する
-- **WBC など 野球の ものは キマルに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
+- **WBC など 野球の ものは このサイトに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
 - TypeScript 7 は ts-loader が使えないので上げない（Dependabot で止めている）
 - **クラウドのセッションから強制 push しない**（自動承認で止められる）。PR がマージ済みのブランチを作り直すときは、古いリモートブランチを取り込んで（merge）から普通に push する
 

@@ -2,6 +2,7 @@ import { Actor, HttpAgent } from "@icp-sdk/core/agent";
 import { idlFactory, canisterId as localCanisterId } from "../../declarations/todo_app_backend";
 import { LANGS, RTL, t, tm, setLang, currentLang, detectLang, saveLang } from "./i18n";
 import { setRuby } from "./ruby";
+import { readPref, savePref } from "./prefs";
 import { initDrill, renderHome as renderDrillHome, renderKiroku, renderAward } from "./drill";
 import { initShogi, renderShogi } from "./shogi";
 import { initSky, renderSky, stopSky } from "./sky";
@@ -96,7 +97,6 @@ function setupLangSelect() {
 
 // --- 明るい / 暗い -----------------------------------------------------------
 
-const THEME_KEY = "kimaru.theme";
 const SIZE_KEY = "drill.size";
 const SIZES = ["m", "l", "xl"];
 
@@ -114,22 +114,13 @@ function applyTheme(theme) {
 }
 
 function setupTheme() {
-  let stored = null;
-  try {
-    stored = localStorage.getItem(THEME_KEY);
-  } catch (error) {
-    /* 保存できない環境では既定のライトのままにする */
-  }
+  const stored = readPref("theme");
   applyTheme(stored === "dark" || stored === "light" ? stored : DEFAULT_THEME);
 
   $("theme-toggle").addEventListener("click", () => {
     const next = currentTheme() === "dark" ? "light" : "dark";
     applyTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch (error) {
-      /* 記憶できなくても切り替えは効く */
-    }
+    savePref("theme", next);
   });
 }
 
@@ -164,8 +155,6 @@ function setupTextSize() {
 
 // --- ふりがな ---------------------------------------------------------------
 
-const RUBY_KEY = "kimaru.ruby";
-
 /** 既定は出す。消すのは CSS だけで（html[data-ruby="off"]）、文は書き直さない */
 function applyRuby(on) {
   document.documentElement.dataset.ruby = on ? "on" : "off";
@@ -174,13 +163,7 @@ function applyRuby(on) {
 }
 
 function setupRuby() {
-  let stored = null;
-  try {
-    stored = localStorage.getItem(RUBY_KEY);
-  } catch (error) {
-    /* 読めない環境では、ふりがなを出したままにする */
-  }
-  applyRuby(stored !== "off");
+  applyRuby(readPref("ruby") !== "off");
 
   // sw.js はファイルを 1 つずつ新しくするので、配備の直後は、ボタンの無い前の index.html と組になることがある。
   // ここで落ちると画面全体が動かなくなる
@@ -189,11 +172,7 @@ function setupRuby() {
   button.addEventListener("click", () => {
     const on = document.documentElement.dataset.ruby === "off";
     applyRuby(on);
-    try {
-      localStorage.setItem(RUBY_KEY, on ? "on" : "off");
-    } catch (error) {
-      /* 記憶できなくても切り替えは効く */
-    }
+    savePref("ruby", on ? "on" : "off");
   });
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# キマルを Internet Computer メインネットへデプロイする。
+# 学習サイトを Internet Computer メインネットへデプロイする。
 #
 #   bash scripts/deploy.sh                  フロントエンドだけ更新（既定）
 #   bash scripts/deploy.sh --backend        バックエンドも upgrade する（保存データは残る）
@@ -28,14 +28,18 @@ BACKEND="todo_app_backend"
 FRONTEND="todo_app_frontend"
 SITE="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"
 
-# 実行に使う identity。RPi5 から動かすときは KIMARU_IDENTITY=kimaru-deploy を渡す。
+# 実行に使う identity。DEPLOY_IDENTITY で 渡せる。
 # 渡し忘れると default identity になり、アセット canister には controller とは別に
 # Prepare/Commit 権限が要るので「Caller does not have Prepare permission」で落ちる
-# （2026-08-27 に踏んだ）。配備鍵が入っている機械では既定でそれを使う。
-IDENTITY="${KIMARU_IDENTITY:-}"
-if [ -z "$IDENTITY" ] && dfx identity list 2>/dev/null | grep -qx "kimaru-deploy"; then
-  IDENTITY="kimaru-deploy"
-  echo "==> identity: kimaru-deploy（KIMARU_IDENTITY 未指定のため）"
+# （2026-08-27 に踏んだ）。名前が -deploy で終わる identity が 1 つだけ あれば、既定でそれを使う。
+IDENTITY="${DEPLOY_IDENTITY:-}"
+if [ -z "$IDENTITY" ]; then
+  # 使用中の identity には うしろに * が 付く
+  found="$(dfx identity list 2>/dev/null | sed 's/[ *]*$//' | grep -E -- '-deploy$' || true)"
+  if [ -n "$found" ] && [ "$(printf '%s\n' "$found" | wc -l)" -eq 1 ]; then
+    IDENTITY="$found"
+    echo "==> identity: $IDENTITY（DEPLOY_IDENTITY 未指定のため）"
+  fi
 fi
 dfxx() {
   if [ -n "$IDENTITY" ]; then dfx --identity "$IDENTITY" "$@"; else dfx "$@"; fi
@@ -58,7 +62,7 @@ if [ "$mode" = "reset" ]; then
     read -r answer
   else
     # ssh 越しなど端末が無いときは環境変数で明示させる（黙って作り直さない）
-    answer="${KIMARU_RESET_CONFIRM:-}"
+    answer="${DEPLOY_RESET_CONFIRM:-}"
   fi
   [ "$answer" = "yes" ] || { echo "中止しました"; exit 1; }
 fi
