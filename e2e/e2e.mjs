@@ -3133,6 +3133,22 @@ check("opening the same season again lays it out the same way",
   await doors.nth(0).tap();
   await p.waitForSelector("#robo-body .bb-go", { timeout: 30000 });
   check("the robot door leads to the robot adventure", await p.locator("#rb-canvas").isVisible());
+  // 始める 前から 進んで いる ように 見えては いけない。何も 押さずに 待って、絵の ちがう 割合を はかる（動いて いた ときは ロボ 22%・野球 11%。いまは 4%・1%）
+  const drift = async id => {
+    const grab = () => p.evaluate(q => { const c = document.querySelector(q); return [...c.getContext("2d").getImageData(0, 0, c.width, c.height).data.filter((_, i) => i % 28 < 3)]; }, id);
+    const a = await grab();
+    let most = 0;
+    for (let i = 0; i < 3; i += 1) {
+      await p.waitForTimeout(700);
+      const b = await grab();
+      let n = 0;
+      for (let k = 0; k < a.length; k += 3) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n += 1;
+      most = Math.max(most, n * 300 / a.length);
+    }
+    return most;
+  };
+  const stillRobo = await drift("#rb-canvas");
+  check("the robot waits until you press start", stillRobo < 8, `${stillRobo.toFixed(1)}% 動いた`);
   await p.locator('#robo-body a[href="#/program/free"]').tap();
   await p.waitForSelector("#pg-guide:not(.is-hidden)", { timeout: 30000 });
   check("making your own with the robot is one press away", (await p.locator("#pg-canvas").isVisible()) && !(await p.locator("#rb-canvas").isVisible()));
@@ -3141,6 +3157,8 @@ check("opening the same season again lays it out the same way",
   await doors.nth(1).tap();
   await p.waitForSelector("#yakyu-body .bb-go", { timeout: 30000 });
   check("the baseball door leads to a game, and the robot is put away", (await p.locator("#bb-canvas").isVisible()) && !(await p.locator("#pg-canvas").isVisible()));
+  const stillBall = await drift("#bb-canvas");
+  check("the baseball players wait until you press start", stillBall < 8, `${stillBall.toFixed(1)}% 動いた`);
   await context.close();
 }
 
