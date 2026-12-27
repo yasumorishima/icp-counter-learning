@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#fff8f3">
-    <meta name="description" content="小学1〜6年の算数ドリル、一人で遊べる将棋、今の星空をそのまま映す空。広告なし、登録なし。記録は端末の中だけに残ります。">
+    <meta name="description" content="小学1〜6年の算数ドリル、ブロックをつないで動かすプログラミング、一人で遊べる将棋、今の星空をそのまま映す空。広告なし、登録なし。記録は端末の中だけに残ります。">
     <meta property="og:title" content="学習サイト">
     <meta property="og:description" content="広告なし、登録なし。記録は端末の中だけ。">
     <meta property="og:type" content="website">
@@ -88,6 +88,12 @@
                         <span class="pick-note" data-t="c_pickDrillNote">1〜6年　計算と文章題</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
+                    <a class="pick-card pick-program" href="#/program">
+                        <span class="pick-face pick-blocks" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <b class="pick-name" data-t="c_pickProgram">プログラミング</b>
+                        <span class="pick-note" data-t="c_pickProgramNote">ブロックをつないで動かす</span>
+                        <span class="pick-go" data-t="c_go">やる</span>
+                    </a>
                     <a class="pick-card pick-shogi" href="#/shogi">
                         <span class="pick-face pick-koma" aria-hidden="true">王</span>
                         <b class="pick-name" data-t="c_pickShogi">将棋</b>
@@ -114,6 +120,7 @@
                         <li data-t="c_a11yDrill">算数＝問題も答えのボタンもタブで移り、エンターで選べます。合っているかは音だけでなく文字でも出て、読み上げにも流れます</li>
                         <li data-t="c_a11ySky">空＝矢印キーで見回し、＋と−で近づいたり離れたり、エンターで真ん中の星の名前を読みます。見ている方角と高さは、動かすたびに言葉で出ます</li>
                         <li data-t="c_a11yAsobi">遊び＝タブで移り、エンターかスペースでさわれます。もぐらと風船は、出たときに音が鳴ります</li>
+                        <li data-t="c_a11yProgram">プログラミング＝ブロックは矢印キーで移り、エンターで選んで動かせます。せりふは読み上げにも流れます</li>
                         <li data-t="c_a11yShogi">将棋＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
                         <li data-t="c_a11ySound">音は上の音符ボタンで切れます。文字の大きさは、そのとなりで3段階です</li>
                     </ul>
@@ -128,6 +135,17 @@
             <!-- 中身は asobi.js が 組み立てる（あそびごとに 画面が まるごと 変わるため） -->
             <section id="view-asobi" class="view is-hidden">
                 <div id="asobi-body"></div>
+            </section>
+
+            <!-- ============ プログラミング ============ -->
+            <!-- 中身は program.js が 組み立てる（開いた ときだけ 読み込む） -->
+            <section id="view-program" class="view is-hidden">
+                <h2 class="sr-only" data-t="pg_title">プログラミング</h2>
+                <div id="program-wait" class="panel panel-center is-hidden" role="status">
+                    <p id="program-wait-text"></p>
+                    <button type="button" id="program-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
+                </div>
+                <div id="program-body" class="pg"></div>
             </section>
 
             <!-- ============ しょうぎ ============ -->

@@ -13,8 +13,9 @@ import { shogiJa } from "../src/todo_app_frontend/src/i18n-shogi.js";
 import { skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
+import { programJa } from "../src/todo_app_frontend/src/i18n-program.js";
 
-const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa };
+const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa };
 const bad = [];
 let marks = 0;
 
