@@ -280,10 +280,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -336,9 +336,35 @@ function showView(id) {
   // あそびも 同じ。もぐらの タイマーや ふうせんの 描画を 置き去りに しない
   if (id !== "view-asobi") stopAsobi();
   if (id !== "view-rittai") stopSolid();
+  if (id !== "view-program" && program) program.stopProgram();
+  document.body.classList.toggle("on-program", id === "view-program");
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
+}
+
+// --- プログラミング（重いので、開いた ときに はじめて 読み込む） -------------------
+
+let program = null;
+
+async function openProgram() {
+  if (!program) {
+    $("program-wait").classList.remove("is-hidden");
+    $("program-retry").classList.add("is-hidden");
+    setRuby($("program-wait-text"), tm("pg_loading"));
+    try {
+      program = await import(/* webpackChunkName: "program" */ "./program");
+    } catch (error) {
+      // 電波が 無い ときと、配備の 直後で 前の 版の 部品が もう 無い とき
+      console.warn("programming is unavailable", error);
+      setRuby($("program-wait-text"), tm("pg_loadFailed"));
+      $("program-retry").classList.remove("is-hidden");
+      return;
+    }
+    $("program-wait").classList.add("is-hidden");
+  }
+  // 待って いる あいだに ほかの 画面へ 移って いたら、何も しない
+  if (location.hash === "#/program") program.renderProgram();
 }
 
 async function route() {
@@ -386,6 +412,12 @@ async function route() {
     return;
   }
 
+  if (hash === "#/program") {
+    showView("view-program");
+    await openProgram();
+    return;
+  }
+
   if (hash === "#/drill") {
     showView("view-drill");
     renderDrillHome();
@@ -423,6 +455,7 @@ async function init() {
   initShogi({ show: showView });
   initSky();
   initSolid();
+  $("program-retry").addEventListener("click", () => location.reload());
   setupSameHashLinks();
   window.addEventListener("hashchange", route);
   // 本番の ホストで、止めて いない ときだけ 読む（CI・ローカルでは 何も しない）

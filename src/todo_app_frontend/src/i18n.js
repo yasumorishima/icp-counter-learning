@@ -1,7 +1,7 @@
 /**
  * 表示言語。いまは 英語と 日本語 の 2 つ。
  *
- * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / sky / asobi）。
+ * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / sky / asobi / solid / program）。
  * 新しい言語を 足すときは LANGS に 1 行、各辞書に 1 ブロック 足す。
  *
  * 使いかた:
@@ -22,6 +22,7 @@ import { shogiEn, shogiJa } from "./i18n-shogi";
 import { skyEn, skyJa } from "./i18n-sky";
 import { asobiEn, asobiJa } from "./i18n-asobi";
 import { solidEn, solidJa } from "./i18n-solid";
+import { programEn, programJa } from "./i18n-program";
 import { fitCounts, plain, rubyHtml } from "./ruby";
 import { readPref, savePref } from "./prefs";
 
@@ -34,8 +35,8 @@ export const LANGS = [
 export const RTL = [];
 
 const DICT = {
-  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn },
-  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa },
+  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn, ...programEn },
+  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa },
 };
 
 export function detectLang() {

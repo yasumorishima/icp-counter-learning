@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび）。
+学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび・プログラミング）。
 サイトの 名前は「学習サイト」。前の 名前（日程調整アプリの ころの もの）は 画面にも 文書にも コードにも 書かない（持ち主の 方針。2026-12-27）。
 Internet Computer 上で動く。バックエンドは Motoko、フロントは素の JS（webpack）。
 詳しい設計と方針は README.md。応答・コミットメッセージ・コメントは日本語。
@@ -8,10 +8,14 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
 ## 構成
 
 - `src/todo_app_backend/main.mo` — バックエンド（カウンターなど。保存量が増えない作り）
-- `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、
+- `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、`program*.js/.mjs`（プログラミング）、
   ことばは `i18n-*.js`（英語と日本語で同じキー）
+  - プログラミング: `program-vm.mjs`（動かす しくみ・画面なしで 動く）/ `program-blocks.mjs`（ブロックの 一覧）/ `program-levels.mjs`（段階ごとの 棚と お手本）/
+    `program-lessons.mjs`（練習。短い 記法で 手順を 書く）/ `program-guide.js`（光と 手の 案内）/ `program-editor.js`（Blockly）/ `program.js`（画面）。
+    この 画面だけ 別ファイル（`import()`）で、開いた ときに 読む。`program-cast.mjs` は `scripts/make-program-cast.mjs` が 作る（手で 直さない）。
+    ブロック・練習・お手本を 足したら `program-vm` と `program-lessons` の 検算が 全部を 動かして 確かめる
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（407 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（431 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -46,6 +50,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
   画面へは `setRuby(el, tm(…))` か `th(…)`、読み上げの 名前・canvas・`<option>` は `t(…)`。数で 変わる 読み（分・本・日・人）は `fitCounts` が 直す。読みぬけは `tests/ruby.test.mjs` と e2e が 見る
 - アクセス解析は GA4 だけ、本番ホストでだけ動く（`analytics.js`）。CI・ローカルでは 1 本も送らない
 - 見やすさは数で担保（押すところ 44px 以上・コントラスト基準・320〜1280px で横あふれ 0）。e2e が全数検査する
+- **プログラミングに Scratch の 絵・音・名前・ロゴを 使わない**（商標と 著作権）。絵は 自前か、条件の はっきりした もの（MIT など）だけ。足したら `THIRD-PARTY-NOTICES.txt` と 画面の 出典に 書く
 - **WBC など 野球の ものは このサイトに 置かない**（持ち主の 方針。入口も `#/wbc` の 転送も 消した。野球は GitHub Pages の 別サイト。`tests/no-baseball.test.mjs` が 見張る）
 - TypeScript 7 は ts-loader が使えないので上げない（Dependabot で止めている）
 - **クラウドのセッションから強制 push しない**（自動承認で止められる）。PR がマージ済みのブランチを作り直すときは、古いリモートブランチを取り込んで（merge）から普通に push する

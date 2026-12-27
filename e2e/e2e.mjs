@@ -65,10 +65,10 @@ await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("home loads", true);
 check("the top page asks which one to play", await page.locator("#view-pick").isVisible());
 check("the drill, the shogi, the sky and the play are each one tap away",
-  (await page.locator(".pick-card").count()) === 4);
+  (await page.locator(".pick-card").count()) === 5);
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
-    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
+    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
 check("no developer wording in the footer", !(await page.locator(".site-footer").textContent()).includes("Internet Computer"));
 await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
 
@@ -1296,7 +1296,7 @@ for (const [file, want, ends] of [
   const sky = await newPage(430, 940, { timezoneId: "Asia/Tokyo" });
   const sp = sky.page;
   await sp.goto(BASE, { waitUntil: "networkidle" });
-  check("the top screen offers four things", (await sp.locator(".pick-card").count()) === 4);
+  check("the top screen offers five things", (await sp.locator(".pick-card").count()) === 5);
   check("one of them goes to the sky", (await sp.locator('a[href="#/sky"]').count()) === 1);
 
   // えらぶ画面にも コントラストの 総なめを かける
@@ -1498,6 +1498,9 @@ for (const [file, want, ends] of [
     notice.text.includes("Copyright (c) 2015, Olaf Frohn")
     && notice.text.includes("Redistributions in binary form must reproduce")
     && notice.text.includes("THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS"));
+  check("プログラミングの 絵（MIT）と 部品（Apache 2.0）の 表示も 全文 入って いる",
+    notice.text.includes("Copyright (c) Microsoft Corporation") && notice.text.includes("The above copyright notice and this permission notice")
+    && notice.text.includes("Blockly (Copyright Google LLC, Apache License 2.0)") && notice.text.includes("END OF TERMS AND CONDITIONS"));
   check("画面からも たどれる",
     (await sp.locator('a[href="/THIRD-PARTY-NOTICES.txt"]').count()) === 1);
 
@@ -1987,7 +1990,7 @@ for (const [file, want, ends] of [
   // 名前が 付いて いるかを 画面ごとに 総なめする（1 つでも 無ければ そこで 詰む）。
   const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi",
     "#/asobi/mogura", "#/asobi/fuusen", "#/asobi/kotoba", "#/asobi/sakana",
-    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/shien"];
+    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/shien"];
   let namedTotal = 0;
   const unnamed = [];
   for (const hash of NAME_SCREENS) {
@@ -2074,7 +2077,7 @@ for (const [file, want, ends] of [
   // カードの 中や 上に 出さない（見た目の 位置で 測る）
   const lastCard = await kp.locator(".pick-card").last().boundingBox();
   const diaryBox = await diary.boundingBox();
-  check("the diary link sits below the four cards, not among them",
+  check("the diary link sits below the cards, not among them",
     !!lastCard && !!diaryBox && diaryBox.y >= lastCard.y + lastCard.height,
     JSON.stringify({ card: lastCard, link: diaryBox }));
 
@@ -2090,7 +2093,7 @@ for (const [file, want, ends] of [
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
     ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
-    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["support", "#/support"]]) {
+    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
@@ -2181,7 +2184,7 @@ for (const [file, want, ends] of [
 
   // ことばは 2 つ、どの 画面からでも 選べる
   check("both languages are offered", (await ep.locator("#lang-select option").count()) === 2);
-  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (!(await ep.locator("#lang-select").isVisible())) {
@@ -2209,7 +2212,7 @@ for (const [file, want, ends] of [
 async function lineStarts(width) {
   const one = await newPage(width, 844);
   const out = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/support"]) {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (hash === "#/drill" && (await one.page.locator("#who-input").count())) {
@@ -2299,7 +2302,7 @@ for (const width of [320, 390]) {
   await noEmoji.page.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
   const seen = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/kiroku", "#/shoujou"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/kiroku", "#/shoujou"]) {
     await noEmoji.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await noEmoji.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     const found = await noEmoji.page.evaluate(() => {
@@ -2385,6 +2388,13 @@ for (const width of [320, 390]) {
       if (!el || !el.getClientRects().length || el.closest(SKIP)) continue;
       if (/[《》｜]/.test(node.nodeValue)) out.marks.push(node.nodeValue.trim().slice(0, 20));
       if (!/[一-龥々]/.test(node.nodeValue)) continue;
+      // ブロックの 字は SVG なので <ruby> を 置けない。読みは 同じ 所に 別の 字（.pg-yomi）で 置く
+      if (el.closest("svg")) {
+        const n = el.parentNode.querySelectorAll(":scope > .pg-yomi").length;
+        if (n > 0 && [...el.parentNode.querySelectorAll(":scope > .pg-yomi")].every(y => /^[ぁ-ん]+$/.test(y.textContent))) out.shown += 1;
+        else out.bare.push("svg " + node.nodeValue.trim().slice(0, 20));
+        continue;
+      }
       const rt = el.tagName === "RUBY" ? el.querySelector("rt") : null;
       const yomi = rt ? getComputedStyle(rt, "::before").content : "";
       if (rt && /[ぁ-ん]/.test(yomi) && rt.getBoundingClientRect().height > 0) out.shown += 1;
@@ -2402,7 +2412,7 @@ for (const width of [320, 390]) {
     if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
     if (got.shown === 0) few.push(name);
   };
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/kiroku", "#/shoujou", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/kiroku", "#/shoujou", "#/support"]) {
     await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
@@ -2590,9 +2600,9 @@ async function topOn(width, height) {
 }
 
 const phone = await topOn(390, 844);
-check("all four things to do fit on one phone screen",
-  phone.枚数 === 4 && phone.見え.every(v => v === 100), phone.見え.join("/") + "%");
-check("the four cards are laid out two by two",
+check("all five things to do fit on one phone screen",
+  phone.枚数 === 5 && phone.見え.every(v => v === 100), phone.見え.join("/") + "%");
+check("the cards are laid out two by two",
   phone.列 === 2, `${phone.列} 列`);
 check("the buttons line up with the one next to them",
   phone.ずれ === 0, `${phone.ずれ}px`);
@@ -3074,7 +3084,7 @@ check("opening the same season again lays it out the same way",
         }));
       if (out.length) wide.push(`${lang} ${size} ${width}px ${name} ${out[0]}`);
     };
-    for (const hash of ["#/", "#/drill", "#/rittai", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
+    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
       await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
       await see(hash);
@@ -3114,6 +3124,260 @@ check("opening the same season again lays it out the same way",
     await one.context.close();
   }
   check("the canister ids are readable, with the copy button beside them on a wide screen", idRows.every(x => !x), idRows.filter(Boolean).join(" | "));
+}
+
+// ---- プログラミング ---------------------------------------------------------
+//
+// 案内は「光って いる 所を 押す・手が 動く 所まで 引く」だけで 終わりまで 行けるか を、本当に その とおりに 動かして 見る。
+
+{
+  const enter = async (one, level, hash = "#/program") => {
+    await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
+    if (level) {
+      await one.page.evaluate(l => localStorage.setItem("program.level", l), level);
+      await one.page.reload({ waitUntil: "domcontentloaded" });
+    }
+    await one.page.waitForSelector("#view-program .blocklySvg", { timeout: 30000 });
+    await one.page.waitForTimeout(400);
+  };
+
+  /** 案内の 光を たどって、練習の n 番目を 終わりまで 進める */
+  const follow = async (p, n, touch) => {
+    await p.click("#pg-how");
+    await p.locator(".pg-dialog .pg-card").nth(n).click();
+    await p.waitForTimeout(500);
+    const hit = (x, y) => (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
+    const went = [];
+    for (let i = 0; i < 40; i += 1) {
+      const at = await p.evaluate(() => {
+        const ring = document.querySelector(".pg-ring").getBoundingClientRect(), hand = document.querySelector(".pg-hand").style;
+        return { key: document.querySelector("#pg-guide").dataset.key, said: document.querySelector(".pg-guide-said").innerText,
+          x: parseFloat(hand.left), y: parseFloat(hand.top), dx: parseFloat(hand.getPropertyValue("--dx")), dy: parseFloat(hand.getPropertyValue("--dy")),
+          cx: ring.x + ring.width / 2, cy: ring.y + ring.height / 2 };
+      });
+      if (at.key === "end") return "";
+      went.push(at.key);
+      if (went.slice(-6).length === 6 && went.slice(-6).every(k => k === at.key)) return went.slice(-9).join(" ");
+      if (/^near|^add\d+false/.test(at.key)) {
+        await p.mouse.move(at.x, at.y);
+        await p.mouse.down();
+        await p.mouse.move(at.x + 30, at.y + 4, { steps: 3 });
+        await p.mouse.move(at.x + at.dx, at.y + at.dy, { steps: 8 });
+        await p.waitForTimeout(60);
+        await p.mouse.up();
+      } else if (at.key.startsWith("set")) {
+        await hit(at.cx, at.cy);
+        await p.waitForTimeout(350);
+        const number = at.said.match(/[、,] ?\n*(?:to )?(-?\d+)に/), word = at.said.match(/「([^」]+)」を/);
+        if (number) {
+          const box = p.locator("dialog[open] input");
+          if (await box.count()) await box.fill(number[1]);
+          else { await p.keyboard.press("Control+A"); await p.keyboard.type(number[1]); }
+          await p.keyboard.press("Enter");
+        } else if (word) {
+          await p.locator(".blocklyDropDownDiv .blocklyMenuItem").filter({ hasText: new RegExp("^\\s*" + word[1] + "\\s*$") }).first().click({ timeout: 5000 });
+        }
+      } else if (at.key.startsWith("key") && !touch) await p.keyboard.press("ArrowRight");
+      else await hit(at.x, at.y);
+      await p.waitForTimeout(400);
+    }
+    return went.slice(-9).join(" ");
+  };
+
+  // はじめて 開いた 子。段階を 聞かれ、えらぶと 1 つ目の 練習が 始まる
+  const first = await newPage(1280, 800);
+  const outside = [];
+  first.page.on("request", q => {
+    // 手元の replica（localhost・127.0.0.1）への 問い合わせは、もとから ある カウンターの もの
+    if (/^(data|blob):/.test(q.url()) || /(^|\.)localhost$|^127\.0\.0\.1$/.test(new URL(q.url()).hostname)) return;
+    outside.push(q.url());
+  });
+  await enter(first);
+  const fp = first.page;
+  check("a first visit asks which grades it is for", (await fp.locator("#pg-guide .pg-guide-level, #pg-guide button").count()) >= 3
+    && (await fp.locator("#pg-guide").getAttribute("data-key")) === "ask");
+  await fp.locator("#pg-guide").getByText("1・2年生").first().click();
+  await fp.waitForTimeout(400);
+  check("picking a grade starts the first lesson, and points at the first thing to touch",
+    (await fp.evaluate(() => localStorage.getItem("program.level"))) === "low" && await fp.locator(".pg-ring").isVisible());
+  let stuck = await follow(fp, 0, false);
+  check("on a computer, doing what the light shows finishes a grade 1-2 lesson", stuck === "", stuck);
+  check("a finished lesson is remembered",
+    (await fp.evaluate(() => JSON.parse(localStorage.getItem("program.done") || "[]").length)) === 1);
+  check("nothing on the programming page talks to another server", outside.length === 0, outside.slice(0, 3).join(" "));
+  await first.context.close();
+
+  // スマホ。数を 変える・えらぶ・キーを 押すまで ある 練習
+  const hand = await newPage(390, 664, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await enter(hand, "mid");
+  stuck = await follow(hand.page, 1, true);
+  check("on a phone, doing what the light shows finishes a grade 3-4 lesson with menus and keys", stuck === "", stuck);
+  await hand.context.close();
+
+  // お手本を 全部 開いて 動かす（まちがいは pageerror で 落ちる）
+  const make = await newPage(1280, 800);
+  await enter(make, "high");
+  const mp = make.page;
+  await mp.locator("#pg-guide button").last().click().catch(() => {});
+  const picture = () => mp.evaluate(() => document.querySelector("#pg-canvas").toDataURL());
+  await mp.click("#pg-projects");
+  const samples = mp.locator(".pg-dialog .pg-card").filter({ has: mp.locator(".pg-tag") });
+  const many = await samples.count();
+  await mp.keyboard.press("Escape");
+  const still = [];
+  for (let i = 0; i < many; i += 1) {
+    await mp.click("#pg-projects");
+    await samples.nth(i).click();
+    await mp.waitForTimeout(150);
+    const before = await picture();
+    await mp.click("#pg-flag");
+    const box = await mp.locator("#pg-canvas").boundingBox();
+    let moved = false;
+    for (let n = 0; n < 12 && !moved; n += 1) {
+      // 楽器や 絵かきは 押して 動く
+      await mp.mouse.move(box.x + box.width * (0.15 + 0.06 * n), box.y + box.height * 0.65);
+      await mp.mouse.down();
+      await mp.mouse.move(box.x + box.width * (0.19 + 0.06 * n), box.y + box.height * 0.6, { steps: 3 });
+      await mp.waitForTimeout(90);
+      moved = (await picture()) !== before;
+      await mp.mouse.up();
+    }
+    if (!moved) still.push(await mp.locator("#pg-name").innerText());
+    await mp.click("#pg-stop");
+  }
+  check("every example opens and moves", many >= 23 && still.length === 0, still.join(" / ") || `${many} 本`);
+
+  // 自分で 作る: 新しい 作品 → 押して 出す → 動く → 読み込み直しても 残る
+  await mp.click("#pg-projects");
+  check("the makers of the borrowed art and parts are named on the page", (await mp.locator('.pg-dialog a[href="/THIRD-PARTY-NOTICES.txt"]').count()) === 1);
+  await mp.locator(".pg-dialog .btn-main, .pg-dialog .pg-main-btn").first().click();
+  await mp.waitForTimeout(300);
+  const blocks = () => mp.evaluate(() => document.querySelector("#pg-ws .blocklySvg .blocklyBlockCanvas").querySelectorAll(".blocklyDraggable:not(.blocklyShadow)").length);
+  const shelfBlock = text => mp.locator("#pg-ws .blocklyFlyout .blocklyDraggable").filter({ hasText: text }).first();
+  await mp.locator(".blocklyToolboxCategory").nth(3).click();
+  await mp.waitForTimeout(400);
+  await shelfBlock("が押された").click({ position: { x: 14, y: 30 } });
+  await mp.locator(".blocklyToolboxCategory").nth(0).click();
+  await mp.waitForTimeout(400);
+  await shelfBlock("歩").click({ position: { x: 8, y: 14 } });
+  await mp.waitForTimeout(300);
+  const twoOut = await mp.evaluate(() => document.querySelector("#pg-ws .blocklySvg .blocklyBlockCanvas").querySelectorAll(":scope > .blocklyDraggable").length);
+  check("tapped blocks come out and join up", twoOut === 1 && (await blocks()) >= 2, `かたまり ${twoOut}`);
+  const x = () => mp.locator(".pg-prop:not(.is-name) input").first().inputValue();
+  const from = await x();
+  await mp.click("#pg-flag");
+  await mp.waitForTimeout(300);
+  check("start runs them", Number(await x()) === Number(from) + 10, `${from} → ${await x()}`);
+  await mp.waitForTimeout(900);
+  await mp.reload({ waitUntil: "domcontentloaded" });
+  await mp.waitForSelector("#view-program .blocklySvg", { timeout: 30000 });
+  await mp.waitForTimeout(500);
+  check("the work is still there after reloading", (await blocks()) >= 2, `${await blocks()} 個`);
+
+  // 絵を 描いて 足す
+  const cast = await mp.locator("#pg-sprites .pg-thumb").count();
+  await mp.locator(".pg-add").first().click();
+  await mp.locator(".pg-pick-draw").click();
+  const paper = await mp.locator("dialog[open] canvas").first().boundingBox();
+  await mp.mouse.move(paper.x + paper.width * 0.3, paper.y + paper.height * 0.3);
+  await mp.mouse.down();
+  await mp.mouse.move(paper.x + paper.width * 0.6, paper.y + paper.height * 0.6, { steps: 6 });
+  await mp.mouse.up();
+  await mp.screenshot({ path: `${shots}/program-paint.png` });
+  await mp.locator("dialog[open] .pg-main-btn, dialog[open] .btn-main").last().click();
+  await mp.waitForTimeout(500);
+  check("a picture you draw becomes a character", (await mp.locator("#pg-sprites .pg-thumb").count()) === cast + 1);
+
+  // ファイルに 出して、それを 開く
+  await mp.click("#pg-projects");
+  const [file] = await Promise.all([mp.waitForEvent("download"), mp.locator("dialog[open]").getByText("ファイルに").first().click()]);
+  const path = await file.path();
+  if (!(await mp.locator("dialog[open]").count())) await mp.click("#pg-projects");
+  await mp.locator("dialog[open] input[type=file]").setInputFiles({ name: "a.json", mimeType: "application/json", buffer: readFileSync(path) });
+  await mp.waitForTimeout(700);
+  check("a project saved to a file opens again", (await mp.locator("#pg-sprites .pg-thumb").count()) === cast + 1 && (await blocks()) >= 0
+    && (await mp.locator("dialog[open]").count()) === 0);
+
+  // 外から 来た ファイルが こわれて いても、いまの 作品は そのまま
+  await mp.click("#pg-projects");
+  await mp.locator("dialog[open] input[type=file]").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from("{\"x\":1") });
+  await mp.waitForTimeout(400);
+  await mp.keyboard.press("Escape");
+  await mp.keyboard.press("Escape");
+  check("a broken file changes nothing", (await mp.locator("#pg-sprites .pg-thumb").count()) === cast + 1);
+
+  // 独立レビューで 見つかった こわれかた（2026-12-27）を くり返さない
+  await mp.click("#pg-projects");
+  await mp.locator("dialog[open] .pg-row button").nth(1).click();
+  await mp.waitForTimeout(300);
+  await mp.locator(".pg-prop.is-name input").fill("たろう");
+  await mp.keyboard.press("Tab");
+  await mp.waitForTimeout(150);
+  check("in a copy of a project, renaming a character changes that copy", (await mp.locator("#pg-sprites").innerText()).includes("たろう"));
+  while ((await mp.locator("#pg-sprites .pg-thumb").count()) > 2) {
+    const n = await mp.locator("#pg-sprites .pg-thumb").count();
+    await mp.locator("#pg-sprites .pg-thumb").first().click();
+    await mp.locator(".pg-prop-btns .btn-danger").click();
+    await mp.locator("dialog[open] .btn-danger").click();
+    await mp.waitForFunction(k => document.querySelectorAll("#pg-sprites .pg-thumb").length < k, n, { timeout: 5000 });
+  }
+  check("even the last character can be deleted", (await mp.locator("#pg-sprites .pg-thumb").count()) === 2);
+  await mp.click("#pg-projects");
+  await mp.evaluate(() => { location.hash = "#/"; });
+  await mp.waitForTimeout(400);
+  check("leaving the page closes its window", (await mp.locator("dialog").count()) === 0);
+  await mp.evaluate(() => { location.hash = "#/program"; });
+  await mp.waitForSelector("#view-program .blocklySvg", { timeout: 30000 });
+  await mp.waitForTimeout(300);
+  await mp.click("#pg-projects");
+  await mp.locator(".pg-dialog .pg-card").filter({ hasText: "九九" }).first().click();
+  await mp.click("#pg-flag");
+  await mp.waitForSelector("#pg-ask:not(.is-hidden)", { timeout: 10000 });
+  await mp.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  await mp.waitForTimeout(500);
+  check("the box for an answer stays when the colours change", await mp.locator("#pg-ask").isVisible());
+  await mp.click("#pg-stop");
+  await mp.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  await mp.waitForTimeout(400);
+
+  const bad = [...await contrastSweep(mp)];
+  await mp.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  bad.push(...await contrastSweep(mp));
+  check("the programming page is readable in light and dark", bad.length === 0, JSON.stringify(bad.slice(0, 4)));
+  await make.context.close();
+
+  // 指で 押す ところの 大きさ（スマホ。ブロック・舞台・窓）
+  // 数を 直す 窓は スマホの ときだけ 出るので、スマホと 名のる
+  const small = await newPage(320, 640, { hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" });
+  await enter(small, "low");
+  const tiny = () => small.page.evaluate(() => [...document.querySelectorAll("#view-program button, dialog[open] button, dialog[open] input:not([type=file]), #view-program input:not([type=file]), #view-program .blocklyToolboxCategory")]
+    .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden")
+    .map(e => { const r = (e.type === "checkbox" && e.closest("label") || e).getBoundingClientRect(); return { r, n: e.id || e.className || e.textContent.slice(0, 10) }; })
+    .filter(({ r }) => Math.min(r.width, r.height) < 43.5).map(({ r, n }) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`));
+  await small.page.locator(".blocklyToolboxCategory").first().tap();
+  await small.page.waitForTimeout(400);
+  check("the first tap on a kind of block opens the shelf",
+    await small.page.evaluate(() => getComputedStyle(document.querySelector(".blocklyFlyout")).display !== "none"));
+  await small.page.locator(".blocklyFlyout .blocklyDraggable").first().tap({ position: { x: 8, y: 12 } });
+  await small.page.waitForTimeout(400);
+  await small.page.locator(".blocklySvg .blocklyBlockCanvas .blocklyNumberField").first().tap();
+  await small.page.locator("dialog[open] input").fill("１２０");
+  await small.page.locator("dialog[open] button[type=submit]").click();
+  await small.page.waitForTimeout(300);
+  check("a number typed in full-width digits is taken",
+    await small.page.evaluate(() => document.querySelector(".blocklySvg .blocklyBlockCanvas").textContent.includes("120")));
+  const little = [...await tiny()];
+  await small.page.locator('.pg-tabs [data-tab="stage"]').click();
+  little.push(...await tiny());
+  for (const id of ["#pg-how", "#pg-level", "#pg-projects"]) {
+    await small.page.click(id);
+    await small.page.waitForTimeout(200);
+    little.push(...await tiny());
+    await small.page.keyboard.press("Escape");
+    await small.page.waitForTimeout(150);
+  }
+  check("everything to press on the programming page is at least 44px on a phone", little.length === 0, [...new Set(little)].slice(0, 5).join(" | "));
+  await small.context.close();
 }
 
 await browser.close();

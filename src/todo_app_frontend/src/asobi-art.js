@@ -12,7 +12,8 @@ function svg(body) {
   return wrap;
 }
 
-const D = {
+/** プログラミングの キャラクターにも 使う */
+export const D = {
   neko:
     '<path d="M24 46 L19 18 L43 33 Z" fill="#f0a868"/><path d="M76 46 L81 18 L57 33 Z" fill="#f0a868"/>' +
     '<circle cx="50" cy="58" r="30" fill="#f8c48d"/>' +

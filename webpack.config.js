@@ -56,6 +56,8 @@ module.exports = (env, argv) => {
     },
     output: {
       filename: "index.js",
+      // あとから 読む 部品。中身が 変わると 名前も 変わる（古い index.js と 新しい 部品が 混ざらない）
+      chunkFilename: "[name].[contenthash:10].js",
       path: path.join(__dirname, "dist", "todo_app_frontend"), // ビルド出力先
     },
     module: {
