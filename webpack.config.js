@@ -30,6 +30,8 @@ const canisterIds = getCanisterIds();
 module.exports = (env, argv) => {
   const isDevelopment = argv.mode === 'development';
   const network = process.env.DFX_NETWORK || "local";
+  // 版が変わったら、貯めてある古い画面を捨てさせるための印。build.txt にも 書いて、開いて いる 画面と sw.js が くらべる
+  const build = String(Date.now());
 
   // アセットキャニスターのソースディレクトリ内の index.html
   const frontend_entry = path.join("src", "todo_app_frontend", "src", "index.html");
@@ -92,10 +94,13 @@ module.exports = (env, argv) => {
       }),
       new webpack.DefinePlugin({
         "process.env.DFX_NETWORK": JSON.stringify(network),
-        // 版が変わったら、貯めてある古い画面を捨てさせるための印
-        "process.env.BUILD_ID": JSON.stringify(String(Date.now())),
+        "process.env.BUILD_ID": JSON.stringify(build),
         ...canisterIds
       }),
+      {
+        apply: compiler => compiler.hooks.thisCompilation.tap("build-txt", c =>
+          c.hooks.processAssets.tap("build-txt", () => c.emitAsset("build.txt", new webpack.sources.RawSource(build)))),
+      },
     ],
     devServer: {
       // webpack-dev-server 5 から proxy は配列でしか受け付けない（オブジェクトだと起動しない）

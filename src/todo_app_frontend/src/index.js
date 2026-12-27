@@ -511,7 +511,9 @@ async function init() {
   initSolid();
   Object.keys(LAZY).forEach(name => $(name + "-retry").addEventListener("click", () => location.reload()));
   setupSameHashLinks();
-  window.addEventListener("hashchange", route);
+  // 古い 画面は、つぎの 画面へ 移る ときに 新しく する
+  window.addEventListener("hashchange", () => { if (outdated) location.reload(); else route(); });
+  document.addEventListener("visibilitychange", checkBuild);
   // 本番の ホストで、止めて いない ときだけ 読む（CI・ローカルでは 何も しない）
   setupAnalyticsToggle();
   startAnalytics();
@@ -549,6 +551,19 @@ function registerOffline() {
     // 登録できなくても、通信できる間はふつうに使える
     console.warn("offline support is unavailable", error);
   });
+}
+
+let outdated = false;
+
+/** 開いた ままの 画面が 古く なって いないか。こどもが 何か して いる 最中は 読み直さない */
+async function checkBuild() {
+  if (document.hidden) return;
+  try {
+    const now = (await (await fetch("/build.txt", { cache: "no-store" })).text()).trim();
+    outdated = /^\d+$/.test(now) && now !== process.env.BUILD_ID;
+  } catch { return; } // つながらない ときは いまの まま
+  const waiting = [...document.querySelectorAll(".bb-go[data-go]")].some(b => b.offsetParent);
+  if (outdated && (waiting || ["", "#/", "#/program"].includes(location.hash))) location.reload();
 }
 
 if (document.readyState === "loading") {

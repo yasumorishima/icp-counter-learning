@@ -21,7 +21,7 @@ const along = (b) => {
   const i = clamp(Math.floor(b), 0, 3), k = b - i, a = BASES[i], c = BASES[i + 1], bow = Math.sin(k * Math.PI) * 1.1, dx = c[0] - a[0], dy = c[1] - a[1], n = Math.hypot(dx, dy);
   return [a[0] + dx * k + dy / n * bow, a[1] + dy * k - dx / n * bow, Math.atan2(dx, dy)];
 };
-export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {}, onTurn: onTurn2 = () => {}, onOver: onOver2 = () => {}, onSay = () => {} }) {
+export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {}, onTurn: onTurn2 = () => {}, onOver: onOver2 = () => {}, onSay = () => {}, onAsk = () => {} }) {
   const snd = (n, ...a) => sound2[n]?.(...a);
   const S = { sky: "day", accent: "#e5342b", actors: [], cheer: 0, parts: [], teamNow: {}, flash: 0, shake: 0, speedlines: 0, dim: 0 };
   const D = { S, cam: null, speed: 1, slow: 1, paused: false, time: 0, clock: 0, game: null, live: 0, update, start, intro: intro2, stop };
@@ -258,6 +258,7 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
   function intro2(team2, me) {
     run++;
     waits = [];
+    D.turn = S.turn = false;
     homeTeam = team2;
     awayTeam = me;
     mode = "intro";
@@ -282,6 +283,7 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
     run++;
     waits = [];
     const my = run;
+    D.turn = S.turn = false;
     homeTeam = team2;
     awayTeam = me;
     const g = D.game = createGame({ away: me, home: team2, seed });
@@ -319,6 +321,11 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
     cur = { res: { ...keep, half: g.half, batter: g.batter, bases: g.bases.slice(), steals: [], shift: "normal" }, wind: 0, swing: 0, trail: [] };
     setCam(BATCAM, 0);
     await until(() => !D.paused);
+    // 1 球ごとに 止まって、押されるのを 待つ。勝手に 投げたり 打ったり しない（持ち主の 指摘。2026-12-28）
+    D.turn = S.turn = true;
+    onAsk(g.half);
+    await until(() => !D.turn && !D.paused);
+    S.turn = false;
     await wait(0.28);
     if (D.paused) await until(() => !D.paused);
     const r = g.pitch();

@@ -61,12 +61,12 @@ export function createScreen(o) {
   // --- 画面の 状態 ---------------------------------------------------------------
 
   let root = null, cv = null, ctx = null, W = 390, H = 300, ratio = 1, slow = 0;
-  let tab = "atk", page = "atk", wide = false, phase = "intro", paused = false;
+  let tab = "atk", page = "atk", wide = false, phase = "intro", paused = false, turn = "";
   let editing = null, reading = false, fresh = "", undo = null, builtFor = "", bad = null;
   let raf = 0, last = 0, glow = 0, active = false, touched = -1e9;
   /** 外（遊びごとの 画面）から 見える もの。at = いま 向き合って いる 相手の 番号 */
   const me = {
-    save, copy, level, mine, keep, onTrace, turnTo, say, mark, intro, start: startPlay, over, setCalm, show, stop,
+    save, copy, level, mine, keep, onTrace, turnTo, say, mark, ask, intro, start: startPlay, over, setCalm, show, stop,
     at: level(),
     get phase() { return phase; },
     get tab() { return tab; },
@@ -118,7 +118,7 @@ export function createScreen(o) {
     ["pointerdown", "touchmove", "wheel"].forEach(name => q(`#${o.id}-progs`).addEventListener(name, () => { touched = performance.now(); }, { passive: true }));
     q(`#${o.id}-sheet`).addEventListener("click", onSheet);
     q(`#${o.id}-over`).addEventListener("click", onOverlay);
-    cv.addEventListener("click", () => { sound.wake(); if (phase === "play" && !editing) setPaused(!paused); });
+    cv.addEventListener("click", () => { sound.wake(); if (phase === "play" && !editing && !turn) setPaused(!paused); });
     watch.disconnect();
     watch.observe(q(".bb-stage"));
     watch.observe(q(".bb-desk"));
@@ -236,6 +236,7 @@ export function createScreen(o) {
     q(`#${o.id}-speed`).setAttribute("aria-label", t("bb_speed", save.speed));
     q(`#${o.id}-pause`).innerHTML = paused ? ICON.go : ICON.pause;
     q(`#${o.id}-pause`).setAttribute("aria-label", t(paused ? "bb_go" : "bb_pause"));
+    q(`#${o.id}-pause`).hidden = !!turn;
     q(`#${o.id}-ctl`).hidden = phase !== "play" || paused;
   }
 
@@ -246,6 +247,14 @@ export function createScreen(o) {
     if (phase === "play") cards();
     bar();
     if (held) q(on ? "[data-resume]" : `#${o.id}-pause`)?.focus({ preventScroll: true });
+  }
+
+  /** 押されるまで 進まない 所。key = 出す ボタンの ことば（"" で 消す） */
+  function ask(key) {
+    turn = key;
+    cards();
+    bar();
+    if (key && document.activeElement === document.body) q("[data-turn]")?.focus({ preventScroll: true });
   }
 
   function onBar(event) {
@@ -469,7 +478,8 @@ export function createScreen(o) {
   /** 前と 後の 画面。ことばを 変えた ときも ここで 書き直す */
   function cards() {
     const box = q(`#${o.id}-over`);
-    if (phase === "play") box.innerHTML = paused ? `<div class="bb-start">${goHtml("resume", "bb_go")}</div>` : "";
+    if (phase === "play") box.innerHTML = paused ? `<div class="bb-start">${goHtml("resume", "bb_go")}</div>`
+      : turn ? `<div class="bb-start is-turn">${goHtml("turn", turn)}</div>` : "";
     else box.innerHTML = phase === "intro" ? `<div class="bb-start">${goHtml("go", o.labels.start)}</div>` : o.overCard();
   }
 
@@ -486,6 +496,7 @@ export function createScreen(o) {
     sound.wake();
     if (b.dataset.t) { sound.tap(); me.at = Number(b.dataset.t); intro(); q(`[data-t="${me.at}"]`).focus({ preventScroll: true }); }
     else if (b.dataset.go) startPlay(b.dataset.go);
+    else if (b.dataset.turn) { close(); ask(""); o.next(); }
     else if (b.dataset.resume) { sound.tap(); setPaused(false); }
     else {
       if (b.dataset.next) me.at = Math.min(o.stages.length - 1, me.at + 1);
@@ -498,6 +509,7 @@ export function createScreen(o) {
   function startPlay(how) {
     close();
     phase = "play";
+    turn = "";
     bad = null;
     tab = page = o.firstTab?.(how) || "atk";
     paused = game.paused = false;
@@ -554,7 +566,7 @@ export function createScreen(o) {
       draw();
     }
     // もどって きた ときは 止まって 待つ。勝手に 続きを 始めない（持ち主の 指摘。2026-12-27）
-    if (back && phase === "play") setPaused(true);
+    if (back && phase === "play" && !turn) setPaused(true);
     sound.back();
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   }
@@ -572,7 +584,7 @@ export function createScreen(o) {
   window.addEventListener("resize", () => { sizeUp(); if (active && phase === "play") settle(); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) { if (active) sound.back(); return; }
-    if (active && phase === "play") setPaused(true);
+    if (active && phase === "play" && !turn) setPaused(true);
     sound.rest();
   });
 
