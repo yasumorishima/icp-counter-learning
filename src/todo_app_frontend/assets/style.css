@@ -2402,7 +2402,7 @@ body.pg-big-on { overflow: hidden; }
 input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 0; padding: 0; border-width: 0; border-radius: 999px; font-weight: 700; text-align: center; box-shadow: none; transition: none; }
 
 /* ==========================================================================
-   ブロック野球
+   ブロック野球・ロボの 冒険（ブロックで 動かす 遊び）
    夜の 球場の 色で そろえるので、明るい・暗いの どちらでも 同じ 見た目に する
    ========================================================================== */
 
@@ -2460,6 +2460,8 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb-row.is-pitch { grid-template-columns: auto minmax(0, 1.38fr) auto minmax(0, 0.94fr) minmax(0, 1.12fr) 44px; }
 .bb-row.is-pitch.is-last { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 44px; }
 .is-bat .bb-row, .bb-got .is-bat { background: var(--bb-bat); }
+.is-fight .bb-row, .bb-got .is-fight { background: var(--bb-bat); }
+.is-foe .bb-row { background: var(--bb-field); }
 .is-run .bb-row, .bb-got .is-run { background: var(--bb-run); }
 .is-pitch > .bb-row, .bb-got .is-pitch { background: var(--bb-pitch); }
 .is-field .bb-row, .bb-got .is-field { background: var(--bb-field); }
@@ -2472,6 +2474,8 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb .bb-more { display: grid; place-items: center; width: 44px; min-height: 44px; border-radius: 9px; }
 .bb-row.is-no { opacity: 0.42; }
 .bb-row.is-yes { z-index: 2; transform: scale(1.01); box-shadow: 0 0 0 3px var(--bb-gold), 0 0 22px rgba(255, 216, 74, 0.75); }
+/* うまく いかなかった 行 */
+.bb-row.is-bad { z-index: 2; opacity: 1; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff3b3b; }
 .bb-row.is-new { animation: bb-put 0.35s; }
 @keyframes bb-put { 0% { transform: scale(0.9); } 60% { transform: scale(1.04); } }
 .bb .bb-add { width: 100%; min-height: 44px; margin-top: 5px; border: 2px dashed #7288b8; border-radius: 10px; color: var(--bb-soft); font-size: 0.88rem; }
@@ -2526,6 +2530,10 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb .bb-teams button { min-height: 46px; display: grid; place-items: center; border: 2px solid transparent; border-radius: 11px; background: #14203c; font-size: 1.05rem; font-weight: 800; }
 .bb .bb-teams button[aria-pressed="true"] { border-color: var(--bb-gold); box-shadow: 0 0 0 2px #fff, inset 0 -8px 0 var(--c); }
 .bb .bb-teams button:disabled { color: #a9b6d1; cursor: default; }
+.bb .bb-teams button:has(i) { position: relative; padding-bottom: 12px; }
+.bb-teams i { position: absolute; inset: auto 0 9px; font-style: normal; font-size: 0.62rem; line-height: 1; letter-spacing: 1px; color: var(--bb-gold); }
+.bb-two { position: sticky; bottom: 0; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 9px; }
+.bb a.bb-go { display: grid; place-content: center; text-align: center; text-decoration: none; font-size: 1rem; }
 .bb-teams svg { width: 18px; height: 18px; }
 .bb-vs { flex: none; margin-top: auto; padding: 28px 12px 12px; background: linear-gradient(rgba(9, 16, 36, 0), rgba(9, 16, 36, 0.82) 30%, rgba(9, 16, 36, 0.92)); }
 .bb-vs h3 { font-size: 1.5rem; line-height: 1.2; font-weight: 900; }

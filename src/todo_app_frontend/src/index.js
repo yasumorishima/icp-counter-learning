@@ -280,10 +280,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-yakyu", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-robo", "view-yakyu", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-yakyu"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-robo", "view-yakyu"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -337,9 +337,10 @@ function showView(id) {
   if (id !== "view-asobi") stopAsobi();
   if (id !== "view-rittai") stopSolid();
   if (id !== "view-program") LAZY.program.part?.stopProgram();
+  if (id !== "view-robo") LAZY.robo.part?.stopRobo();
   if (id !== "view-yakyu") LAZY.yakyu.part?.stopBaseball();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
-  document.body.classList.toggle("on-program", id === "view-program" || id === "view-yakyu");
+  document.body.classList.toggle("on-program", ["view-program", "view-robo", "view-yakyu"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
@@ -351,6 +352,10 @@ const LAZY = {
   program: {
     load: () => import(/* webpackChunkName: "program" */ "./program"),
     show: part => part.renderProgram(), loading: "pg_loading", part: null,
+  },
+  robo: {
+    load: () => import(/* webpackChunkName: "robo" */ "./robo"),
+    show: part => part.renderRobo(), loading: "rb_loading", part: null,
   },
   yakyu: {
     load: () => import(/* webpackChunkName: "baseball" */ "./baseball"),
@@ -432,6 +437,13 @@ async function route() {
   }
 
   if (hash === "#/program/robot") {
+    showView("view-robo");
+    await openLazy("robo");
+    return;
+  }
+
+  // 自分で 作品を 作る 所（はじめの ころからの ロボットの プログラミング）
+  if (hash === "#/program/free") {
     showView("view-program");
     await openLazy("program");
     return;

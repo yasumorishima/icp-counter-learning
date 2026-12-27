@@ -121,6 +121,7 @@
                         <li data-t="c_a11ySky">空＝矢印キーで見回し、＋と−で近づいたり離れたり、エンターで真ん中の星の名前を読みます。見ている方角と高さは、動かすたびに言葉で出ます</li>
                         <li data-t="c_a11yAsobi">遊び＝タブで移り、エンターかスペースでさわれます。もぐらと風船は、出たときに音が鳴ります</li>
                         <li data-t="c_a11yProgram">プログラミング＝ブロックは矢印キーで移り、エンターで選んで動かせます。せりふは読み上げにも流れます</li>
+                        <li data-t="c_a11yRobo">ロボの冒険＝条件も動きもボタンです。タブで移り、エンターで選びます。結果は読み上げにも流れます</li>
                         <li data-t="c_a11yYakyu">ブロック野球＝条件も動きもボタンです。タブで移り、エンターで選びます。打席の結果は読み上げにも流れます</li>
                         <li data-t="c_a11yShogi">将棋＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
                         <li data-t="c_a11ySound">音は上の音符ボタンで切れます。文字の大きさは、そのとなりで3段階です</li>
@@ -156,7 +157,7 @@
                             </svg>
                         </span>
                         <b class="pick-name" data-t="c_pickRobot">ロボット</b>
-                        <span class="pick-note" data-t="c_pickRobotNote">ブロックをつないで、動きや絵を作る</span>
+                        <span class="pick-note" data-t="c_pickRobotNote">ロボを走らせて冒険。自由に作ることもできる</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-yakyu" href="#/program/yakyu">
@@ -168,7 +169,7 @@
                 </div>
             </section>
 
-            <!-- ============ プログラミング（ロボット） ============ -->
+            <!-- ============ プログラミング（自由に 作る） ============ -->
             <!-- 中身は program.js が 組み立てる（開いた ときだけ 読み込む） -->
             <section id="view-program" class="view is-hidden">
                 <h2 class="sr-only" data-t="pg_title">プログラミング</h2>
@@ -179,8 +180,18 @@
                 <div id="program-body" class="pg"></div>
             </section>
 
-            <!-- ============ ブロック野球 ============ -->
+            <!-- ============ プログラミング（ロボの 冒険） ============ -->
+            <section id="view-robo" class="view is-hidden">
+                <h2 class="sr-only" data-t="rb_title">ロボの冒険</h2>
+                <div id="robo-wait" class="panel panel-center is-hidden" role="status">
+                    <p id="robo-wait-text"></p>
+                    <button type="button" id="robo-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
+                </div>
+                <div id="robo-body" class="bb"></div>
+            </section>
+
             <!-- 中身は baseball.js が 組み立てる（開いた ときだけ 読み込む） -->
+            <!-- ============ ブロック野球 ============ -->
             <section id="view-yakyu" class="view is-hidden">
                 <h2 class="sr-only" data-t="bb_title">ブロック野球</h2>
                 <div id="yakyu-wait" class="panel panel-center is-hidden" role="status">

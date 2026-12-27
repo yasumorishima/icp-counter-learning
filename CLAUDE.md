@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび・プログラミング・ブロック野球）。
+学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび・プログラミング・ロボの冒険・ブロック野球）。
 サイトの 名前は「学習サイト」。前の 名前（日程調整アプリの ころの もの）は 画面にも 文書にも コードにも 書かない（持ち主の 方針。2026-12-27）。
 Internet Computer 上で動く。バックエンドは Motoko、フロントは素の JS（webpack）。
 詳しい設計と方針は README.md。応答・コミットメッセージ・コメントは日本語。
@@ -16,13 +16,18 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
     **行ったり来たりさせない**（持ち主の 方針。2026-12-27）: 舞台・案内・ブロック・棚は 1 画面に いつも 全部 出す。タブや、開け閉めする 棚に もどさない。
     おもに タブレットで 使う。はじめに「これは 何か」と できあがりの 動きを 見せて から 作らせる。1 手順 = 光った 所を 1 回 押す
     ブロック・練習・お手本を 足したら `program-vm` と `program-lessons` の 検算が 全部を 動かして 確かめる
+  - 自分で 作品を 作る 画面（上の `program*`）の 場所は `#/program/free`。入口は ロボの 冒険の「自由に作る」
+  - ロボの 冒険（`#/program/robot`）: `robo-engine.mjs`（計算・画面なしで 動く）/ `robo-blocks.mjs`（ブロック）/ `robo-stages.mjs`（5 つの 面と 強敵）/ `robo-advice.mjs`（しくじった ときの ひとこと）/
+    `robo-director.js`（進行）/ `robo-view.js` `robo-robot.js` `robo-foes.js` `robo-world.js` `robo-draw.js`（絵）/ `robo.js`（画面）。
+    **組んだ とおりに 動く**: 計算に くじ引きを 入れない。面・ブロック・ひとことを 変えたら `tests/robo.test.mjs`（ひとことの とおりに 直すと 全部の 面で 勝てる）を 回す
+  - `block-screen.js`: 野球と ロボの 冒険で 共通の 画面（ブロックの 棚・えらぶ 紙・タイム・記録）。直したら 両方を 動かして 見る
   - ブロック野球（`#/program/yakyu`）: `baseball-engine.mjs`（試合の 計算・画面なしで 動く）/ `baseball-blocks.mjs`（ブロックの 一覧）/ `baseball-teams.mjs`（相手 5 チーム）/
     `baseball-director.js`（進行）/ `baseball-view.js` `baseball-figure.js` `baseball-stadium.js`（絵）/ `baseball.js`（画面）。ここも 別ファイルで、開いた ときに 読む。
     入口は 持ち主が 決めた 形: トップの「プログラミング」→「ロボット」（`#/program/robot`）と「野球」の 2 つ。
     **野球は プログラムどおりには 動かない**（持ち主の 方針。2026-12-27）: 成功率を 100% に しない。本来の プログラミングとは ちがうこと、それが 野球の 楽しさで あることを、画面で 必ず 正しく 伝える（`bb_luck` `bb_truth` `bb_truthWhy`）。「ブロックの とおりに 動く」と 書かない
     持ち主の 条件: 操作は ボタンで なく ブロック・ふりがな 必須・ロボットの プログラミングも 残す。強さや ブロックを 変えたら `tests/baseball.test.mjs`（どの 相手にも 勝てる 組み方が ある）を 回す
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（464 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（484 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
