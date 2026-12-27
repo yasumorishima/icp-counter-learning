@@ -56,7 +56,7 @@ esac
 cd "$(dirname "$0")/.."
 
 if [ "$mode" = "reset" ]; then
-  echo "!! バックエンドを作り直します。保存されている調整と回答はすべて消えます。"
+  echo "!! バックエンドを作り直します。保存データ（カウンターなど）はすべて消えます。"
   if [ -t 0 ]; then
     printf "続けるなら yes と入力してください: "
     read -r answer
