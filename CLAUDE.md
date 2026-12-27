@@ -32,7 +32,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
     **野球は プログラムどおりには 動かない**（持ち主の 方針。2026-12-27）: 成功率を 100% に しない。本来の プログラミングとは ちがうこと、それが 野球の 楽しさで あることを、画面で 必ず 正しく 伝える（`bb_truth` `bb_truthWhy`。`bb_truth` は スマホでも スクロールなしで 見える）。「ブロックの とおりに 動く」と 書かない
     持ち主の 条件: 操作は ボタンで なく ブロック・ふりがな 必須・ロボットの プログラミングも 残す。強さや ブロックを 変えたら `tests/baseball.test.mjs`（どの 相手にも 勝てる 組み方が ある）を 回す
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（498 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（500 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -62,7 +62,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
   - バックエンド・`dfx.json`・`canister_ids.json` を 変えた ときは 自動では 出ない。RPi5 で 人が 出す
   - ローカルの Claude Code に 渡す 依頼文には、**必ず 依頼元の セッション id と URL を 書いて 名乗る**（持ち主の 決まり。2026-12-22）
   - 自動で 出ない ときは、RPi5 の ローカル Claude Code に 渡す 依頼文を 書く: `git checkout main && git pull` → `bash scripts/deploy.sh`（フロントだけなら オプション なし。`--reset-backend` は データが 消える）。
-    確かめは 本番の `index.js` を curl して、消した／足した 文字の 有無を 数える。画面は SW が 古い ことが あるので 2 回 読み込む
+    確かめは 本番の `index.js` を curl して、消した／足した 文字の 有無を 数える。開いて いた 古い 画面も 自分で 新しく なる（`sw.js` と `index.js` の `checkBuild` が `build.txt` を くらべる）。**直した ものが 持ち主の 端末に 届いて いるかまで 確かめる**: 前の 版を 開いた ままの 画面が 新しく なるかを 見る
 - **こどものデータを外に出さない。** 記録は `localStorage` だけ。サーバーへ送る処理を足さない
 - **外部の CDN・フォント・画像を読み込まない。** すべて自前
 - **画面に絵文字を出さない**（端末によって豆腐になる）。顔などは自前の SVG（`faces.js`）。コメント中の 🔴 ⚠️ は可

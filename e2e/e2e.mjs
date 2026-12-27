@@ -3270,6 +3270,20 @@ async function drift(page, id, gap = 700) {
   check("pressing go on carries the game on", goes > 5 && (await ep.locator("#bb-pause").isVisible()));
   await ep.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   check("coming back from another app also waits", await ep.locator("#yakyu-body [data-resume]").isVisible());
+  // 新しい 版が 出て いたら、遊んで いる 最中は 読み直さず、つぎの 画面へ 移る ときに 新しく する
+  await ep.route("**/build.txt", r => r.fulfill({ body: "9999999999999" }));
+  await ep.evaluate(() => { window.__same = true; });
+  const seen = () => Promise.all([ep.waitForResponse("**/build.txt"), ep.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); })]);
+  await seen();
+  await ep.waitForTimeout(500);
+  check("a new version does not interrupt a game", await ep.evaluate(() => window.__same === true));
+  await ep.evaluate(() => { location.hash = "#/program"; });
+  await ep.waitForFunction(() => !window.__same && document.body?.dataset.ready === "1", null, { timeout: 30000 });
+  check("an old page renews itself on the next screen", (await ep.evaluate(() => location.hash)) === "#/program");
+  await ep.unroute("**/build.txt");
+  await ep.evaluate(() => { location.hash = "#/program/yakyu"; });
+  await ep.waitForSelector("#yakyu-body [data-go]");
+  await ep.locator("#yakyu-body [data-go]").tap();
   await ep.locator('[data-tab="atk"]').tap();
   await ep.locator('[data-what="quit"]').tap();
   await ep.locator("#tools-toggle").tap();
