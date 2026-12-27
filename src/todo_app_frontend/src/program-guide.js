@@ -180,7 +180,11 @@ export class Guide {
     const flyout = ws.getFlyout(), area = this.app.root.querySelector("#pg-ws").getBoundingClientRect();
     const block = flyout.isVisible() && flyout.getWorkspace().getTopBlocks(false).find(b => b.type === p.add);
     const r = block && block.getSvgRoot().getBoundingClientRect();
-    if (r && r.top >= area.top - 2 && r.top + Math.min(r.height, 60) <= area.bottom) {
+    if (r && r.top >= area.top - 2 && r.top + Math.min(r.height, 60) <= Math.min(area.bottom, innerHeight)) {
+      // 棚が 送られて いる 途中は 指さない（押す ころには ちがう ブロックが そこに 来て いる）
+      const still = this.shelfAt === r.top;
+      this.shelfAt = r.top;
+      if (!still) { this.point(null); return; }
       // スマホは 棚が 作業場を おおうので、押して 出す
       const tap = this.app.small();
       this.tell("add" + at + tap, [tm(tap ? "pg_gTap" : "pg_gDrag"), why]);

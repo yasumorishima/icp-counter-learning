@@ -3141,14 +3141,17 @@ check("opening the same season again lays it out the same way",
     await one.page.waitForTimeout(400);
   };
 
-  /** 案内の 光を たどって、練習の n 番目を 終わりまで 進める */
-  const follow = async (p, n, touch) => {
+  /** 案内の 光を たどって、練習の n 番目を 終わりまで 進める。slip = その 手順で 1 回ずつ、となりの ブロックを 押して しまう */
+  const follow = async (p, n, touch, slip = null) => {
+    const slipped = new Set();
     await p.click("#pg-how");
     await p.locator(".pg-dialog .pg-card").nth(n).click();
     await p.waitForTimeout(500);
     const hit = (x, y) => (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y));
     const went = [];
     for (let i = 0; i < 40; i += 1) {
+      // 光って いる 所を 押す。棚を 送って いる あいだなど、光って いない ときは 待つ
+      await p.waitForFunction(() => /^(end|key)/.test(document.querySelector("#pg-guide").dataset.key) || document.querySelector(".pg-ring").classList.contains("is-on"), null, { timeout: 5000 }).catch(() => {});
       const at = await p.evaluate(() => {
         const ring = document.querySelector(".pg-ring").getBoundingClientRect(), hand = document.querySelector(".pg-hand").style;
         return { key: document.querySelector("#pg-guide").dataset.key, said: document.querySelector(".pg-guide-said").innerText,
@@ -3178,6 +3181,7 @@ check("opening the same season again lays it out the same way",
           await p.locator(".blocklyDropDownDiv .blocklyMenuItem").filter({ hasText: new RegExp("^\\s*" + word[1] + "\\s*$") }).first().click({ timeout: 5000 });
         }
       } else if (at.key.startsWith("key") && !touch) await p.keyboard.press("ArrowRight");
+      else if (slip && slip.test(at.key) && !slipped.has(at.key)) { slipped.add(at.key); await hit(at.x, at.y + 100); }
       else await hit(at.x, at.y);
       await p.waitForTimeout(400);
     }
@@ -3213,6 +3217,13 @@ check("opening the same season again lays it out the same way",
   stuck = await follow(hand.page, 1, true);
   check("on a phone, doing what the light shows finishes a grade 3-4 lesson with menus and keys", stuck === "", stuck);
   await hand.context.close();
+
+  // ちがう ブロックを 出して しまっても、つぎに 押す 所は 画面の 中に 出る（CI で ときどき 落ちた。2026-12-27）
+  const low = await newPage(375, 553, { hasTouch: true, isMobile: true });
+  await enter(low, "mid");
+  stuck = await follow(low.page, 1, true, /^add[25]true$/);
+  check("on a short phone screen, a lesson can still be finished after taking out wrong blocks", stuck === "", stuck);
+  await low.context.close();
 
   // お手本を 全部 開いて 動かす（まちがいは pageerror で 落ちる）
   const make = await newPage(1280, 800);
