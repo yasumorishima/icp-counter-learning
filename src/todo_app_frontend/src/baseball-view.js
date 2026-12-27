@@ -46,7 +46,7 @@ export function render(ctx, cam, S, W, H, time) {
   }
   if (S.hud) hud(ctx, S, W, H);
   if (S.tag) tag(ctx, S.tag, W, H, time);
-  if (S.msg) message(ctx, S.msg, W, H, time);
+  if (S.msg && !S.paused) message(ctx, S.msg, W, H, time);
   if (S.paused) {
     ctx.fillStyle = "rgba(8,14,32,.45)";
     ctx.fillRect(0, 0, W, H);

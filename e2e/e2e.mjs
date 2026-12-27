@@ -3122,6 +3122,29 @@ check("opening the same season again lays it out the same way",
 }
 
 // ---- プログラミングの 入口は 2 つ、ロボットと 野球 ----
+/**
+ * 何も 押さずに 待って、絵が どれだけ 変わるか（%）。3 回 見て いちばん 大きい もの。
+ * 重い ときは 絵の 細かさ（画素の 数）が 途中で 下がるので、同じ 大きさに 縮めて から くらべる
+ */
+async function drift(page, id, gap = 700) {
+  const grab = () => page.evaluate(q => {
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = 120; c.height = 90;
+    x.drawImage(document.querySelector(q), 0, 0, 120, 90);
+    return [...x.getImageData(0, 0, 120, 90).data];
+  }, id);
+  const a = await grab();
+  let most = 0;
+  for (let i = 0; i < 3; i += 1) {
+    await page.waitForTimeout(gap);
+    const b = await grab();
+    let n = 0;
+    for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n += 1;
+    most = Math.max(most, n * 400 / a.length);
+  }
+  return most;
+}
+
 {
   const { context, page: p } = await newPage(820, 1106, { hasTouch: true });
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
@@ -3134,20 +3157,7 @@ check("opening the same season again lays it out the same way",
   await p.waitForSelector("#robo-body .bb-go", { timeout: 30000 });
   check("the robot door leads to the robot adventure", await p.locator("#rb-canvas").isVisible());
   // 始める 前から 進んで いる ように 見えては いけない。何も 押さずに 待って、絵の ちがう 割合を はかる（動いて いた ときは ロボ 22%・野球 11%。いまは 4%・1%）
-  const drift = async id => {
-    const grab = () => p.evaluate(q => { const c = document.querySelector(q); return [...c.getContext("2d").getImageData(0, 0, c.width, c.height).data.filter((_, i) => i % 28 < 3)]; }, id);
-    const a = await grab();
-    let most = 0;
-    for (let i = 0; i < 3; i += 1) {
-      await p.waitForTimeout(700);
-      const b = await grab();
-      let n = 0;
-      for (let k = 0; k < a.length; k += 3) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n += 1;
-      most = Math.max(most, n * 300 / a.length);
-    }
-    return most;
-  };
-  const stillRobo = await drift("#rb-canvas");
+  const stillRobo = await drift(p, "#rb-canvas");
   check("the robot waits until you press start", stillRobo < 8, `${stillRobo.toFixed(1)}% 動いた`);
   await p.locator('#robo-body a[href="#/program/free"]').tap();
   await p.waitForSelector("#pg-guide:not(.is-hidden)", { timeout: 30000 });
@@ -3157,7 +3167,7 @@ check("opening the same season again lays it out the same way",
   await doors.nth(1).tap();
   await p.waitForSelector("#yakyu-body .bb-go", { timeout: 30000 });
   check("the baseball door leads to a game, and the robot is put away", (await p.locator("#bb-canvas").isVisible()) && !(await p.locator("#pg-canvas").isVisible()));
-  const stillBall = await drift("#bb-canvas");
+  const stillBall = await drift(p, "#bb-canvas");
   check("the baseball players wait until you press start", stillBall < 8, `${stillBall.toFixed(1)}% 動いた`);
   await context.close();
 }
@@ -3249,7 +3259,15 @@ check("opening the same season again lays it out the same way",
   await ep.waitForSelector("#view-pick:not(.is-hidden)");
   await ep.evaluate(() => { location.hash = "#/program/yakyu"; });
   await ep.waitForSelector("#view-yakyu:not(.is-hidden)");
-  check("coming back finds the game still going", (await ep.locator(".bb-go").count()) === 0 && (await ep.locator("#bb-pause").isEnabled()));
+  // もどって きたら 止まって 待つ。押す 前に 投げたり 打ったり しては いけない
+  await ep.waitForTimeout(500);
+  const held = await drift(ep, "#bb-canvas", 1000);
+  check("coming back finds the same game, waiting for you to press go on", held < 3 && (await ep.locator("#yakyu-body [data-resume]").isVisible()) && (await ep.locator("#yakyu-body [data-go]").count()) === 0);
+  await ep.locator("#yakyu-body [data-resume]").tap();
+  const goes = await drift(ep, "#bb-canvas", 1000);
+  check("pressing go on carries the game on", goes > 5 && (await ep.locator("#bb-pause").isVisible()));
+  await ep.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
+  check("coming back from another app also waits", await ep.locator("#yakyu-body [data-resume]").isVisible());
   await ep.locator('[data-tab="atk"]').tap();
   await ep.locator('[data-what="quit"]').tap();
   await ep.locator("#tools-toggle").tap();
@@ -3372,7 +3390,10 @@ check("opening the same season again lays it out the same way",
   await sp.waitForSelector("#yakyu-body .bb-go", { timeout: 30000 });
   await sp.evaluate(() => { location.hash = "#/program/robot"; });
   await sp.waitForSelector("#view-robo:not(.is-hidden)");
-  check("coming back finds the robot where it was", (await sp.locator("#robo-body .bb-go").count()) === 0 && (await sp.locator("#rb-pause").isEnabled()));
+  const waits = await drift(sp, "#rb-canvas");
+  check("coming back finds the robot where it was, waiting", waits < 3 && (await sp.locator("#robo-body [data-go]").count()) === 0 && (await sp.locator("#robo-body [data-resume]").isVisible()));
+  await sp.locator("#robo-body [data-resume]").tap();
+  check("pressing go on carries the robot on", await drift(sp, "#rb-canvas") > 5);
   await stop.context.close();
 
   const broken = await open(390, 664, '{"wins":"x","prog":{"run":[{"do":"zzz"}]},"best":"q","speed":99}');

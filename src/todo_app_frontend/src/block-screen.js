@@ -236,13 +236,16 @@ export function createScreen(o) {
     q(`#${o.id}-speed`).setAttribute("aria-label", t("bb_speed", save.speed));
     q(`#${o.id}-pause`).innerHTML = paused ? ICON.go : ICON.pause;
     q(`#${o.id}-pause`).setAttribute("aria-label", t(paused ? "bb_go" : "bb_pause"));
-    q(`#${o.id}-ctl`).hidden = phase !== "play";
+    q(`#${o.id}-ctl`).hidden = phase !== "play" || paused;
   }
 
   function setPaused(on) {
+    const held = root.contains(document.activeElement);
     paused = on;
     game.paused = paused || !!editing;
+    if (phase === "play") cards();
     bar();
+    if (held) q(on ? "[data-resume]" : `#${o.id}-pause`)?.focus({ preventScroll: true });
   }
 
   function onBar(event) {
@@ -466,7 +469,7 @@ export function createScreen(o) {
   /** 前と 後の 画面。ことばを 変えた ときも ここで 書き直す */
   function cards() {
     const box = q(`#${o.id}-over`);
-    if (phase === "play") box.innerHTML = "";
+    if (phase === "play") box.innerHTML = paused ? `<div class="bb-start">${goHtml("resume", "bb_go")}</div>` : "";
     else box.innerHTML = phase === "intro" ? `<div class="bb-start">${goHtml("go", o.labels.start)}</div>` : o.overCard();
   }
 
@@ -483,6 +486,7 @@ export function createScreen(o) {
     sound.wake();
     if (b.dataset.t) { sound.tap(); me.at = Number(b.dataset.t); intro(); q(`[data-t="${me.at}"]`).focus({ preventScroll: true }); }
     else if (b.dataset.go) startPlay(b.dataset.go);
+    else if (b.dataset.resume) { sound.tap(); setPaused(false); }
     else {
       if (b.dataset.next) me.at = Math.min(o.stages.length - 1, me.at + 1);
       intro();
@@ -496,8 +500,8 @@ export function createScreen(o) {
     phase = "play";
     bad = null;
     tab = page = o.firstTab?.(how) || "atk";
-    cards();
     paused = game.paused = false;
+    cards();
     o.sync?.();
     draw();
     settle();
@@ -534,7 +538,7 @@ export function createScreen(o) {
 
   function show() {
     root = document.getElementById(o.body);
-    const first = !builtFor, look = builtFor;
+    const first = !builtFor, look = builtFor, back = !active;
     active = true;
     setCalm(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (!raf) ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -549,11 +553,13 @@ export function createScreen(o) {
       cards();
       draw();
     }
+    // もどって きた ときは 止まって 待つ。勝手に 続きを 始めない（持ち主の 指摘。2026-12-27）
+    if (back && phase === "play") setPaused(true);
     sound.back();
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
   }
 
-  /** ほかの 画面へ 移ったら 止める。もどると 同じ 所から 続く */
+  /** ほかの 画面へ 移ったら 止める。もどると 同じ 所で 止まって 待つ */
   function stop() {
     if (!active) return;
     active = false;
@@ -564,7 +570,11 @@ export function createScreen(o) {
   }
 
   window.addEventListener("resize", () => { sizeUp(); if (active && phase === "play") settle(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) sound.rest(); else if (active) sound.back(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { if (active) sound.back(); return; }
+    if (active && phase === "play") setPaused(true);
+    sound.rest();
+  });
 
   return me;
 }
