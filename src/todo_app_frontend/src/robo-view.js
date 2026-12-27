@@ -319,6 +319,9 @@ export function render(c, S, W, H) {
   }
   if (S.cap && S.mode !== "over") {
     const q = S.cap, a = clamp(Math.min(q.age * 7, (q.life - q.age) * 5));
+    // 左下は タイムと 速さの ボタン（block-screen の bb-ctl）なので、体力の すぐ 下に 出す
+    c.save();
+    c.translate(0, -182);
     c.globalAlpha = a;
     box(c, 6, 240, vw - 12, 56, 11);
     c.fillStyle = "rgba(12,20,48,.93)";
@@ -346,7 +349,7 @@ export function render(c, S, W, H) {
       while (size > 10 && width(c, q.text, size) > vw - 26) size -= 0.5;
       rubyText(c, q.text, vw / 2, 290, size, { align: "center" });
     }
-    c.globalAlpha = 1;
+    c.restore();
   }
   if (S.white) {
     c.fillStyle = `rgba(255,255,255,${S.calm ? S.white * 0.3 : S.white * 0.85})`;

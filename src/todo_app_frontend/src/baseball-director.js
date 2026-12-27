@@ -105,10 +105,9 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
     S.actors = acts;
     S.ball = null;
     if (mode === "intro") {
-      const t2 = D.time;
-      const pose = blend(POSES.stand, POSES.cheer, 0.5 + 0.5 * Math.sin(t2 * 2.2));
-      acts.push({ x: 1.05, y: 2.4, h: Math.max(0, Math.sin(t2 * 4.4)) * 0.16, face: Math.PI + 0.12, pose, team: homeTeam, player: { no: 1 }, scale: 1.5 });
-      acts.push({ x: -1.5, y: 1.6, face: Math.PI - 0.25, pose: { ...swinging(0.1 + 0.08 * Math.sin(t2 * 3)), head: 0, twist: 0.1 }, team: awayTeam, player: awayTeam.players[3], scale: 1.32, bat: true, helmet: true, blink });
+      // 始める 前は 立って 待つ。跳ねたり 振ったり すると、もう 始まって いる ように 見える（持ち主の 指摘。2026-12-27）
+      acts.push({ x: 1.05, y: 2.4, face: Math.PI + 0.12, pose: POSES.stand, team: homeTeam, player: { no: 1 }, scale: 1.5 });
+      acts.push({ x: -1.5, y: 1.6, face: Math.PI - 0.25, pose: { ...swinging(0.1), head: 0, twist: 0.1 }, team: awayTeam, player: awayTeam.players[3], scale: 1.32, bat: true, helmet: true, blink });
       return;
     }
     if (!g || !cur) return;

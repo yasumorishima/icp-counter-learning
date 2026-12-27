@@ -694,7 +694,9 @@ export function createDirector({ sound, onTrace, onMode, onFail, onOver }) {
     S.obs = [];
     S.coins = [];
     S.lift = 74;
-    S.v = V * 0.6;
+    // 始める 前は 止まって 待つ。走らせて おくと、押す 前から 勝手に 進んで いる ように 見える（持ち主の 指摘。2026-12-27）
+    S.v = 0;
+    pose("stand");
     S.wx = 40;
     S.home = 190;
     const q = s.foe;
