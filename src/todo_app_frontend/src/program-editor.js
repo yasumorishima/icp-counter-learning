@@ -401,6 +401,8 @@ export function openEditor(host, c, { small }) {
   // ブロックを 1 つ 動かす たびに 棚を 作り直さない。中身が 変わる ときだけ refresh() で 直す
   ws.getToolbox().refreshSelection = () => {};
   flyout.autoClose = !!small;
+  // 棚は すぐ その 種類へ 飛ぶ。すべって いる 途中に 押すと、ちがう ブロックを つかんで しまう
+  flyout.scrollAnimationFraction = 1;
   flyout.show(ws.getToolbox().getInitialFlyoutContents());
   if (small) flyout.hide();
   // 棚が 閉じて いるのに 種類が えらばれた ままだと、押しても 外れる だけで 開かない（開いた 直後が そうだった）
@@ -459,12 +461,19 @@ export function openEditor(host, c, { small }) {
     ws.resizeContents();
     show(block);
   };
-  /** ブロックが 見えない 所に あれば、見える 所まで 動かす */
+  /** ブロックが 見えない 所に あれば、見える 所まで 動かす。
+   *  作業場は スマホの 画面より 下まで 続く ことが あるので、作業場では なく 画面に 見えて いる 所で 決める */
   const show = block => {
-    const r = block.getBoundingRectangleWithoutChildren(), view = ws.getMetricsManager().getViewMetrics(true);
-    if (r.bottom > view.top + view.height || r.top < view.top || r.left < view.left || r.left > view.left + view.width - 60) {
-      ws.scroll(ws.scrollX + (view.left + 30 - r.left) * ws.scale, ws.scrollY + (view.top + view.height * 0.45 - r.top) * ws.scale);
-    }
+    const area = host.getBoundingClientRect(), bar = ws.getToolbox().getWidth();
+    const top = Math.max(area.top, 0), bottom = Math.min(area.bottom, innerHeight);
+    const r = block.getSvgRoot().getBoundingClientRect(), low = Math.min(r.bottom, r.top + 56), left = area.left + bar + (small ? 0 : flyout.getWidth());
+    // 小さい 舞台と ＋− の ボタンの 下に かくれて いても 押せない
+    const under = [...host.parentNode.parentNode.querySelectorAll(".pg-zoom, .pg-side")].some(e => {
+      const o = e.getBoundingClientRect();
+      return o.width && r.left + 60 > o.left && r.left < o.right && low > o.top && r.top < o.bottom;
+    });
+    if (bottom - top < 120 || (!under && r.top >= top && low <= bottom - 8 && r.left >= left && r.left <= area.right - 60)) return;
+    ws.scroll(ws.scrollX + left + 30 - r.left, ws.scrollY + top + Math.max(small ? 90 : 30, (bottom - top) * 0.35) - r.top);
   };
   const copyOf = b => Blockly.serialization.blocks.append(Blockly.serialization.blocks.save(b, { saveIds: false }), ws, { recordUndo: true });
   flyout.getWorkspace().addChangeListener(e => {

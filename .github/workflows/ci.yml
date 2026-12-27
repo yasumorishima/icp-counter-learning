@@ -1,7 +1,7 @@
 name: CI
 
 # 鍵は一切使わない。ビルドが壊れていないかと、実ブラウザで動くかだけを見る。
-# 本番への反映は scripts/deploy.sh を人が実行する（配備鍵は RPi5 から出さない）。
+# 本番への反映は、main の CI が緑になったあと RPi5 が自分で行う（scripts/auto-deploy.sh。配備鍵は RPi5 から出さない）。
 
 on:
   push:
@@ -52,6 +52,7 @@ jobs:
           node tests/no-baseball.test.mjs
           node tests/analytics.test.mjs
           node tests/records.test.mjs
+          node tests/auto-deploy.test.mjs
 
       # 自分の 実装を 自分で 採点しない。外の OSS（tsshogi・MIT）と 合法手を 全数 突き合わせる。
       - name: しょうぎの きまりを 外の OSS と 突き合わせ

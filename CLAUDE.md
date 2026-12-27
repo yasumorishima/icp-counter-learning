@@ -15,7 +15,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
     この 画面だけ 別ファイル（`import()`）で、開いた ときに 読む。`program-cast.mjs` は `scripts/make-program-cast.mjs` が 作る（手で 直さない）。
     ブロック・練習・お手本を 足したら `program-vm` と `program-lessons` の 検算が 全部を 動かして 確かめる
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（431 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（432 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -39,9 +39,12 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 
 ## 守ること
 
-- **配備しない。** `scripts/deploy.sh` は人が RPi5 から実行する（配備鍵は外に出さない）。`--network ic` の dfx コマンドも打たない
+- **main に 入れる ＝ 本番に 出る。** CI が 緑に なると、RPi5 の cron（`scripts/auto-deploy.sh`）が 5 分ほどで 画面を 出す（持ち主の 決まり。2026-12-27）。
+  マージした あとは `https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/version.txt` が その コミットに なったかを 見て、本番の 画面も 確かめる
+  - **クラウドからは 配備しない。** 配備鍵は RPi5 の 外に 出さない。`--network ic` の dfx コマンドも 打たない
+  - バックエンド・`dfx.json`・`canister_ids.json` を 変えた ときは 自動では 出ない。RPi5 で 人が 出す
   - ローカルの Claude Code に 渡す 依頼文には、**必ず 依頼元の セッション id と URL を 書いて 名乗る**（持ち主の 決まり。2026-12-22）
-  - 配備を頼まれたら、RPi5 の ローカル Claude Code に 渡す 依頼文を 書く: `git checkout main && git pull` → `bash scripts/deploy.sh`（フロントだけなら オプション なし。`--reset-backend` は データが 消える）。
+  - 自動で 出ない ときは、RPi5 の ローカル Claude Code に 渡す 依頼文を 書く: `git checkout main && git pull` → `bash scripts/deploy.sh`（フロントだけなら オプション なし。`--reset-backend` は データが 消える）。
     確かめは 本番の `index.js` を curl して、消した／足した 文字の 有無を 数える。画面は SW が 古い ことが あるので 2 回 読み込む
 - **こどものデータを外に出さない。** 記録は `localStorage` だけ。サーバーへ送る処理を足さない
 - **外部の CDN・フォント・画像を読み込まない。** すべて自前

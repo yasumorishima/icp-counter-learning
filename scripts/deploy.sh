@@ -91,6 +91,10 @@ grep -q 'ic0.app' dist/todo_app_frontend/index.js || { echo "    NG: バンド�
 grep -q "$BACKEND_ID" dist/todo_app_frontend/index.js || { echo "    NG: バンドルに backend canister id が無い" >&2; exit 1; }
 echo "    OK: script タグ 1 個 / ic0.app / backend canister id"
 
+# どの版が 出て いるかを 外から 確かめられる ように、コミットを 載せる（手元に 直しが あれば -dirty が 付く）
+git describe --always --dirty --abbrev=40 --match '' > dist/todo_app_frontend/version.txt
+echo "    版: $(cat dist/todo_app_frontend/version.txt)"
+
 echo "==> ビルド"
 dfxx build --network ic "$FRONTEND"
 
