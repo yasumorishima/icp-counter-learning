@@ -49,6 +49,8 @@
                 <span class="brand-text" data-t="c_siteName">学習サイト</span>
             </a>
             <div class="header-tools">
+                <!-- 野球と ロボの 冒険では、ここを「⋯」に たたむ（#game-more は その 画面だけの ボタン。block-screen.js） -->
+                <div class="tools-list" id="tools-list">
                 <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="音">
                     <span id="sound-mark">♪</span>
                 </button>
@@ -71,6 +73,11 @@
                     <span class="sr-only" data-t="c_language">Language</span>
                     <select id="lang-select"></select>
                 </label>
+                <div id="game-more" class="game-more"></div>
+                </div>
+                <button type="button" id="tools-toggle" class="icon-btn tools-toggle" data-t-aria="c_tools" aria-label="設定" aria-expanded="false" aria-controls="tools-list">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 12v.01M12 12v.01M19 12v.01"/></svg>
+                </button>
             </div>
         </header>
 

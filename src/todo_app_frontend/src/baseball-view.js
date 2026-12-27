@@ -183,6 +183,9 @@ function hud(ctx, S, W, H) {
   ctx.scale(m, m);
   W /= m;
   H /= m;
+  // 得点板は 打者と 反対の 側に 出す（バットに 重ならない）。左打者は u.flip
+  ctx.save();
+  ctx.translate(u.flip ? 0 : W - 174, 0);
   box(ctx, 8, 8, 158, 64, 9, "rgba(12,20,40,.9)");
   u.teams.forEach((q, i) => {
     const y = 13 + i * 19;
@@ -222,7 +225,8 @@ function hud(ctx, S, W, H) {
   dot(14, u.balls, 3, "#55d66b", "B");
   dot(63, u.strikes, 2, "#ffd84a", "S");
   dot(103, u.outs, 2, "#ff5a4a", "O");
-  const cx = W - 38, cy = 40;
+  ctx.restore();
+  const cx = u.flip ? W - 38 : 38, cy = 40;
   box(ctx, cx - 30, 8, 60, 56, 9, "rgba(12,20,40,.9)");
   ctx.strokeStyle = "rgba(255,255,255,.45)";
   ctx.lineWidth = 1.6;
@@ -256,7 +260,8 @@ function hud(ctx, S, W, H) {
     ctx.lineWidth = 1.8;
     ctx.stroke();
   }
-  const px = (w) => u.flip ? 8 : W - w - 8;
+  // 左下は タイムと 速さの ボタン（block-screen の bb-ctl）なので、その 右に 出す
+  const px = (w) => u.flip ? 124 / m : W - w - 8;
   if (u.batter) {
     const p = u.batter, w = 134, x = px(w);
     box(ctx, x, H - 42, w, 34, 8, "rgba(12,20,40,.9)");
@@ -286,7 +291,8 @@ function tag(ctx, T, W, H, time) {
   const tall = T.tall, bw = tall ? Math.max(...ws) : ws.reduce((a, b) => a + b, 0) + gap * (items.length - 1), bh = tall ? h * items.length + gap * (items.length - 1) : h;
   const fit = Math.min(1, W * (tall ? 0.36 : 0.94) / bw), cx = Math.max(bw * fit / 2 + 6, Math.min(W - bw * fit / 2 - 6, W * T.x));
   ctx.save();
-  ctx.translate(cx, H * T.y);
+  // 左下の タイムと 速さの ボタン（bb-ctl）に かかる ときは、その 上に 出す
+  ctx.translate(cx, cx - bw * fit / 2 < 122 ? Math.min(H * T.y, H - 66 - bh * fit / 2) : H * T.y);
   ctx.scale(k * fit, k * fit);
   let x = -bw / 2, y = tall ? -bh / 2 : -h / 2;
   const n = T.conds.length;
@@ -338,7 +344,8 @@ function message(ctx, M, W, H, time) {
   const len = plain(M.text).length, s = Math.min(W * (M.big ? 0.17 : 0.125), W * 0.92 / len) * (M.big ? 1 : 1);
   ctx.save();
   ctx.globalAlpha = out;
-  ctx.translate(W / 2, H * (M.y ?? 0.5));
+  // 上の 得点板には かけない
+  ctx.translate(W / 2, Math.max(H * (M.y ?? 0.5), (W < 350 ? 62 : W > 560 ? 90 : 72) + s * 0.75));
   ctx.scale(k, k);
   if (M.tilt) ctx.rotate(-0.06);
   rubyText(ctx, M.text, 0, s * 0.35, s, { align: "center", fill: "#fff", stroke: "#fff", width: s * 0.36, weight: 900, rt: 0.36 });

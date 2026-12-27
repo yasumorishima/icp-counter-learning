@@ -2187,6 +2187,11 @@ for (const [file, want, ends] of [
   for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+    // 野球と ロボの 冒険では「⋯」の 中。1 回 押せば 出る
+    if (["#/program/robot", "#/program/yakyu"].includes(hash)) {
+      check(`the language box is folded away on ${hash}`, !(await ep.locator("#lang-select").isVisible()));
+      await ep.locator("#tools-toggle").click();
+    }
     if (!(await ep.locator("#lang-select").isVisible())) {
       check(`the language box is on ${hash}`, false);
     }
@@ -3168,7 +3173,14 @@ check("opening the same season again lays it out the same way",
   check("every kanji on the baseball page has its reading", kanji.length === 0, kanji.join("/"));
   const words = await p.evaluate(() => { const c = document.querySelector("#yakyu-body").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent.replace(/\s/g, ""); });
   check("before the game, the page says baseball does not go just as programmed, and why that is fun",
-    words.includes("野球は、プログラムどおりにはいかない") && words.includes("本来のプログラミングとはちがう") && words.includes("必ず成功する作戦はない") && words.includes("それが野球の楽しさ") && await p.locator(".bb-luck").isVisible());
+    words.includes("野球は、プログラムどおりにはいかない") && words.includes("本来のプログラミングとはちがう") && words.includes("必ず成功する作戦はない") && words.includes("それが野球の楽しさ"));
+  const first = await p.locator("#yakyu-body .bb-truth").evaluate(e => { const r = e.getBoundingClientRect(), c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach(x => x.remove()); return { text: c.textContent, seen: r.top >= 0 && r.bottom <= innerHeight }; });
+  check("a phone shows that baseball does not go just as programmed without scrolling", first.seen && first.text.includes("プログラムどおりにはいかない"), JSON.stringify(first));
+  await p.locator('[data-what="how"]').tap();
+  const rules = await p.locator("#bb-sheet").textContent();
+  check("how to play explains the letters on the scoreboard", rules.includes("ストライク") && rules.includes("アウト"));
+  await p.locator('#bb-sheet [data-m="close"]').tap();
+  check("closing how to play goes back to the blocks", !(await p.locator("#bb-sheet").isVisible()) && !(await p.locator("#bb-progs").evaluate(e => e.inert)));
   check("the later teams are still closed", (await p.locator(".bb-teams button:disabled").count()) === 4);
   // いつも 同じ 試合に する（11 対 0、31 球）
   await p.evaluate(() => { const was = Math.random; Math.random = () => 0.57; document.querySelector(".bb-go").click(); Math.random = was; });
@@ -3180,6 +3192,8 @@ check("opening the same season again lays it out the same way",
     fromBlocks += now[1];
   }
   check("a baseball game runs to its end, lighting up the blocks it uses", (await p.locator(".bb-res h3").count()) === 1 && lit > 3 && fromBlocks === 0, `${lit} 回 光った`);
+  const hidden = await p.evaluate(() => { const b = document.querySelector("#yakyu-body .bb-btns").getBoundingClientRect(); return [...document.querySelectorAll("#yakyu-body .bb-got span")].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > b.top + 1 && r.top < b.bottom; }).length; });
+  check("the buttons do not cover the new blocks after a win on a phone", (await p.locator(".bb-got span").count()) > 0 && hidden === 0, `${hidden} 個 隠れた`);
   await context.close();
 
   // 組みかえ
@@ -3200,13 +3214,17 @@ check("opening the same season again lays it out the same way",
   await ep.locator('#bb-sheet [data-v="s2"]').tap();
   const added = (await saved(ep)).prog.bat;
   check("an added block goes above the last one and can hold two conditions", added.length === 4 && added[2].if.length === 2 && !added[3].if, JSON.stringify(added));
-  await ep.locator('.is-bat .bb-more').nth(2).tap();
+  await ep.locator('[data-row="bat-2"] .is-cond').first().tap();
   await ep.locator('#bb-sheet [data-m="up"]').tap();
   check("a block can be moved up", (await saved(ep)).prog.bat[1].if.length === 2);
+  await ep.locator("#tools-toggle").tap();
+  check("the sound, text and language buttons are all inside the ⋯ menu", await ep.evaluate(() => ["sound-toggle", "size-toggle", "ruby-toggle", "theme-toggle", "lang-select"].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width >= 44 && r.left >= 0 && r.right <= innerWidth; })));
   await ep.locator('[data-what="reset"]').tap();
   const reset = (await saved(ep)).prog.bat.length;
   await ep.locator('[data-what="undo"]').tap();
   check("resetting the blocks can be taken back", reset === 3 && (await saved(ep)).prog.bat.length === 4);
+  await ep.touchscreen.tap(6, 640);
+  check("pressing outside closes the ⋯ menu", !(await ep.locator("#sound-toggle").isVisible()) && (await ep.locator("#tools-toggle").getAttribute("aria-expanded")) === "false");
   await ep.locator('[data-tab="foe"]').tap();
   check("the rival's blocks can be read but not changed", (await ep.locator(".bb-row").count()) > 4 && (await ep.locator(".bb-progs button").count()) === 0);
   await ep.evaluate(() => { location.hash = "#/"; });
@@ -3216,6 +3234,7 @@ check("opening the same season again lays it out the same way",
   check("coming back finds the game still going", (await ep.locator(".bb-go").count()) === 0 && (await ep.locator("#bb-pause").isEnabled()));
   await ep.locator('[data-tab="atk"]').tap();
   await ep.locator('[data-what="quit"]').tap();
+  await ep.locator("#tools-toggle").tap();
   await ep.locator('[data-what="open"]').tap();
   check("opening every team keeps the child's own blocks", (await ep.locator(".bb-teams button:disabled").count()) === 0 && (await saved(ep)).prog.bat.length === 4 && (await saved(ep)).openProg.bat.length === 3);
   const small = await ep.evaluate(() => [...document.querySelectorAll("#yakyu-body button")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
@@ -3259,8 +3278,13 @@ check("opening the same season again lays it out the same way",
   const text = await p.evaluate(() => { const c = document.querySelector("#robo-body").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent.replace(/\s/g, ""); });
   check("the robot page says the robot does exactly what is built", text.includes("組んだとおりに動く") && text.includes("いつも同じ結果"));
   await p.locator("#robo-body .bb-go").first().click();
-  let bad = 0;
-  for (let i = 0; i < 260 && !(await p.locator(".bb-res").count()); i += 1) { await p.clock.runFor(500); bad += await p.locator("#robo-body .bb-row.is-bad").count(); }
+  let bad = 0, most = 0;
+  for (let i = 0; i < 260 && !(await p.locator(".bb-res").count()); i += 1) {
+    await p.clock.runFor(500);
+    bad += await p.locator("#robo-body .bb-row.is-bad").count();
+    most = Math.max(most, await p.locator("#robo-body .bb-row.is-yes").count());
+  }
+  check("only the row the robot is using lights up", most === 1, `${most} 行 光った`);
   check("the robot runs a stage to its end, and a bump marks the row to look at", bad > 0 && (await saved(p)).wins === 1 && (await saved(p)).best[0] === 1, JSON.stringify([bad, await saved(p)]));
   check("winning brings new blocks", (await p.locator(".bb-got span").count()) > 0);
   // 進み方に「箱」、戦い方に「突進」を 足すと、ぶつからずに 勝てる
@@ -3299,6 +3323,7 @@ check("opening the same season again lays it out the same way",
   // 足して いる 途中で ことばを 変えても、選んで いない 行は 残らない
   const half = await open(390, 664), hp = half.page;
   await hp.locator("#robo-body .bb-add").tap();
+  await hp.locator("#tools-toggle").tap();
   await hp.locator("select").first().selectOption("en");
   await hp.waitForTimeout(300);
   check("changing the language halfway leaves no block nobody chose", (await hp.locator("#robo-body .is-run .bb-row").count()) === 3 && (await saved(hp)).prog.run.length === 3);

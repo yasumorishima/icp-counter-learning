@@ -20,6 +20,7 @@ export const coreEn = {
   c_sizeMark: "A",
   c_ruby: "Show readings above kanji",
   c_theme: "Light or dark",
+  c_tools: "Settings",
   c_language: "Language",
 
   // --- トップ（えらぶ） ---
@@ -207,6 +208,7 @@ export const coreJa = {
   c_sizeMark: "あ",
   c_ruby: "ふりがな",
   c_theme: "明《あか》るさ",
+  c_tools: "設定《せってい》",
   c_language: "言葉《ことば》",
 
   // --- トップ（えらぶ） ---

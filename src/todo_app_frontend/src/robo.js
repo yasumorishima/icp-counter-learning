@@ -29,7 +29,7 @@ sound.hold = () => director.paused;
 const game = {
   S: director.S,
   set speed(v) { director.speed = v; },
-  set paused(v) { director.paused = v; director.S.paused = v; },
+  set paused(v) { director.paused = v; director.S.paused = v && director.S.mode !== "intro"; },
   /** 速い ときは こまかく 分けて 進める。1 度に 進むと 当たる 所を とびこす */
   update(dt) {
     const n = Math.ceil(dt * director.speed / 0.02) || 1;
@@ -42,18 +42,24 @@ let result = null, from = "1", play0 = "";
 const o = {
   id: "rb", body: "robo-body", key: "block-robot.v1", game, sound,
   programs: PROGRAMS, start: START, groups: { atk: ["run"], def: ["fight"] }, stages: STAGES, speeds: [1, 2],
-  labels: { field: "rb_field", atk: "rb_atk", def: "rb_def", foe: "rb_foe", foeWide: "rb_foeWide", locked: "rb_locked", later: "rb_later", quit: "rb_quit", all: "rb_all" },
+  labels: { field: "rb_field", atk: "rb_atk", def: "rb_def", foe: "rb_foe", foeWide: "rb_foeWide", locked: "rb_locked", later: "rb_later", start: "rb_start", all: "rb_all" },
   wordKey, nameKey: k => "rb_n_" + k, stageKey: x => "rb_w_" + x.id,
   aboutKey: (k, list, id) => `rb_${list === "acts" ? "s" : "d"}_${k}_${id}`,
   titleKey: (k, what) => (what === "act" ? "rb_do" : k === "run" ? "rb_whenRun" : "rb_whenFight"),
   notLast: NOT_LAST, together, andLevel: AND_LV, addFirst: true,
   foe: { rows: i => ({ foe: STAGES[i].foe.rows }), groups: () => [["foe"]] },
-  notes: ({ ro, intro }) => (ro ? `<p class="bb-note">${th("rb_foeNote", tm("rb_f_" + STAGES[screen.at].foe.id))}</p>`
-    : intro ? `<p class="bb-note">${th("rb_about")}</p><p class="bb-note bb-truth"><b>${th("rb_truth")}</b> ${th("rb_truthWhy")}</p>` : ""),
+  foeNote: () => th("rb_foeNote", tm("rb_f_" + STAGES[screen.at].foe.id)),
+  intro() {
+    const now = STAGES[screen.at];
+    return {
+      name: th("rb_w_" + now.id), says: `${th("rb_f_" + now.foe.id)}：${th("rb_says_" + now.foe.id)}`,
+      truth: th("rb_truth"), why: th("rb_truthWhy"), how: th("rb_about"), link: `<a href="#/program/free">${th("rb_free")}</a>`,
+    };
+  },
   sync,
   render: (ctx, W, H) => render(ctx, director.S, W, H),
   beforeIntro() { sound.music(null); director.intro(STAGES[screen.at], team); },
-  introCard, overCard,
+  overCard,
   firstTab: how => (how === "fight" && !screen.wide ? "def" : "atk"),
   play(how) { from = how; play0 = JSON.stringify(screen.mine()); director.start(STAGES[screen.at], team, how); },
 };
@@ -61,12 +67,6 @@ const screen = createScreen(o);
 sync();
 
 function sync() { Object.assign(team, screen.mine()); }
-
-function introCard() {
-  const now = STAGES[screen.at];
-  return `<div class="bb-vs"><h3>${th("rb_w_" + now.id)}<span class="bb-stars" role="img" aria-label="${t("bb_stars", now.stars)}">${"★".repeat(now.stars)}${"☆".repeat(5 - now.stars)}</span></h3>
-    <p>${th("rb_f_" + now.foe.id)}：${th("rb_says_" + now.foe.id)}</p><div class="bb-two">${goHtml("go", "rb_start")}<a class="bb-go is-sub" href="#/program/free">${th("rb_free")}</a></div></div>`;
-}
 
 const tipFor = (last, slips) => advice(last, screen.mine(), screen.level(), screen.at, slips);
 /** しくじった 行。その 後で 組みかえて あれば 何も しめさない */

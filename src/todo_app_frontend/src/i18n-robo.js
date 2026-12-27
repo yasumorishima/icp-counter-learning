@@ -4,7 +4,6 @@
  * 野球と 同じ ことば（もし・なら・とじる など）は i18n-baseball.js の ものを 使う
  */
 export const roboEn = {
-  rb_quit: "Stop and go back",
   rb_all: "Open every stage and block",
   rb_n_run: "Going",
   rb_c_run_pit: "Hole",
@@ -139,7 +138,7 @@ export const roboEn = {
   rb_whenRun: "What is ahead?",
   rb_whenFight: "What is the enemy doing?",
   rb_do: "What does the robot do?",
-  rb_about: "The robot runs by itself. It looks ahead and reads your blocks from the top. Tap a yellow or white part to change it.",
+  rb_about: "The robot runs by itself. It looks ahead and reads your blocks from the top. Tap a block to change it.",
   rb_truth: "The robot does exactly what you build.",
   rb_truthWhy: "The same blocks always give the same result. If it bumps into something, look at the red row and fix it.",
   rb_foeNote: "{0} runs on blocks too. Read them to find a weak point.",
@@ -186,7 +185,6 @@ export const roboEn = {
 };
 
 export const roboJa = {
-  rb_quit: "とちゅうでやめる",
   rb_all: "全部《ぜんぶ》の面《めん》とブロックを出《だ》す",
   rb_n_run: "進《すす》み方《かた》",
   rb_c_run_pit: "穴《あな》",
@@ -321,7 +319,7 @@ export const roboJa = {
   rb_whenRun: "前《まえ》に何《なに》がある？",
   rb_whenFight: "敵《てき》が何《なに》をした？",
   rb_do: "ロボはどうする？",
-  rb_about: "ロボは自分《じぶん》で走《はし》る。前《まえ》にあるものを見《み》て、ブロックを上《うえ》から順《じゅん》に読《よ》むよ。黄色《きいろ》と白《しろ》を押《お》すと、変《か》えられる。",
+  rb_about: "ロボは自分《じぶん》で走《はし》る。前《まえ》にあるものを見《み》て、ブロックを上《うえ》から順《じゅん》に読《よ》むよ。ブロックを押《お》すと、変《か》えられる。",
   rb_truth: "ロボは、組《く》んだとおりに動《うご》く。",
   rb_truthWhy: "同《おな》じブロックなら、いつも同《おな》じ結果《けっか》になる。ぶつかったら、赤《あか》くなった行《ぎょう》を見《み》て直《なお》そう。",
   rb_foeNote: "{0}の動《うご》きも、ブロックでできている。読《よ》んで弱点《じゃくてん》を見《み》つけよう。",
