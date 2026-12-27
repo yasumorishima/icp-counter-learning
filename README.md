@@ -13,7 +13,7 @@ No ads, no sign-up, and every record stays on the child's own device.
 
 🌐 https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/
 
-<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、ねこが りんごを 取る プログラム、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
 
 ---
 
