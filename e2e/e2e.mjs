@@ -3142,8 +3142,10 @@ check("opening the same season again lays it out the same way",
   };
 
   /** 案内の 光を たどって、練習の n 番目を 終わりまで 進める。slip = その 手順で 1 回ずつ、となりの ブロックを 押して しまう */
-  const follow = async (p, n, touch, slip = null) => {
+  const follow = async (p, n, touch, slip = null, look = null) => {
     const slipped = new Set();
+    // 案内の あいだは「作り方」が 出ない。やめて から えらぶ
+    if (!await p.locator("#pg-how").isVisible()) await p.locator("#pg-guide button").filter({ hasText: /やめる|このまま|Quit|Play with/ }).first().click();
     await p.click("#pg-how");
     await p.locator(".pg-dialog .pg-card").nth(n).click();
     await p.waitForTimeout(500);
@@ -3151,7 +3153,7 @@ check("opening the same season again lays it out the same way",
     const went = [];
     for (let i = 0; i < 40; i += 1) {
       // 光って いる 所を 押す。棚を 送って いる あいだなど、光って いない ときは 待つ
-      await p.waitForFunction(() => /^(end|key)/.test(document.querySelector("#pg-guide").dataset.key) || document.querySelector(".pg-ring").classList.contains("is-on"), null, { timeout: 5000 }).catch(() => {});
+      await p.waitForFunction(() => /^(end|key|show)/.test(document.querySelector("#pg-guide").dataset.key) || document.querySelector(".pg-ring").classList.contains("is-on"), null, { timeout: 5000 }).catch(() => {});
       const at = await p.evaluate(() => {
         const ring = document.querySelector(".pg-ring").getBoundingClientRect(), hand = document.querySelector(".pg-hand").style;
         return { key: document.querySelector("#pg-guide").dataset.key, said: document.querySelector(".pg-guide-said").innerText,
@@ -3159,6 +3161,9 @@ check("opening the same season again lays it out the same way",
           cx: ring.x + ring.width / 2, cy: ring.y + ring.height / 2 };
       });
       if (at.key === "end") return "";
+      // はじめに できあがりを 見せる。「作ってみる」を 押すと 手順が 始まる
+      if (at.key === "show") { await p.locator("#pg-guide .pg-main-btn").click(); await p.waitForTimeout(500); continue; }
+      if (look) await look(at.key);
       went.push(at.key);
       if (went.slice(-6).length === 6 && went.slice(-6).every(k => k === at.key)) return went.slice(-9).join(" ");
       if (/^near|^add\d+false/.test(at.key)) {
@@ -3180,7 +3185,7 @@ check("opening the same season again lays it out the same way",
         } else if (word) {
           await p.locator(".blocklyDropDownDiv .blocklyMenuItem").filter({ hasText: new RegExp("^\\s*" + word[1] + "\\s*$") }).first().click({ timeout: 5000 });
         }
-      } else if (at.key.startsWith("key") && !touch) await p.keyboard.press("ArrowRight");
+      } else if (at.key.startsWith("key") && !touch) await p.keyboard.press(/スペ|space/i.test(at.said) ? "Space" : "ArrowRight");
       else if (slip && slip.test(at.key) && !slipped.has(at.key)) { slipped.add(at.key); await hit(at.x, at.y + 100); }
       else await hit(at.x, at.y);
       await p.waitForTimeout(400);
@@ -3198,10 +3203,22 @@ check("opening the same season again lays it out the same way",
   });
   await enter(first);
   const fp = first.page;
-  check("a first visit asks which grades it is for", (await fp.locator("#pg-guide .pg-guide-level, #pg-guide button").count()) >= 3
+  // まず「これは 何か」を 動きで 見せる
+  const seen = () => fp.evaluate(() => ({ key: document.querySelector("#pg-guide").dataset.key, lit: document.querySelectorAll("#pg-ws .pg-lit").length, picture: document.querySelector("#pg-canvas").toDataURL(), blocks: document.querySelectorAll("#pg-ws .blocklySvg .blocklyBlockCanvas .blocklyDraggable:not(.blocklyShadow)").length }));
+  const early = await seen();
+  let lit = 0, moving = false;
+  for (let i = 0; i < 20 && !(lit && moving); i += 1) { await fp.waitForTimeout(250); const now = await seen(); lit += now.lit; moving = moving || now.picture !== early.picture; }
+  check("a first visit starts by showing blocks light up and move the robot", early.key === "intro" && early.blocks >= 5 && lit > 0 && moving, JSON.stringify({ key: early.key, blocks: early.blocks, lit, moving }));
+  await fp.locator("#pg-guide .pg-main-btn").click();
+  await fp.waitForTimeout(400);
+  check("then it asks which grades it is for", (await fp.locator("#pg-guide .pg-guide-level, #pg-guide button").count()) >= 3
     && (await fp.locator("#pg-guide").getAttribute("data-key")) === "ask");
   await fp.locator("#pg-guide").getByText("1・2年生").first().click();
   await fp.waitForTimeout(400);
+  check("before making something, a child sees what it will be", (await fp.locator("#pg-guide").getAttribute("data-key")) === "show" && await fp.locator(".pg.is-demo").count() === 1);
+  await fp.locator("#pg-guide .pg-main-btn").click();
+  await fp.waitForTimeout(700);
+  check("what was only shown is not saved as the child's work", (await fp.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("program.item.") && /mo_move|lo_sayfor/.test(localStorage.getItem(k))).length)) === 0);
   check("picking a grade starts the first lesson, and points at the first thing to touch",
     (await fp.evaluate(() => localStorage.getItem("program.level"))) === "low" && await fp.locator(".pg-ring").isVisible());
   let stuck = await follow(fp, 0, false);
@@ -3217,6 +3234,63 @@ check("opening the same season again lays it out the same way",
   stuck = await follow(hand.page, 1, true);
   check("on a phone, doing what the light shows finishes a grade 3-4 lesson with menus and keys", stuck === "", stuck);
   await hand.context.close();
+
+  // 1 画面で 終わる: 舞台・案内・始める・ブロックと 棚が いつも 見えて、画面も 動かない（行ったり来たりさせない。2026-12-27）
+  for (const [name, w, h, level, n] of [["an upright tablet", 820, 1106, "mid", 1], ["a tablet on its side", 1180, 740, "low", 2], ["a phone", 390, 664, "low", 2]]) {
+    const one = await newPage(w, h, { hasTouch: true, isMobile: true });
+    await enter(one, level);
+    const away = [];
+    stuck = await follow(one.page, n, true, null, async key => {
+      away.push(...await one.page.evaluate(k => {
+        const out = ["#pg-canvas", "#pg-guide", "#pg-flag", "#pg-ws", ".blocklyFlyout", ".blocklyToolbox"].filter(s => {
+          const r = document.querySelector(s).getBoundingClientRect();
+          return !(r.width && r.height && r.top >= -2 && r.left >= -2 && r.bottom <= innerHeight + 2 && r.right <= innerWidth + 2);
+        }).map(s => `${k} ${s}`);
+        window.pgAt ??= scrollY;
+        if (window.pgAt !== scrollY) out.push(`${k} scrolled`);
+        return out;
+      }, key));
+    });
+    check(`on ${name}, a whole lesson fits on one screen that never moves`, stuck === "" && away.length === 0, stuck || away.slice(0, 5).join(" | "));
+    await one.context.close();
+  }
+
+  // 独立レビューで 見つかった こわれかた（2026-12-27）: 途中で 離れると 案内が 消えた・見せて いる 間に 作品の ボタンが 押せた・棚を 横に なでると ブロックが 出た
+  const pad = await newPage(1024, 690, { hasTouch: true, isMobile: true });
+  await enter(pad, "low");
+  const pp = pad.page, guideKey = () => pp.locator("#pg-guide").getAttribute("data-key");
+  const away = async () => { for (const h of ["#/", "#/program"]) { await pp.evaluate(x => { location.hash = x; }, h); await pp.waitForTimeout(500); } };
+  await pp.click("#pg-how");
+  await pp.locator(".pg-dialog .pg-card").first().click();
+  await pp.waitForTimeout(400);
+  check("while a finished example is shown, it cannot be saved or renamed", !await pp.locator("#pg-projects").isVisible() && !await pp.locator("#pg-name").isVisible());
+  const stageTop = async () => Math.round((await pp.locator("#pg-canvas").boundingBox()).y), high = await stageTop();
+  await away();
+  const back1 = await guideKey();
+  await pp.locator("#pg-guide .pg-main-btn").click();
+  await pp.waitForFunction(() => document.querySelector(".pg-ring")?.classList.contains("is-on"));
+  const spot = await pp.evaluate(() => { const h = document.querySelector(".pg-hand").style; return [parseFloat(h.left), parseFloat(h.top)]; });
+  await pp.touchscreen.tap(...spot);
+  await pp.waitForTimeout(600);
+  const back2 = await guideKey();
+  await away();
+  check("leaving in the middle of a lesson and coming back goes on from the same place", back1 === "show" && back2 === "add1" && (await guideKey()) === "add1" && await pp.locator("#pg-guide").isVisible(), [back1, back2, await guideKey()].join(" "));
+  check("the stage stays at the same height through a lesson", (await stageTop()) === high, `${high} → ${await stageTop()}`);
+  const inShelf = () => pp.evaluate(() => [document.querySelector(".blocklyFlyout .blocklyBlockCanvas").getAttribute("transform"), document.querySelectorAll("#pg-ws .blocklyDraggable:not(.blocklyFlyout *)").length]);
+  // 横に はみ出す 数の ブロックが ある 種類で 見る
+  await pp.locator("#pg-guide button").filter({ hasText: "やめる" }).click();
+  await pp.locator(".blocklyToolboxCategory").nth(1).tap();
+  await pp.waitForTimeout(300);
+  const shelf = await pp.locator(".blocklyFlyout").boundingBox(), was = await inShelf();
+  const finger = await pad.context.newCDPSession(pp);
+  const touch = (type, points) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  await touch("touchStart", [{ x: shelf.x + shelf.width * 0.7, y: shelf.y + 40 }]);
+  for (let i = 1; i <= 8; i += 1) await touch("touchMove", [{ x: shelf.x + shelf.width * (0.7 - 0.06 * i), y: shelf.y + 40 }]);
+  await touch("touchEnd", []);
+  await pp.waitForTimeout(300);
+  const now2 = await inShelf();
+  check("stroking the shelf sideways moves the shelf and takes no block out", now2[0] !== was[0] && now2[1] === was[1], JSON.stringify([was, now2]));
+  await pad.context.close();
 
   // ちがう ブロックを 出して しまっても、つぎに 押す 所は 画面の 中に 出る（CI で ときどき 落ちた。2026-12-27）
   const low = await newPage(375, 553, { hasTouch: true, isMobile: true });
@@ -3367,8 +3441,8 @@ check("opening the same season again lays it out the same way",
     .filter(({ r }) => Math.min(r.width, r.height) < 43.5).map(({ r, n }) => `${n} ${Math.round(r.width)}x${Math.round(r.height)}`));
   await small.page.locator(".blocklyToolboxCategory").first().tap();
   await small.page.waitForTimeout(400);
-  check("the first tap on a kind of block opens the shelf",
-    await small.page.evaluate(() => getComputedStyle(document.querySelector(".blocklyFlyout")).display !== "none"));
+  check("the shelf stays open, even after pressing the same kind twice",
+    await small.page.evaluate(() => { const e = document.querySelector(".blocklyFlyout"); return getComputedStyle(e).display !== "none" && e.querySelectorAll(".blocklyDraggable").length > 0; }));
   await small.page.locator(".blocklyFlyout .blocklyDraggable").first().tap({ position: { x: 8, y: 12 } });
   await small.page.waitForTimeout(400);
   await small.page.locator(".blocklySvg .blocklyBlockCanvas .blocklyNumberField").first().tap();
@@ -3378,8 +3452,9 @@ check("opening the same season again lays it out the same way",
   check("a number typed in full-width digits is taken",
     await small.page.evaluate(() => document.querySelector(".blocklySvg .blocklyBlockCanvas").textContent.includes("120")));
   const little = [...await tiny()];
-  await small.page.locator('.pg-tabs [data-tab="stage"]').click();
+  await small.page.click("#pg-morebtn");
   little.push(...await tiny());
+  await small.page.click("#pg-morebtn");
   for (const id of ["#pg-how", "#pg-level", "#pg-projects"]) {
     await small.page.click(id);
     await small.page.waitForTimeout(200);

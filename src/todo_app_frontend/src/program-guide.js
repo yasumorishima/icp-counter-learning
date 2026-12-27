@@ -9,7 +9,6 @@ import * as Blockly from "blockly/core";
 import { currentLang, tm } from "./i18n";
 import { plain, setRuby } from "./ruby";
 import { say, stopSpeech, watchVoice } from "./voice";
-import { CATEGORIES } from "./program-blocks.mjs";
 import { LESSONS } from "./program-lessons.mjs";
 import { LEVEL_IDS } from "./program-levels.mjs";
 
@@ -28,31 +27,60 @@ function gap(block, spot) {
 }
 
 /**
- * app = { root, card, editor(), small(), tab(), level(), setLevel(id), spriteBox(), hero(), onSamples(), onStart(lesson), onDone(lesson), onEnd(), onCard() }
+ * app = { root, card, editor(), level(), setLevel(id), spriteBox(), hero(), onSamples(), onStart(lesson), onDone(lesson), onEnd(), onCard() }
  * card は 案内の 文を 出す 箱
  */
 export class Guide {
   constructor(app) {
     this.app = app;
-    this.mode = ""; // "ask" 学年を 聞く / "do" 手順 / "end" できた
+    this.mode = ""; // "intro" これは 何か / "ask" 学年を 聞く / "show" 作る ものを 見せる / "do" 手順 / "end" できた
     this.key = "";
     this.timer = 0;
   }
 
   get on() { return this.mode !== ""; }
 
-  /** 学年を 聞いて から 始める */
-  ask() { this.mode = "ask"; this.key = ""; this.run(); }
+  /** これは 何を する ものか を、動きで 見せる */
+  intro() { this.mode = "intro"; this.key = ""; this.app.onIntro(); this.run(); }
 
+  /** 学年を 聞いて から 始める */
+  ask() { this.app.onAsk(); this.mode = "ask"; this.key = ""; this.run(); }
+
+  /** 練習の はじめ。まず、できあがりの 動きを 見せる */
   start(lesson) {
     this.lesson = lesson;
+    this.mode = "show";
+    this.key = "";
+    this.app.onShow(lesson);
+    this.run();
+  }
+
+  /** 見せた ものを、いっしょに 作る */
+  make() {
+    const { lesson } = this;
     this.app.onStart(lesson);
     this.mode = "do";
     this.at = this.passed = 0; // passed = ここまでの「始める」などは 終わった
-    this.key = this.row = "";
-    this.sent = -1;
-    this.waits = 0;
+    this.key = "";
     this.run();
+  }
+
+  /** ほかの ページへ 行く とき、どこまで 進んだかを 覚えて おく */
+  pause() {
+    const kept = { mode: this.mode, lesson: this.lesson, at: this.at, passed: this.passed };
+    this.end();
+    this.kept = kept;
+  }
+
+  /** もどって きたら、同じ 所から */
+  resume() {
+    const { kept } = this;
+    this.kept = null;
+    if (!kept || !kept.mode) return;
+    if (kept.mode === "intro") this.intro();
+    else if (kept.mode === "ask") this.ask();
+    else if (kept.mode === "show") this.start(kept.lesson);
+    else { Object.assign(this, kept, { key: "" }); this.run(); }
   }
 
   end() {
@@ -88,13 +116,18 @@ export class Guide {
       for (const e of [this.ring, this.hand]) e.setAttribute("aria-hidden", "true");
       document.body.append(this.ring, this.hand);
     }
-    if (!this.voice) this.voice = watchVoice(currentLang() === "ja" ? "ja-JP" : "en-US", yes => this.app.card.classList.toggle("no-voice", !yes));
+    if (!this.voice) this.voice = watchVoice(currentLang() === "ja" ? "ja-JP" : "en-US", yes => { this.app.card.classList.toggle("no-voice", !yes); this.app.onCard(); });
     if (!this.timer) this.timer = setInterval(() => this.look(), 150);
     this.look();
   }
 
   /** いまの 画面を 見て、言う ことと 光らせる 所を 決める */
   look() {
+    if (this.mode === "intro" || this.mode === "show") {
+      this.tell(this.mode, this.mode === "intro" ? [tm("pg_gIntro"), tm("pg_gIntroHow")] : [tm("pg_gShow", tm("pl_" + this.lesson.id)), tm("pg_gShowHow")]);
+      this.point(this.app.demo());
+      return;
+    }
     if (this.mode === "ask") { this.tell("ask", [tm("pg_gAsk")]); this.point(null); return; }
     if (this.mode === "end") { this.tell("end", [tm("pl_" + this.lesson.id + "End")]); this.point(null); return; }
     if (this.mode !== "do") return;
@@ -105,9 +138,8 @@ export class Guide {
     const who = this.app.hero();
     if (who === null) { this.end(); return; }
     if (who) {
-      if (this.app.small() && this.app.tab() !== "stage") { this.tab("stage", "pg_gStage"); return; }
       this.tell("who", [tm("pg_gWho")]);
-      this.point(who);
+      this.point(this.near(who));
       return;
     }
 
@@ -130,8 +162,6 @@ export class Guide {
 
     const p = steps[at];
     if (p.do) { this.act(p); return; }
-    // スマホで 舞台を 見て いる ときは、先に「ブロック」へ もどって もらう
-    if (this.app.small() && this.app.tab() !== "blocks") { this.tab("blocks", "pg_gBack"); return; }
     if (p.set || p.pick) {
       const field = fieldOf(made[p.of], p.set || p.pick);
       if (!field) {
@@ -157,56 +187,27 @@ export class Guide {
       this.point(loose.getSvgRoot(), gap(loose, spot));
       return;
     }
-    this.shelf(ws, p, at, spot, why);
+    this.shelf(p, at, why);
   }
 
   /** 動かして もらう 手順 */
   act(p) {
     if (p.do === "go" || p.do === "again") { this.tell(p.do + this.at, [tm(p.do === "go" ? "pg_gGo" : "pg_gAgain")]); this.point(this.app.root.querySelector("#pg-flag")); return; }
-    if (this.app.small() && this.app.tab() !== "stage") { this.tab("stage", "pg_gStage"); return; }
     if (p.do === "tap") { this.tell("tap" + this.at, [tm("pg_gTouch")]); this.point(this.app.spriteBox()); return; }
     this.tell("key" + this.at, [tm("pg_gKey", tm("pm_key_" + p.key))]);
     const key = this.app.root.querySelector(".pg-key.is-" + p.key);
-    this.point(key && key.offsetWidth ? key : null);
+    this.point(key && key.offsetWidth ? this.near(key) : null);
   }
 
-  tab(name, key) {
-    this.tell("tab" + name, [tm(key)]);
-    this.point(this.app.root.querySelector(`.pg-tabs [data-tab="${name}"]`));
-  }
-
-  /** 棚から 出して もらう。種類が ちがう ところなら、先に 種類を 押して もらう */
-  shelf(ws, p, at, spot, why) {
-    const flyout = ws.getFlyout(), area = this.app.root.querySelector("#pg-ws").getBoundingClientRect();
-    const block = flyout.isVisible() && flyout.getWorkspace().getTopBlocks(false).find(b => b.type === p.add);
-    const r = block && block.getSvgRoot().getBoundingClientRect();
-    if (r && r.top >= area.top - 2 && r.top + Math.min(r.height, 60) <= Math.min(area.bottom, innerHeight)) {
-      // 棚が 送られて いる 途中は 指さない（押す ころには ちがう ブロックが そこに 来て いる）
-      const still = this.shelfAt === r.top;
-      this.shelfAt = r.top;
-      if (!still) { this.point(null); return; }
-      // スマホは 棚が 作業場を おおうので、押して 出す
-      const tap = this.app.small();
-      this.tell("add" + at + tap, [tm(tap ? "pg_gTap" : "pg_gDrag"), why]);
-      this.point(block.getSvgRoot(), tap ? null : spot ? gap(block, spot) : { x: flyout.getWorkspace().getParentSvg().getBoundingClientRect().right + 40 - r.left, y: area.top + area.height * (at ? 0.6 : 0.15) - r.top });
-      return;
-    }
-    const word = tm("pk_" + CATEGORIES.find(c => c.blocks.some(b => b[0] === p.add)).id);
-    // 種類は 合って いるのに 見えない（下の ほうに ある）ときは、棚を そこまで 送る
-    const now = ws.getToolbox().getSelectedItem();
-    if (block && now && now.getName() === plain(word) && this.sent !== at) {
-      this.sent = at;
-      flyout.scrollTo(Math.max(0, block.getRelativeToSurfaceXY().y - 50));
-      return;
-    }
-    if (this.sent === at && block && this.waits < 8) { this.waits += 1; return; }
-    this.sent = -1;
-    this.waits = 0;
-    this.tell("choose" + at, [tm("pg_gChoose", word)]);
-    const row = [...this.app.root.querySelectorAll(".blocklyToolboxCategory")].find(e => e.textContent === plain(word));
-    if (!row) return;
-    if (this.row !== at) { this.row = at; row.scrollIntoView({ block: "nearest" }); }
-    this.point(row);
+  /** 棚から 出して もらう。種類は 案内が 開く。子どもは 光った ブロックを 押す だけ */
+  shelf(p, at, why) {
+    const e = this.app.editor().reach(p.add);
+    if (!e) { this.point(null); return; }
+    // 棚が 送られて いる 途中は 指さない（押す ころには ちがう ブロックが そこに 来て いる）
+    const r = e.getBoundingClientRect(), now = p.add + Math.round(r.left) + "," + Math.round(r.top), still = this.shelfAt === now;
+    this.shelfAt = now;
+    this.tell("add" + at, [tm("pg_gTap"), why]);
+    this.point(still ? e : null);
   }
 
   tell(key, lines) {
@@ -238,20 +239,34 @@ export class Guide {
     const row = div("pg-guide-btns");
     // 声を 持たない 端末では「読んで聞く」を 出さない
     row.append(button(tm("pg_gHear"), () => say(lines.map(plain).join(" ")), "pg-hear"));
-    if (this.mode === "ask") {
+    if (this.mode === "intro") {
+      row.prepend(button(tm("pg_gTry"), () => this.ask(), "pg-main-btn"));
+    } else if (this.mode === "show") {
+      row.prepend(button(tm("pg_gMake"), () => this.make(), "pg-main-btn"));
+      row.append(button(tm("pg_gStop"), () => this.end()));
+    } else if (this.mode === "ask") {
       row.prepend(...LEVEL_IDS.map(id => button(tm("pg_level_" + id), () => { this.app.setLevel(id); this.start(LESSONS[id][0]); }, "pg-main-btn")));
       row.append(button(tm("pg_gSkip"), () => { this.app.setLevel("low"); this.end(); }));
     } else if (this.mode === "end") {
       const all = LESSONS[this.app.level()], next = all[all.indexOf(this.lesson) + 1];
       if (next) row.append(button(tm("pg_gNext"), () => this.start(next), "pg-main-btn"));
-      row.append(button(tm("pg_gMore"), () => this.end(), next ? "" : "pg-main-btn"), button(tm("pg_gSamples"), () => { this.end(); this.app.onSamples(); }));
+      row.append(button(tm("pg_gMore"), () => this.end(), next ? "" : "pg-main-btn"), button(tm("pg_gSamples"), () => { this.end(); this.app.onSamples(); }, "pg-samples"));
     } else row.append(button(tm("pg_gStop"), () => this.end()));
     this.app.card.replaceChildren(text, row);
     this.app.card.dataset.key = key;
+    this.app.root.classList.toggle("is-step", this.mode === "do");
+    this.app.root.dataset.guide = this.mode === "do" ? key.replace(/\d+$/, "") : this.mode;
     this.app.onCard();
   }
 
   /** e（部品か 四角）を 光らせる。to = { x, y } だけ 手を 動かして 見せる */
+  /** 右の 段の 中で かくれて いたら、見える 所まで 送る */
+  near(e) {
+    const r = e.getBoundingClientRect(), side = this.app.root.querySelector(".pg-side").getBoundingClientRect();
+    if (r.bottom > innerHeight || (side.height && r.bottom > side.bottom)) e.scrollIntoView({ block: "nearest" });
+    return e;
+  }
+
   point(e, to = null) {
     if (!this.ring) return;
     const r = e && (e.getBoundingClientRect ? e.getBoundingClientRect() : e);

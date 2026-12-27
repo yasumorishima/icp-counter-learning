@@ -20,6 +20,18 @@ const MARK = /(?:｜([^｜《》]+)|([一-龥々〆]+))《([^《》]*)》/g;
 /** いま 編集して いる もの。program.js が 入れる */
 let ctx = null;
 
+// 棚の ブロックは、数や えらぶ ところを 押しても、まず 出て くる（棚の 中で 窓が 開くと、出せたのか 分からない）
+Blockly.Field.prototype.isClickableInFlyout = () => false;
+
+// 棚を なでる 向きで 分ける。棚の 長い 方へ なでたら 送る、作業場の 方へ 引いたら ブロックが 出る
+{
+  const gesture = Blockly.Gesture.prototype, usual = gesture.updateIsDragging;
+  gesture.updateIsDragging = function (e) {
+    const f = this.flyout, d = this.currentDragDeltaXY, along = f && (f.horizontalLayout ? [d.x, d.y] : [d.y, d.x]).map(Math.abs);
+    if (along && f.isScrollable() && along[0] > along[1] * 1.2) { this.calledUpdateIsDragging = true; this.updateIsDraggingWorkspace(); } else usual.call(this, e);
+  };
+}
+
 const rubyOn = () => currentLang() === "ja" && document.documentElement.dataset.ruby !== "off";
 
 // --- ふりがな ---------------------------------------------------------------
@@ -363,52 +375,47 @@ function theme() {
  * host に 作業場を 作る。c = { project, sprite, onChange, onRun, newMsg, renameVar, deleteVar, newVar, newBlock, editBlock }
  * 返す もの: いまの 並びを 取り出す・入れかえる・光らせる など
  */
-export function openEditor(host, c, { small }) {
+export function openEditor(host, c, { row }) {
   const over = new AbortController();
   ctx = c;
   defineBlocks();
   Blockly.setLocale(currentLang() === "ja" ? Ja : En);
   const ws = Blockly.inject(host, {
     toolbox: { kind: "categoryToolbox", contents: [] }, renderer: "zelos", theme: theme(), media: "blockly/", sounds: false, trashcan: false,
-    plugins: { toolbox: "ContinuousToolbox", flyoutsVerticalToolbox: "ContinuousFlyout",
-      // ContinuousMetrics は、閉じて いる 棚の 幅も 引いて しまう。棚を 閉じる スマホでは ふつうの ものを 使う
-      ...(small ? {} : { metricsManager: "ContinuousMetrics" }) },
+    // 棚は いつも 開いて おく。タブレットと スマホは 下に 横長で、広い 画面は 左に 縦長で
+    ...(row ? { horizontalLayout: true, toolboxPosition: "end" }
+      : { plugins: { toolbox: "ContinuousToolbox", flyoutsVerticalToolbox: "ContinuousFlyout", metricsManager: "ContinuousMetrics" } }),
     grid: { spacing: 28, length: 2, colour: getComputedStyle(document.documentElement).getPropertyValue("--line-strong").trim(), snap: false },
-    zoom: { controls: false, wheel: false, pinch: true, startScale: LEVELS[c.level()].scale * (small ? 0.94 : 1), maxScale: 1.6, minScale: 0.35, scaleSpeed: 1.2 },
+    zoom: { controls: false, wheel: false, pinch: true, startScale: LEVELS[c.level()].scale * (host.clientWidth < 560 ? 0.88 : 1), maxScale: 1.6, minScale: 0.35, scaleSpeed: 1.2 },
     move: { scrollbars: true, drag: true, wheel: true },
   });
   for (const cat of CATEGORIES) ws.registerToolboxCategoryCallback("pg_" + cat.id, () => shelf(cat.id));
   for (const [key, run] of [["newVar", () => c.newVar(false)], ["newList", () => c.newVar(true)], ["newBlock", () => c.newBlock()]]) ws.registerButtonCallback(key, run);
 
-  const flyout = ws.getFlyout();
+  const flyout = ws.getFlyout(), box = ws.getToolbox();
   const open = flyout.show.bind(flyout);
   // 種類ごとの 中身は ここで 広げる（Blockly に 任せると、種類の 数だけ 警告が 出る）
   flyout.show = items => {
-    open(items.flatMap(i => (i.custom ? shelf(i.custom.slice(3)) : [i])));
+    open(typeof items === "string" ? shelf(items.slice(3)) : items.flatMap(i => (i.custom ? shelf(i.custom.slice(3)) : [i])));
     dressShelf(ws);
-    c.onShelf(true);
   };
-  const hide = flyout.hide.bind(flyout);
-  let hiding = false;
-  flyout.hide = () => {
-    hide();
-    c.onShelf(false);
-    // 棚を 閉じたら 種類も えらんで いない 形に もどす（同じ 種類を もう 一度 押しても 開く）
-    const box = ws.getToolbox();
-    if (small && !hiding && box && box.getSelectedItem()) { hiding = true; box.clearSelection(); hiding = false; }
-  };
+  flyout.autoClose = false;
   ws.updateToolbox(toolbox());
   // ブロックを 1 つ 動かす たびに 棚を 作り直さない。中身が 変わる ときだけ refresh() で 直す
-  ws.getToolbox().refreshSelection = () => {};
-  flyout.autoClose = !!small;
-  // 棚は すぐ その 種類へ 飛ぶ。すべって いる 途中に 押すと、ちがう ブロックを つかんで しまう
-  flyout.scrollAnimationFraction = 1;
-  flyout.show(ws.getToolbox().getInitialFlyoutContents());
-  if (small) flyout.hide();
-  // 棚が 閉じて いるのに 種類が えらばれた ままだと、押しても 外れる だけで 開かない（開いた 直後が そうだった）
-  host.addEventListener("pointerdown", e => {
-    if (small && !flyout.isVisible() && e.target.closest(".blocklyToolboxCategory")) { hiding = true; ws.getToolbox().clearSelection(); hiding = false; }
-  }, { capture: true, signal: over.signal });
+  box.refreshSelection = () => {};
+  if (row) {
+    // 棚は 閉じない。同じ 種類を もう 一度 押しても そのまま
+    flyout.hide = () => {};
+    // 棚は 種類の 段の すぐ 上（Blockly の 計算は 閉じない 棚の 高さを 2 回 引いて、宙に 浮く）
+    flyout.getY = () => ws.getMetricsManager().getViewMetrics().height;
+    const choose = box.setSelectedItem.bind(box);
+    box.setSelectedItem = item => { if (item && item !== box.getSelectedItem()) choose(item); };
+    box.selectItemByPosition(0);
+  } else {
+    // 棚は すぐ その 種類へ 飛ぶ。すべって いる 途中に 押すと、ちがう ブロックを つかんで しまう
+    flyout.scrollAnimationFraction = 1;
+    flyout.show(box.getInitialFlyoutContents());
+  }
 
   let loading = false;
   const load = sprite => {
@@ -425,7 +432,7 @@ export function openEditor(host, c, { small }) {
     if (ws.getTopBlocks(false).length) {
       // 左上の ブロックが 見える ところから 始める
       const box = ws.getBlocksBoundingBox();
-      ws.scroll(20 - box.left * ws.scale, (small ? 86 : 20) - box.top * ws.scale); // スマホは 右上の 小さい 舞台の 下から 始める
+      ws.scroll(20 - box.left * ws.scale, 20 - box.top * ws.scale);
     } else ws.scroll(0, 0);
     loading = false;
   };
@@ -434,7 +441,7 @@ export function openEditor(host, c, { small }) {
     return json.blocks ? { blocks: json.blocks } : null;
   };
   const refresh = () => {
-    if (flyout.isVisible()) flyout.show(ws.getToolbox().getInitialFlyoutContents());
+    flyout.show(row ? box.getSelectedItem().getContents() : box.getInitialFlyoutContents());
   };
 
   // 棚の ブロックは、押すだけでも 出せる。さいごに さわった 並びの 下に くっつく
@@ -443,10 +450,9 @@ export function openEditor(host, c, { small }) {
     Blockly.renderManagement.triggerQueuedRenders(ws);
     Blockly.Events.setGroup(group || true);
     const near = ws.getBlockById(lastId), told = aim && aim.type === block.type;
-    if (small) flyout.hide();
     const area = ws.getMetricsManager().getViewMetrics(true);
     const boxes = ws.getTopBlocks(false).filter(b => b !== block).map(b => b.getBoundingRectangle());
-    const bottom = boxes.length ? Math.max(...boxes.map(b => b.bottom)) + 40 : area.top + (small ? 90 : 30);
+    const bottom = boxes.length ? Math.max(...boxes.map(b => b.bottom)) + 40 : area.top + 24;
     const mine = block.previousConnection || block.outputConnection;
     const spot = told ? aim.spot : freeSpot(near, block);
     if (mine && spot && (!spot.targetBlock() || spot.targetBlock().isShadow() || told)) spot.connect(mine);
@@ -461,19 +467,35 @@ export function openEditor(host, c, { small }) {
     ws.resizeContents();
     show(block);
   };
-  /** ブロックが 見えない 所に あれば、見える 所まで 動かす。
-   *  作業場は スマホの 画面より 下まで 続く ことが あるので、作業場では なく 画面に 見えて いる 所で 決める */
+  /** ブロックが 見えない 所に あれば、見える 所まで 動かす。棚や 画面の 外に かくれて いる 分は 引いて 考える */
   const show = block => {
-    const area = host.getBoundingClientRect(), bar = ws.getToolbox().getWidth();
-    const top = Math.max(area.top, 0), bottom = Math.min(area.bottom, innerHeight);
-    const r = block.getSvgRoot().getBoundingClientRect(), low = Math.min(r.bottom, r.top + 56), left = area.left + bar + (small ? 0 : flyout.getWidth());
-    // 小さい 舞台と ＋− の ボタンの 下に かくれて いても 押せない
-    const under = [...host.parentNode.parentNode.querySelectorAll(".pg-zoom, .pg-side")].some(e => {
-      const o = e.getBoundingClientRect();
-      return o.width && r.left + 60 > o.left && r.left < o.right && low > o.top && r.top < o.bottom;
-    });
-    if (bottom - top < 120 || (!under && r.top >= top && low <= bottom - 8 && r.left >= left && r.left <= area.right - 60)) return;
-    ws.scroll(ws.scrollX + left + 30 - r.left, ws.scrollY + top + Math.max(small ? 90 : 30, (bottom - top) * 0.35) - r.top);
+    const area = host.getBoundingClientRect(), m = ws.getMetricsManager(), view = m.getViewMetrics(), abs = m.getAbsoluteMetrics();
+    const top = Math.max(area.top + abs.top, 0), left = area.left + abs.left, right = left + view.width, bottom = Math.min(area.top + abs.top + view.height, innerHeight);
+    const r = block.getSvgRoot().getBoundingClientRect(), low = Math.min(r.bottom, r.top + 56);
+    // ＋− の ボタンの 下に かくれて いても 押せない
+    const o = host.parentNode.querySelector(".pg-zoom").getBoundingClientRect(), under = r.left + 60 > o.left && r.left < o.right && low > o.top && r.top < o.bottom;
+    if (bottom - top < 60 || (!under && r.top >= top && low <= bottom - 6 && r.left >= left && r.left <= right - 60)) return;
+    ws.scroll(ws.scrollX + left + 24 - r.left, ws.scrollY + top + Math.max(16, (bottom - top) * 0.3) - r.top);
+  };
+  /** 棚を type の ブロックの 所まで 送って、その 絵を 返す。送って いる 途中は null */
+  const reach = type => {
+    const shelfWs = flyout.getWorkspace();
+    if (shelfWs.isDragging()) return null;
+    const find = () => shelfWs.getTopBlocks(false).find(b => b.type === type);
+    if (row && !find()) {
+      const word = t("pk_" + CATEGORIES.find(c2 => c2.blocks.some(b => b[0] === type)).id);
+      box.setSelectedItem(box.getToolboxItems().find(i => i.getName() === word));
+      const chip = box.getSelectedItem() && box.getSelectedItem().getDiv();
+      if (chip) chip.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return null;
+    }
+    const block = find();
+    if (!block) return null;
+    const r = block.getSvgRoot().getBoundingClientRect(), f = shelfWs.getParentSvg().getBoundingClientRect(), at = block.getRelativeToSurfaceXY();
+    if (row ? r.left >= f.left - 2 && r.left + Math.min(r.width, 110) <= f.right : r.top >= f.top - 2 && r.top + Math.min(r.height, 60) <= Math.min(f.bottom, innerHeight)) return block.getSvgRoot();
+    if (row) shelfWs.scrollbar.setX(Math.max(0, at.x * shelfWs.scale - 24));
+    else flyout.scrollTo(Math.max(0, at.y - 50));
+    return null;
   };
   const copyOf = b => Blockly.serialization.blocks.append(Blockly.serialization.blocks.save(b, { saveIds: false }), ws, { recordUndo: true });
   flyout.getWorkspace().addChangeListener(e => {
@@ -493,19 +515,8 @@ export function openEditor(host, c, { small }) {
     });
     if (hit) setTimeout(() => put(copyOf(hit)), 0);
   }, true);
-  // 自動で 閉じる 棚（スマホ）では、押すと Blockly が 自分で ブロックを 作る。引っぱって いなければ、置き場所だけ 決めて やる
-  let pressed = false;
-  // 棚を 送った だけの ときは 立てた ままに しない（あとの「元に戻す」を、押して 出した ものと まちがえる）
-  addEventListener("pointerup", () => setTimeout(() => { pressed = false; }, 300), { capture: true, signal: over.signal });
-  flyout.getWorkspace().getParentSvg().addEventListener("pointerdown", () => { pressed = small; }, true);
-
   ws.addChangeListener(e => {
     if (loading) return;
-    if (pressed && e.type === Blockly.Events.BLOCK_CREATE) {
-      pressed = false;
-      const block = ws.getBlockById(e.blockId);
-      if (block && !ws.isDragging()) { put(block, e.group); return; }
-    }
     if (e.blockId && [Blockly.Events.BLOCK_MOVE, Blockly.Events.BLOCK_CREATE, Blockly.Events.CLICK].includes(e.type)) lastId = e.blockId;
     if (e.type === Blockly.Events.CLICK && e.targetType === "block") {
       const block = ws.getBlockById(e.blockId);
@@ -519,14 +530,22 @@ export function openEditor(host, c, { small }) {
 
   let lit = [];
   return {
-    ws, save, refresh, show,
+    ws, save, refresh, show, reach,
     /** 案内が、つぎの ブロックの 行き先を 決める */
     aim: a => { aim = a; },
     open: sprite => { ctx.sprite = sprite; load(sprite); refresh(); },
     /** ほかの ところで 名前が 変わった とき、いまの 並びを 読み直す */
     reload: () => { const s = ws.scale, x = ws.scrollX, y = ws.scrollY; load(ctx.sprite); ws.setScale(s); ws.scroll(x, y); refresh(); },
-    undo: redo => { pressed = false; ws.undo(redo); },
+    undo: redo => ws.undo(redo),
     zoom: way => ws.zoomCenter(way),
+    /** お手本を 見せる とき、ならびが 全部 見える 大きさに する */
+    fitAll: () => {
+      const all = ws.getBlocksBoundingBox(), left = ws.getMetricsManager().getAbsoluteMetrics().left, view = host.getBoundingClientRect(); // 棚は かくして あるので、その 分も 使う
+      if (view.height < 60) return;
+      const k = Math.min(ws.options.zoomOptions.startScale, (view.width - 40) / (all.right - all.left), (view.height - 24) / (all.bottom - all.top));
+      ws.setScale(Math.max(0.35, k));
+      ws.scroll(20 - left - all.left * ws.scale, 14 - all.top * ws.scale);
+    },
     resize: () => Blockly.svgResize(ws),
     empty: () => !ws.getAllBlocks(false).length,
     glow: ids => {
@@ -535,6 +554,8 @@ export function openEditor(host, c, { small }) {
       ids.forEach(i => { const b = ws.getBlockById(i); if (b) b.getSvgRoot().classList.add("pg-lit"); });
       lit = ids;
     },
+    /** さいごに さわった ブロックが、案内の 大きさが 変わって かくれたら 見える 所へ */
+    keep: () => { const b = ws.getBlockById(lastId); if (b && !ws.isDragging()) show(b.getRootBlock() === b ? b : b.getParent() && !b.previousConnection ? b.getParent() : b); },
     hide: () => Blockly.hideChaff(),
     close: () => { over.abort(); Blockly.hideChaff(); ws.dispose(); },
   };

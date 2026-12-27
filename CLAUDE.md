@@ -11,11 +11,13 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
 - `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、`program*.js/.mjs`（プログラミング）、
   ことばは `i18n-*.js`（英語と日本語で同じキー）
   - プログラミング: `program-vm.mjs`（動かす しくみ・画面なしで 動く）/ `program-blocks.mjs`（ブロックの 一覧）/ `program-levels.mjs`（段階ごとの 棚と お手本）/
-    `program-lessons.mjs`（練習。短い 記法で 手順を 書く）/ `program-guide.js`（光と 手の 案内）/ `program-editor.js`（Blockly）/ `program.js`（画面）。
+    `program-lessons.mjs`（練習。短い 記法で 手順を 書く）/ `program-guide.js`（光と 手の 案内）/ `program-editor.js`（Blockly）/ `program-demo.js`（作る 前に できあがりを 動かして 見せる）/ `program.js`（画面）。
     この 画面だけ 別ファイル（`import()`）で、開いた ときに 読む。`program-cast.mjs` は `scripts/make-program-cast.mjs` が 作る（手で 直さない）。
+    **行ったり来たりさせない**（持ち主の 方針。2026-12-27）: 舞台・案内・ブロック・棚は 1 画面に いつも 全部 出す。タブや、開け閉めする 棚に もどさない。
+    おもに タブレットで 使う。はじめに「これは 何か」と できあがりの 動きを 見せて から 作らせる。1 手順 = 光った 所を 1 回 押す
     ブロック・練習・お手本を 足したら `program-vm` と `program-lessons` の 検算が 全部を 動かして 確かめる
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（432 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（442 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた

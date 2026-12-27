@@ -103,6 +103,7 @@ export class Stage {
     this.probe = canvasOf(STAGE_W, STAGE_H, true);
     this.vm = null;
     this.font = "sans-serif";
+    this.zoom = 1;
   }
 
   resize() {
@@ -112,6 +113,7 @@ export class Stage {
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round((w * dpr * STAGE_H) / STAGE_W);
     this.font = getComputedStyle(document.body).fontFamily;
+    this.zoom = Math.max(1, Math.min(1.9, 330 / w)); // 小さい 舞台では、字だけ 大きく かく
   }
 
   /** エンジンが 使う 道具 */
@@ -176,6 +178,8 @@ export class Stage {
 
   drawMonitors(g) {
     let y = 8;
+    g.save();
+    g.scale(this.zoom, this.zoom);
     g.textBaseline = "middle";
     g.textAlign = "left";
     for (const v of this.vm.project.vars) {
@@ -199,20 +203,22 @@ export class Stage {
       if (rows) rows.forEach((r, i) => g.fillText(r, 16, y + 36 + i * 18));
       y += h + 5;
     }
+    g.restore();
   }
 
   drawSay(g, t) {
-    g.font = "600 14px " + this.font;
+    const z = this.zoom;
+    g.font = `600 ${14 * z}px ${this.font}`;
     g.textAlign = "left";
     g.textBaseline = "middle";
     const lines = [];
     let line = "";
     for (const ch of [...t.say.text]) {
-      if (ch === "\n" || (line && g.measureText(line + ch).width > 170)) { lines.push(line); line = ch === "\n" ? "" : ch; } else line += ch;
+      if (ch === "\n" || (line && g.measureText(line + ch).width > 170 * Math.min(z, 1.6))) { lines.push(line); line = ch === "\n" ? "" : ch; } else line += ch;
     }
     lines.push(line);
     const shown = lines.slice(0, 8);
-    const w = Math.max(40, ...shown.map(x => g.measureText(x).width)) + 24, h = shown.length * 19 + 16;
+    const w = Math.max(40, ...shown.map(x => g.measureText(x).width)) + 24, h = shown.length * 19 * z + 16;
     const b = boundsOf(t, pictureOf(t.costumes[t.costume]).mask);
     const right = b.right + STAGE_W / 2 + w < STAGE_W - 4;
     const x = Math.max(4, Math.min(STAGE_W - w - 4, right ? b.right + STAGE_W / 2 - 6 : b.left + STAGE_W / 2 - w + 6));
@@ -236,7 +242,7 @@ export class Stage {
       g.stroke();
     }
     g.fillStyle = "#26324a";
-    shown.forEach((s, i) => g.fillText(s, x + 12, y + 18 + i * 19));
+    shown.forEach((s, i) => g.fillText(s, x + 12, y + 8 + (i + 0.5) * 19 * z));
   }
 
   /** その 絵の 下に、その 色が あるか */

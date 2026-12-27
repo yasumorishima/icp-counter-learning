@@ -291,7 +291,7 @@ export class VM {
   spawn(t, top, first) {
     if (this.threads.length >= MAX_THREADS) return null;
     const th = { target: t, top: top.id, done: false, wait: null, warp: 0, warpFrom: 0, args: [], depth: 0 };
-    th.gen = this.stack(first, th);
+    th.gen = this.slow ? this.slowly(top, first, th) : this.stack(first, th);
     this.threads.push(th);
     return th;
   }
@@ -450,9 +450,24 @@ export class VM {
 
   // --- ブロックを 読む ---
 
+  /** お手本を 見せる とき（slow = 待つ 秒数）。はじめて 動く ブロックの 前で 待って、at に その 番号を 入れる */
+  *slowly(top, first, th) {
+    yield* this.pause(top);
+    return yield* this.stack(first, th);
+  }
+  *pause(b) {
+    this.shown = this.shown || new Set();
+    if (this.shown.has(b.id)) return;
+    this.shown.add(b.id);
+    this.at = b.id;
+    const end = this.now + this.slow * 1000;
+    yield () => this.now >= end;
+  }
+
   *stack(block, th) {
     for (let b = block; b; b = nextOf(b)) {
       if (disabled(b)) continue;
+      if (this.slow) yield* this.pause(b);
       const run = STATEMENTS[b.type];
       if (!run) continue;
       const r = run(this, b, th);

@@ -9,7 +9,7 @@ import { ALL_BLOCKS, MENUS } from "../src/todo_app_frontend/src/program-blocks.m
 import { CAST, BACKDROP_IDS, SOUNDS } from "../src/todo_app_frontend/src/program-art.mjs";
 import { LESSONS } from "../src/todo_app_frontend/src/program-lessons.mjs";
 import { LEVELS, LEVEL_IDS } from "../src/todo_app_frontend/src/program-levels.mjs";
-import { SAMPLE_IDS, lessonProject, mk } from "../src/todo_app_frontend/src/program-samples.mjs";
+import { SAMPLE_IDS, finishedLesson, introProject, lessonProject, mk } from "../src/todo_app_frontend/src/program-samples.mjs";
 import { programEn, programJa } from "../src/todo_app_frontend/src/i18n-program.js";
 
 let ok = 0, bad = 0;
@@ -60,6 +60,10 @@ for (const level of LEVEL_IDS) {
       }
     });
     check(name + " は さいごに 動かす", lesson.steps.at(-1).do !== undefined);
+    // 作る 前に 見せる お手本が、手順どおりに 作った ものと 同じ
+    const plainOf = (x, own) => JSON.stringify(x, (k, y) => (["id", "x", "y"].includes(k) ? undefined : y)).replaceAll(own.v || "-", "V").replaceAll(own.m, "M").replaceAll("pd_", "");
+    const shown = finishedLesson(lesson, k => k), sv = shown.vars[0];
+    check(name + " の お手本は、作る ものと 同じ", plainOf(shown.sprites[1].blocks.blocks.blocks, { v: sv && sv.id, m: shown.msgs[0].id }) === plainOf(tops, { v: v && v.id, m: "m1" }));
     // 走らせて、見える か 聞こえる ものが かわる ことを 見る
     s.blocks = { blocks: { languageVersion: 0, blocks: tops } };
     let clock = 0, ops = 0, sounds = 0, lines = 0, stamps = 0;
@@ -72,6 +76,19 @@ for (const level of LEVEL_IDS) {
     for (let i = 0; i < 90; i += 1) { clock += 1000 / 30; vm.frame(); if (vm.asking) vm.answerWith("a"); seen.add(look()); }
     check(name + " が 動く", seen.size > 1);
   }
+}
+{
+  // はじめて 開いた 子に 見せる 動き。ブロックが 1 つずつ 光り、最後まで 進む
+  const p = introProject(t), s = p.sprites[1];
+  let clock = 0;
+  const vm = new VM(p, { clock: () => clock, mask: () => ({ w: 40, h: 40, l: 0, t: 0, r: 40, b: 40, alpha: null }), touchingColor: () => false, random: Math.random,
+    playSound: () => 0.1, playNote() {}, stopSounds() {}, setVolume() {}, penLine() {}, penClear() {}, stamp() {} });
+  vm.slow = 0.5;
+  const lit = [], from = vm.target(s.id).x;
+  vm.flag();
+  for (let i = 0; i < 400 && vm.running; i += 1) { clock += 1000 / 30; vm.frame(); if (lit.at(-1) !== vm.at) lit.push(vm.at); }
+  check("はじめの お手本: 6 つの ブロックが 上から 1 回ずつ 光って、終わる", lit.length === 6 && new Set(lit).size === 6 && !vm.running, lit.join());
+  check("はじめの お手本: ロボットが 進む", vm.target(s.id).x > from + 200);
 }
 check("どの お手本にも 段階が ある", SAMPLE_IDS.every(s => LEVEL_IDS.some(l => LEVELS[l].samples.includes(s))));
 check("どの 音にも 名前が ある", Object.keys(SOUNDS).every(s => MENUS.sound.includes(s) && has("pm_sound_" + s)));
