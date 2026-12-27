@@ -15,7 +15,7 @@ cd "$ROOT"
 PATH="$HOME/.local/bin:$PATH"
 
 echo "==> node の検算"
-for t in shogi-rules shogi-ai shogi-endings sky-astro sky-names solid-math program-vm program-lessons i18n-keys ruby no-emoji no-baseball analytics records auto-deploy shogi-vs-oss; do
+for t in shogi-rules shogi-ai shogi-endings sky-astro sky-names solid-math program-vm program-lessons i18n-keys ruby no-emoji baseball analytics records auto-deploy shogi-vs-oss; do
   node "tests/$t.test.mjs" > /dev/null || { echo "FAIL tests/$t.test.mjs" >&2; node "tests/$t.test.mjs" | tail -20 >&2; exit 1; }
   echo "  ok  $t"
 done
@@ -56,4 +56,4 @@ if ! getent hosts "$id.localhost" >/dev/null 2>&1; then
 fi
 
 echo "==> 実ブラウザで通しテスト"
-node e2e/e2e.mjs "http://$id.localhost:4943/" | tail -3
+node e2e/e2e.mjs "http://$id.localhost:4943/" | grep -E "^FAIL|checks passed"

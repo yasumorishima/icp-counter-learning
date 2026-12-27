@@ -17,6 +17,7 @@ import { skyEn, skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiEn, asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidEn, solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
 import { programEn, programJa } from "../src/todo_app_frontend/src/i18n-program.js";
+import { baseballEn, baseballJa } from "../src/todo_app_frontend/src/i18n-baseball.js";
 
 const PARTS = [
   ["core", coreEn, coreJa],
@@ -27,6 +28,7 @@ const PARTS = [
   ["asobi", asobiEn, asobiJa],
   ["solid", solidEn, solidJa],
   ["program", programEn, programJa],
+  ["baseball", baseballEn, baseballJa],
 ];
 
 let bad = 0;

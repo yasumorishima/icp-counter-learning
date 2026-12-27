@@ -65,10 +65,10 @@ await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("home loads", true);
 check("the top page asks which one to play", await page.locator("#view-pick").isVisible());
 check("the drill, the shogi, the sky and the play are each one tap away",
-  (await page.locator(".pick-card").count()) === 5);
+  (await page.locator("#view-pick .pick-card").count()) === 5);
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
-    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
+    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
 check("no developer wording in the footer", !(await page.locator(".site-footer").textContent()).includes("Internet Computer"));
 await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
 
@@ -1296,7 +1296,7 @@ for (const [file, want, ends] of [
   const sky = await newPage(430, 940, { timezoneId: "Asia/Tokyo" });
   const sp = sky.page;
   await sp.goto(BASE, { waitUntil: "networkidle" });
-  check("the top screen offers five things", (await sp.locator(".pick-card").count()) === 5);
+  check("the top screen offers five things", (await sp.locator("#view-pick .pick-card").count()) === 5);
   check("one of them goes to the sky", (await sp.locator('a[href="#/sky"]').count()) === 1);
 
   // えらぶ画面にも コントラストの 総なめを かける
@@ -1990,7 +1990,7 @@ for (const [file, want, ends] of [
   // 名前が 付いて いるかを 画面ごとに 総なめする（1 つでも 無ければ そこで 詰む）。
   const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi",
     "#/asobi/mogura", "#/asobi/fuusen", "#/asobi/kotoba", "#/asobi/sakana",
-    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/shien"];
+    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/shien"];
   let namedTotal = 0;
   const unnamed = [];
   for (const hash of NAME_SCREENS) {
@@ -2075,7 +2075,7 @@ for (const [file, want, ends] of [
 
   check("the diary link says it is only for Android", /Android\s*(only|のみ)/.test(diaryText), diaryText);
   // カードの 中や 上に 出さない（見た目の 位置で 測る）
-  const lastCard = await kp.locator(".pick-card").last().boundingBox();
+  const lastCard = await kp.locator("#view-pick .pick-card").last().boundingBox();
   const diaryBox = await diary.boundingBox();
   check("the diary link sits below the cards, not among them",
     !!lastCard && !!diaryBox && diaryBox.y >= lastCard.y + lastCard.height,
@@ -2093,7 +2093,7 @@ for (const [file, want, ends] of [
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
     ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
-    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["support", "#/support"]]) {
+    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot", "#/program/robot"], ["baseball", "#/program/yakyu"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
@@ -2184,7 +2184,7 @@ for (const [file, want, ends] of [
 
   // ことばは 2 つ、どの 画面からでも 選べる
   check("both languages are offered", (await ep.locator("#lang-select option").count()) === 2);
-  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (!(await ep.locator("#lang-select").isVisible())) {
@@ -2212,7 +2212,7 @@ for (const [file, want, ends] of [
 async function lineStarts(width) {
   const one = await newPage(width, 844);
   const out = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/support"]) {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (hash === "#/drill" && (await one.page.locator("#who-input").count())) {
@@ -2302,7 +2302,7 @@ for (const width of [320, 390]) {
   await noEmoji.page.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
   const seen = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/kiroku", "#/shoujou"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/kiroku", "#/shoujou"]) {
     await noEmoji.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await noEmoji.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     const found = await noEmoji.page.evaluate(() => {
@@ -2412,7 +2412,7 @@ for (const width of [320, 390]) {
     if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
     if (got.shown === 0) few.push(name);
   };
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/kiroku", "#/shoujou", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/kiroku", "#/shoujou", "#/support"]) {
     await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
@@ -2504,7 +2504,7 @@ for (const width of [320, 390]) {
   }
   await rp.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#view-pick:not(.is-hidden)", { timeout: 30000 });
-  await inCard(".pick-card", ".pick-name, .pick-note", "トップ");
+  await inCard("#view-pick .pick-card", ".pick-name, .pick-note", "トップ");
   check("names with readings stay inside their cards at 320px", spill.length === 0, spill.slice(0, 4).join(" | "));
   await rp.setViewportSize({ width: 390, height: 844 });
   await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
@@ -2574,7 +2574,7 @@ async function topOn(width, height) {
   await one.page.goto(BASE, { waitUntil: "domcontentloaded" });
   await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   const got = await one.page.evaluate(vh => {
-    const cards = [...document.querySelectorAll(".pick-card")];
+    const cards = [...document.querySelectorAll("#view-pick .pick-card")];
     const rows = new Map();
     cards.forEach(c => {
       const top = Math.round(c.getBoundingClientRect().top);
@@ -2859,16 +2859,6 @@ check("opening the same season again lays it out the same way",
   await hover.context.close();
 }
 
-// ---- WBC は このサイトに 置かない（入口も 転送も 無し） --------------------------------
-{
-  const w = await newPage(390, 844);
-  await w.page.goto(BASE, { waitUntil: "domcontentloaded" });
-  await w.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
-  check("the top screen has no WBC link",
-    (await w.page.locator('a[href="#/wbc"], a[href^="https://yasumorishima.github.io/wbc-scouting"]').count()) === 0);
-  await w.context.close();
-}
-
 // 動きを 減らす 設定の 端末では 舞わせない（色だけ きせつの まま）
 {
   const calm = await newPage(420, 900, { reducedMotion: "reduce", timezoneId: "Asia/Tokyo" });
@@ -3084,7 +3074,7 @@ check("opening the same season again lays it out the same way",
         }));
       if (out.length) wide.push(`${lang} ${size} ${width}px ${name} ${out[0]}`);
     };
-    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
+    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/yakyu", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
       await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
       await see(hash);
@@ -3126,12 +3116,123 @@ check("opening the same season again lays it out the same way",
   check("the canister ids are readable, with the copy button beside them on a wide screen", idRows.every(x => !x), idRows.filter(Boolean).join(" | "));
 }
 
+// ---- プログラミングの 入口は 2 つ、ロボットと 野球 ----
+{
+  const { context, page: p } = await newPage(820, 1106, { hasTouch: true });
+  await p.goto(BASE, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  await p.locator('#view-pick a[href="#/program"]').tap();
+  const doors = p.locator("#view-program-pick .pick-card");
+  check("programming opens into two doors, the robot and baseball",
+    (await doors.allTextContents()).map(x => /ロボット|野球/.exec(x)?.[0]).join() === "ロボット,野球");
+  await doors.nth(0).tap();
+  await p.waitForSelector("#pg-guide:not(.is-hidden)", { timeout: 30000 });
+  check("the robot door leads to the robot", await p.locator("#pg-canvas").isVisible());
+  await p.goBack();
+  await doors.nth(1).tap();
+  await p.waitForSelector(".bb-go", { timeout: 30000 });
+  check("the baseball door leads to a game, and the robot is put away", (await p.locator("#bb-canvas").isVisible()) && !(await p.locator("#pg-canvas").isVisible()));
+  await context.close();
+}
+
+// ---- ブロック野球 ----
+{
+  const open = async (w, h, wins = 0, more = {}) => {
+    const one = await newPage(w, h, { hasTouch: true, ...more });
+    await one.context.addInitScript(n => { if (!localStorage.getItem("baseball.v1")) localStorage.setItem("baseball.v1", JSON.stringify({ wins: n, speed: 4 })); }, wins);
+    if (more.clock) await one.page.clock.install();
+    await one.page.goto(`${BASE}#/program/yakyu`, { waitUntil: "domcontentloaded" });
+    await one.page.waitForSelector(".bb-go", { timeout: 30000 });
+    return one;
+  };
+  const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("baseball.v1")));
+
+  // タブレットは、攻撃と 守りを 切りかえずに 全部 見える
+  for (const [name, w, h] of [["an upright tablet", 820, 1106], ["a tablet on its side", 1180, 740]]) {
+    const { context, page: p } = await open(w, h);
+    const see = await p.evaluate(() => {
+      const inside = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
+      return { rows: [...document.querySelectorAll(".bb-row")].filter(inside).length, progs: document.querySelectorAll(".bb-prog").length, stage: inside(document.querySelector("#bb-canvas")) };
+    });
+    check(`on ${name}, the field and every baseball block fit on one screen`, see.rows === 9 && see.progs === 4 && see.stage, JSON.stringify(see));
+    await context.close();
+  }
+
+  // スマホで 1 試合 最後まで。時計を 早送り する
+  const { context, page: p } = await open(390, 664, 0, { clock: true });
+  const kanji = await p.evaluate(() => [...document.querySelectorAll(".bb *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY").map(n => n.data)));
+  check("every kanji on the baseball page has its reading", kanji.length === 0, kanji.join("/"));
+  const words = await p.evaluate(() => { const c = document.querySelector(".bb").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent.replace(/\s/g, ""); });
+  check("before the game, the page says baseball does not go just as programmed, and why that is fun",
+    words.includes("野球は、プログラムどおりにはいかない") && words.includes("本来のプログラミングとはちがう") && words.includes("必ず成功する作戦はない") && words.includes("それが野球の楽しさ") && await p.locator(".bb-luck").isVisible());
+  check("the later teams are still closed", (await p.locator(".bb-teams button:disabled").count()) === 4);
+  // いつも 同じ 試合に する（11 対 0、31 球）
+  await p.evaluate(() => { const was = Math.random; Math.random = () => 0.57; document.querySelector(".bb-go").click(); Math.random = was; });
+  let lit = 0, fromBlocks = 0;
+  for (let i = 0; i < 200 && !(await p.locator(".bb-res").count()); i += 1) {
+    await p.clock.runFor(1500);
+    const now = await p.evaluate(() => [document.querySelectorAll(".bb-row.is-yes").length, document.querySelectorAll(".bb-row.is-yes.is-no").length]);
+    lit += now[0];
+    fromBlocks += now[1];
+  }
+  check("a baseball game runs to its end, lighting up the blocks it uses", (await p.locator(".bb-res h3").count()) === 1 && lit > 3 && fromBlocks === 0, `${lit} 回 光った`);
+  await context.close();
+
+  // 組みかえ
+  const edit = await open(390, 664, 2), ep = edit.page;
+  await ep.locator(".bb-go").tap();
+  await ep.locator(".is-bat .bb-slot.is-act").first().tap();
+  const still = async () => { const look = () => ep.evaluate(() => document.querySelector("#bb-canvas").toDataURL()), one = await look(); await ep.waitForTimeout(700); return one === await look(); };
+  await ep.waitForTimeout(1500);
+  check("the game stops at once while a child changes a block", (await ep.locator("#bb-sheet").isVisible()) && await still());
+  check("every condition and move has a short explanation", (await ep.locator("#bb-sheet .bb-choices button").count()) === (await ep.locator("#bb-sheet .bb-choices small").count()));
+  await ep.locator('#bb-sheet [data-v="pull"]').tap();
+  check("a changed block is kept", (await saved(ep)).prog.bat[0].do === "pull");
+  await ep.locator('.is-bat .bb-add').tap();
+  await ep.locator('#bb-sheet [data-m="close"]').tap();
+  check("closing without choosing leaves the blocks as they were", (await saved(ep)).prog.bat.length === 3);
+  await ep.locator('.is-bat .bb-add').tap();
+  await ep.locator('#bb-sheet [data-m="and"]').tap();
+  await ep.locator('#bb-sheet [data-v="s2"]').tap();
+  const added = (await saved(ep)).prog.bat;
+  check("an added block goes above the last one and can hold two conditions", added.length === 4 && added[2].if.length === 2 && !added[3].if, JSON.stringify(added));
+  await ep.locator('.is-bat .bb-more').nth(2).tap();
+  await ep.locator('#bb-sheet [data-m="up"]').tap();
+  check("a block can be moved up", (await saved(ep)).prog.bat[1].if.length === 2);
+  await ep.locator('[data-what="reset"]').tap();
+  const reset = (await saved(ep)).prog.bat.length;
+  await ep.locator('[data-what="undo"]').tap();
+  check("resetting the blocks can be taken back", reset === 3 && (await saved(ep)).prog.bat.length === 4);
+  await ep.locator('[data-tab="foe"]').tap();
+  check("the rival's blocks can be read but not changed", (await ep.locator(".bb-row").count()) > 4 && (await ep.locator(".bb-progs button").count()) === 0);
+  await ep.evaluate(() => { location.hash = "#/"; });
+  await ep.waitForSelector("#view-pick:not(.is-hidden)");
+  await ep.evaluate(() => { location.hash = "#/program/yakyu"; });
+  await ep.waitForSelector("#view-yakyu:not(.is-hidden)");
+  check("coming back finds the game still going", (await ep.locator(".bb-go").count()) === 0 && (await ep.locator("#bb-pause").isEnabled()));
+  await ep.locator('[data-tab="atk"]').tap();
+  await ep.locator('[data-what="quit"]').tap();
+  await ep.locator('[data-what="open"]').tap();
+  check("opening every team keeps the child's own blocks", (await ep.locator(".bb-teams button:disabled").count()) === 0 && (await saved(ep)).prog.bat.length === 4 && (await saved(ep)).openProg.bat.length === 3);
+  const small = await ep.evaluate(() => [...document.querySelectorAll(".bb button")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
+  check("everything to press on the baseball page is at least 44px on a phone", small.length === 0, small.join());
+  await edit.context.close();
+
+  // こわれた 記録でも 開く
+  const broken = await newPage(390, 664);
+  await broken.context.addInitScript(() => localStorage.setItem("baseball.v1", '{"wins":"x","prog":{"bat":[{"do":"zzz"}]},"speed":99}'));
+  await broken.page.goto(`${BASE}#/program/yakyu`, { waitUntil: "domcontentloaded" });
+  await broken.page.waitForSelector(".bb-go", { timeout: 30000 });
+  check("a broken baseball record starts afresh", (await broken.page.locator(".is-bat .bb-row").count()) === 3);
+  await broken.context.close();
+}
+
 // ---- プログラミング ---------------------------------------------------------
 //
 // 案内は「光って いる 所を 押す・手が 動く 所まで 引く」だけで 終わりまで 行けるか を、本当に その とおりに 動かして 見る。
 
 {
-  const enter = async (one, level, hash = "#/program") => {
+  const enter = async (one, level, hash = "#/program/robot") => {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     if (level) {
       await one.page.evaluate(l => localStorage.setItem("program.level", l), level);
@@ -3259,7 +3360,7 @@ check("opening the same season again lays it out the same way",
   const pad = await newPage(1024, 690, { hasTouch: true, isMobile: true });
   await enter(pad, "low");
   const pp = pad.page, guideKey = () => pp.locator("#pg-guide").getAttribute("data-key");
-  const away = async () => { for (const h of ["#/", "#/program"]) { await pp.evaluate(x => { location.hash = x; }, h); await pp.waitForTimeout(500); } };
+  const away = async () => { for (const h of ["#/", "#/program/robot"]) { await pp.evaluate(x => { location.hash = x; }, h); await pp.waitForTimeout(500); } };
   await pp.click("#pg-how");
   await pp.locator(".pg-dialog .pg-card").first().click();
   await pp.waitForTimeout(400);
@@ -3411,7 +3512,7 @@ check("opening the same season again lays it out the same way",
   await mp.evaluate(() => { location.hash = "#/"; });
   await mp.waitForTimeout(400);
   check("leaving the page closes its window", (await mp.locator("dialog").count()) === 0);
-  await mp.evaluate(() => { location.hash = "#/program"; });
+  await mp.evaluate(() => { location.hash = "#/program/robot"; });
   await mp.waitForSelector("#view-program .blocklySvg", { timeout: 30000 });
   await mp.waitForTimeout(300);
   await mp.click("#pg-projects");
