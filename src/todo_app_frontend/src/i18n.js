@@ -23,6 +23,7 @@ import { skyEn, skyJa } from "./i18n-sky";
 import { asobiEn, asobiJa } from "./i18n-asobi";
 import { solidEn, solidJa } from "./i18n-solid";
 import { fitCounts, plain, rubyHtml } from "./ruby";
+import { readPref, savePref } from "./prefs";
 
 export const LANGS = [
   { code: "en", label: "English" },
@@ -37,15 +38,9 @@ const DICT = {
   ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa },
 };
 
-const STORAGE_KEY = "kimaru.lang";
-
 export function detectLang() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && DICT[saved]) return saved;
-  } catch (error) {
-    /* localStorage が使えない環境では 端末の設定に まかせる */
-  }
+  const saved = readPref("lang");
+  if (saved && DICT[saved]) return saved;
   const candidates =
     navigator.languages && navigator.languages.length
       ? navigator.languages
@@ -58,11 +53,7 @@ export function detectLang() {
 }
 
 export function saveLang(code) {
-  try {
-    localStorage.setItem(STORAGE_KEY, code);
-  } catch (error) {
-    /* 保存できなくても その場の切り替えは効く */
-  }
+  savePref("lang", code);
 }
 
 let current = "en";

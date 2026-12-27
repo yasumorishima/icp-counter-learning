@@ -49,7 +49,7 @@ async function newPage(width = 1280, height = 900, extra = {}) {
     // 種を まくのは まだ 何も 入って いない ときだけ。
     // 毎回 書くと、画面で えらんだ ことばが 読み込み直しで 消える
     try {
-      if (!localStorage.getItem("kimaru.lang")) localStorage.setItem("kimaru.lang", code);
+      if (!localStorage.getItem("site.lang")) localStorage.setItem("site.lang", code);
     } catch (error) { /* 使えない 端末も ある */ }
   }, lang);
   const page = await context.newPage();
@@ -66,9 +66,31 @@ check("home loads", true);
 check("the top page asks which one to play", await page.locator("#view-pick").isVisible());
 check("the drill, the shogi, the sky and the play are each one tap away",
   (await page.locator(".pick-card").count()) === 4);
-check("scheduling is gone from the site", (await page.locator("a[href='#/kimaru']").count()) === 0);
+check("every link on the top page leads to a page that is still here",
+  (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
+    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
 check("no developer wording in the footer", !(await page.locator(".site-footer").textContent()).includes("Internet Computer"));
 await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
+
+// サイトの 名前が 変わる 前の キーで 保存した 設定も、消えずに 引きつぐ
+{
+  const old = await browser.newContext({ viewport: { width: 420, height: 800 }, locale: "en-US" });
+  const p = await old.newPage();
+  await p.goto(`${BASE}manifest.json`);
+  await p.evaluate(() => {
+    localStorage.setItem("oldname.lang", "ja");
+    localStorage.setItem("oldname.theme", "dark");
+    localStorage.setItem("oldname.ruby", "off");
+  });
+  await p.goto(BASE, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  const kept = await p.evaluate(() => {
+    const d = document.documentElement;
+    return [d.lang, d.dataset.theme, d.dataset.ruby, ...["lang", "theme", "ruby"].map(k => localStorage.getItem("site." + k))].join(" ");
+  });
+  check("settings saved under the old site name are carried over", kept === "ja dark off ja dark off", kept);
+  await old.close();
+}
 
 // ---- 2. あかるさ -----------------------------------------------------------
 
@@ -2651,7 +2673,7 @@ async function seasonOn(dateKey, theme) {
   await fake.context.clock.setFixedTime(new Date(`${dateKey}T03:00:00Z`));
   if (theme === "dark") {
     await fake.context.addInitScript(() => {
-      try { localStorage.setItem("kimaru.theme", "dark"); } catch (error) { /* 使えない 端末も ある */ }
+      try { localStorage.setItem("site.theme", "dark"); } catch (error) { /* 使えない 端末も ある */ }
     });
   }
   await fake.page.goto(BASE, { waitUntil: "domcontentloaded" });
@@ -2688,7 +2710,7 @@ async function seasonOn(dateKey, theme) {
       // 🔴🔴 実際の ますぶんを `getBoundingClientRect()` で 測るのも だめ＝
       //   `.sn-art` は 横に ゆれて いる ので、**測る 瞬間で 値が 変わる**。
       //   手元では 左ふち −0.1 だったのに CI では −2 に なって 落ちた（2026-09-20）。
-      //   → [[project_kimaru]]「アニメーションを 固定時間で 測る 検査は 書かない」
+      //   →「アニメーションを 固定時間で 測る 検査は 書かない」
       //   ⇒ 見るのは **置き場所そのもの**（`left` の %）。ゆれは その まわりの 演出で、
       //     置き場所の 式が 壊れたら（画面の 外に 置いたら）これが 落ちる
       ...(() => {

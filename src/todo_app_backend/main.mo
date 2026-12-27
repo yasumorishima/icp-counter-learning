@@ -1,4 +1,4 @@
-// キマル — 書き換えられない日程調整 / tamper-evident scheduling poll
+// 学習サイトの 裏側。前に あった 日程調整（書き換えられない 記録）の 作りを 引きついで いる
 //
 // 設計方針
 //  - 回答は上書きせず追記する（誰がいつ変えたかが消えない）
@@ -24,7 +24,7 @@ import Text "mo:base/Text";
 import Time "mo:base/Time";
 import Trie "mo:base/Trie";
 
-persistent actor Kimaru {
+persistent actor LearningSite {
 
   /// ページを配っているキャニスター。燃料の残りを一緒に見せるために持つ
   let FRONTEND_ID = "iqjbc-7aaaa-aaaaj-qnnsa-cai";
@@ -397,7 +397,7 @@ persistent actor Kimaru {
   /// 残りの燃料と、1 日あたりの減り。支援ページで「あと何年ぶん」を出すために使う。
   /// 自分の状態は自分で読める。ページを配る側の状態も読めるよう、controller に入れてある。
   public func fuel() : async Fuel {
-    let self = await IC.canister_status({ canister_id = Principal.fromActor(Kimaru) });
+    let self = await IC.canister_status({ canister_id = Principal.fromActor(LearningSite) });
     let page = try {
       ?(await IC.canister_status({ canister_id = Principal.fromText(FRONTEND_ID) }));
     } catch (_) {
