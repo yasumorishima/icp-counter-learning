@@ -3486,12 +3486,20 @@ async function drift(page, id, gap = 700) {
   await p.locator(".cl-block .cl-main").nth(2).click();
   await p.locator(".cl-del").click();
   await add(p, "right", "fwd", "fwd");
+  // ここからは 等速（×4 → ×8 → ×1）。速い ままだと、遅い 機械では「止める」を 押す 前に 終わる
+  await press(p, "speed");
+  await press(p, "speed");
   await press(p, "start");
   await finish(p);
   check("fixing the block cleans the room", (await saved(p)).best.corner === 2, await words(p));
 
   // 1 つずつ: 押した ぶんだけ 動き、使った ブロックが 1 つだけ 光る
   await press(p, "again");
+  // 動いて いる 間に「止める」を 作り直すと、ちょうど 押した ときに 消えて 効かない（2026-12-28 に 見つけた）
+  await p.locator('#clean-body [data-act="pause"]').evaluate(e => { e.dataset.same = "1"; });
+  const gone0 = await dust(p);
+  await p.clock.runFor(900);
+  check("the stop button stays the same button while the robot moves, so a press is never lost", (await mode(p)) === "run" && (await p.locator('#clean-body [data-act="pause"][data-same]').count()) === 1, `${gone0} → ${await dust(p)}`);
   await press(p, "pause");
   await press(p, "back");
   await press(p, "step");

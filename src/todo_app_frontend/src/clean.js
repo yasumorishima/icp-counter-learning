@@ -25,6 +25,10 @@ const ICON = {
   del: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
   prev: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', down: '<path d="M6 9l6 6 6-6"/>',
 };
+/** 同じ 中身なら 書き直さない。作り直すと、ちょうど 押して いた ボタンが 消えて、押した ことに ならない */
+const drawn = new WeakMap();
+const fill = (el, html) => { if (drawn.get(el) !== html) { el.innerHTML = html; drawn.set(el, html); } };
+
 const svg = name => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
 const iconOf = key => svg(key.startsWith("if-") ? "eye" : key === "forever" ? "repeat" : key);
 const nameOf = b => tm("cl_b_" + keyOf(b));
@@ -281,10 +285,10 @@ function paint() {
   root.dataset.mode = mode;
   if (!root.childElementCount) root.innerHTML = `<div class="cl-top"></div><div class="cl-stage"><div class="cl-pic"></div><div class="cl-info"></div></div>
     <p class="cl-guide" id="cl-guide" role="status"></p><div class="cl-ctl"></div><div class="cl-shelf"></div><div class="cl-prog"></div><div class="cl-over"></div>`;
-  q(".cl-top").innerHTML = `<button type="button" class="cl-btn is-ico" data-act="prev" aria-label="${t("cl_prev")}"${save.at ? "" : " disabled"}>${svg("prev")}</button>
+  fill(q(".cl-top"), `<button type="button" class="cl-btn is-ico" data-act="prev" aria-label="${t("cl_prev")}"${save.at ? "" : " disabled"}>${svg("prev")}</button>
     <button type="button" class="cl-btn cl-name" data-act="rooms" aria-haspopup="dialog"><b>${save.at + 1}</b><span>${th("cl_r_" + s.id)}</span>${starHtml(save.best[s.id] || 0)}${svg("down")}</button>
     <button type="button" class="cl-btn is-ico" data-act="next" aria-label="${t("cl_next")}"${ROOMS[save.at + 1] ? "" : " disabled"}>${svg("next")}</button>
-    <a class="cl-btn cl-free" href="#/program/free">${th("cl_free")}</a>`;
+    <a class="cl-btn cl-free" href="#/program/free">${th("cl_free")}</a>`);
   const pic = q(".cl-pic"), key = save.at + ":" + roomNo;
   if (pic.dataset.key !== key) { pic.innerHTML = drawRoom(s.rooms[roomNo]); pic.dataset.key = key; shown = -1; }
   const inRoom = plan ? plan.steps.slice(0, step).filter(p => p.room === roomNo) : [];
@@ -303,8 +307,8 @@ function paint() {
   guide.className = "cl-guide" + (mode === "end" ? (plan.end.why === "clean" ? " is-good" : " is-poor") : "");
   const words = `<span>${guideHtml(now, go)}</span>${mode === "edit" || (mode === "end" && plan.end.why !== "clean") ? `<button type="button" class="cl-btn cl-hint" data-act="${hint ? "answer" : "hint"}">${th(hint ? "cl_answer" : "cl_hint")}</button>` : ""}`;
   if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
-  q(".cl-ctl").innerHTML = controls(go);
-  q(".cl-shelf").innerHTML = `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${k.split("-")[0]}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${iconOf(k)}<span>${th("cl_b_" + k)}</span></button>`).join("")}</div>`;
+  fill(q(".cl-ctl"), controls(go));
+  fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${k.split("-")[0]}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${iconOf(k)}<span>${th("cl_b_" + k)}</span></button>`).join("")}</div>`);
   const view = q(".cl-prog"), top = view.scrollTop;
   view.innerHTML = `<header><h3>${th("cl_prog")}</h3><span class="cl-size">${th("cl_count", size, s.par)}</span>
     <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>
@@ -312,7 +316,7 @@ function paint() {
   view.scrollTop = top;
   const eye = view.querySelector(mode === "end" ? ".is-bad > .cl-head" : now ? ".is-on > .cl-head" : ".cl-slot.is-here");
   if (eye) show(view, eye);
-  q(".cl-over").innerHTML = sheet ? sheetHtml() : "";
+  fill(q(".cl-over"), sheet ? sheetHtml() : "");
   focusBack(held);
 }
 
