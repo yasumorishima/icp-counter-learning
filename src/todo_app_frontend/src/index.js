@@ -113,13 +113,13 @@ function applyTheme(theme) {
   syncThemeColor();
 }
 
-/** 野球と 掃除ロボットでは、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
+/** 掃除ロボットと 野球ロボットでは、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
 function setupTools() {
   const button = $("tools-toggle"), box = button.parentElement;
   const open = on => { document.body.classList.toggle("tools-open", on); button.setAttribute("aria-expanded", String(on)); };
   button.addEventListener("click", () => open(!document.body.classList.contains("tools-open")));
   // 中の ボタンは 押すと 描き直されて 消える ことが ある ので、通った 道で 見分ける
-  document.addEventListener("click", event => { if (!event.composedPath().includes(box) || event.target.closest('[data-what="open"]')) open(false); });
+  document.addEventListener("click", event => { if (!event.composedPath().includes(box)) open(false); });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !document.body.classList.contains("tools-open")) return;
     open(false);
@@ -295,10 +295,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-yakyu", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-yakyu"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -353,10 +353,10 @@ function showView(id) {
   if (id !== "view-rittai") stopSolid();
   if (id !== "view-program") LAZY.program.part?.stopProgram();
   if (id !== "view-clean") LAZY.clean.part?.stopClean();
-  if (id !== "view-yakyu") LAZY.yakyu.part?.stopBaseball();
+  if (id !== "view-ball") LAZY.ball.part?.stopBall();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
-  document.body.classList.toggle("on-game", id === "view-clean" || id === "view-yakyu");
-  document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-yakyu"].includes(id));
+  document.body.classList.toggle("on-game", id === "view-clean" || id === "view-ball");
+  document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-ball"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
@@ -373,9 +373,9 @@ const LAZY = {
     load: () => import(/* webpackChunkName: "clean" */ "./clean"),
     show: part => part.renderClean(), loading: "cl_loading", part: null,
   },
-  yakyu: {
-    load: () => import(/* webpackChunkName: "baseball" */ "./baseball"),
-    show: part => part.renderBaseball(), loading: "bb_loading", part: null,
+  ball: {
+    load: () => import(/* webpackChunkName: "ball" */ "./ball"),
+    show: part => part.renderBall(), loading: "ba_loading", part: null,
   },
 };
 
@@ -472,8 +472,8 @@ async function route() {
   }
 
   if (hash === "#/program/yakyu") {
-    showView("view-yakyu");
-    await openLazy("yakyu");
+    showView("view-ball");
+    await openLazy("ball");
     return;
   }
 
@@ -568,7 +568,8 @@ async function checkBuild() {
     const now = (await (await fetch("/build.txt", { cache: "no-store" })).text()).trim();
     outdated = /^\d+$/.test(now) && now !== process.env.BUILD_ID;
   } catch { return; } // つながらない ときは いまの まま
-  const waiting = [...document.querySelectorAll(".bb-go:is([data-go], [data-plan])")].some(b => b.offsetParent);
+  // ロボットの 画面は、まだ 何も 並べて いなければ 読み直して よい
+  const waiting = [...document.querySelectorAll('.cl[data-mode="edit"]')].some(b => b.offsetParent && !b.querySelector("[data-block], .cl-sheet"));
   if (outdated && (waiting || ["", "#/", "#/program"].includes(location.hash))) location.reload();
 }
 

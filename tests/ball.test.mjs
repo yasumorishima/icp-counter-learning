@@ -1,0 +1,86 @@
+/**
+ * 野球ロボット（ball-engine・ball-plays）の 検算。画面は 使わない。
+ * どの 場面も お手本で できる・組んだ とおりに いつも 同じ 動き（成功は 100%）・かならず 終わる、を 見る。
+ */
+import { FIELD, run } from "../src/todo_app_frontend/src/ball-engine.mjs";
+import { PLAYS } from "../src/todo_app_frontend/src/ball-plays.mjs";
+import { build, count, keyOf, lead } from "../src/todo_app_frontend/src/code-engine.mjs";
+
+let n = 0, bad = 0;
+const check = (name, ok, more = "") => { n += 1; if (!ok) { bad += 1; console.log("FAIL  " + name + "  " + more); } };
+const why = (short, sets) => run(build(short), sets).end.why;
+const play = id => PLAYS.find(s => s.id === id);
+
+for (const s of PLAYS) {
+  const prog = build(s.best), got = run(prog, s.sets), text = JSON.stringify(got);
+  check(s.id + ": お手本で 全部 できる", got.end.why === "clean" && got.end.room === s.sets.length - 1, JSON.stringify(got.end));
+  check(s.id + ": お手本の 数が めあて", count(prog) === s.par, count(prog) + " / " + s.par);
+  check(s.id + ": 100 回 やっても 同じ 動き", Array.from({ length: 100 }, () => JSON.stringify(run(prog, s.sets))).every(x => x === text));
+  const used = JSON.stringify(prog).match(/"t":"\w+"(,"c":"\w+")?/g).map(x => keyOf(JSON.parse("{" + x + "}")));
+  check(s.id + ": お手本の ブロックは 棚に ある", used.every(k => s.use.includes(k)), used.join());
+  check(s.id + ": 何も 組まない うちは 終わりに ならない", why([], s.sets) === "empty");
+  for (const a of s.sets) check(s.id + ": 打球・投球が 正しい", a.pitch ? /^[0-4]{3,8}$/.test(a.pitch) : [a.at, a.ball].every(([x, y]) => x >= 0 && y >= 0 && x < FIELD.w && y < FIELD.h));
+  // 1 手で 1 マス、球は 1 手で 1 つだけ 近づく
+  let was = null, ok = true;
+  for (const p of got.steps) {
+    if (was && was.room === p.room && (Math.abs((was.x || 0) - (p.x || 0)) + Math.abs((was.y || 0) - (p.y || 0)) > 1 || (p.t || 0) - (was.t || 0) > 1)) ok = false;
+    was = p;
+  }
+  check(s.id + ": とびこえない", ok);
+}
+
+// センサーの 場面は、数を 決め打ちした プログラムでは できない（どの 1 つに 合わせても、ほかで しくじる）
+for (const id of ["which", "home", "every", "speed", "aim", "eye"]) {
+  const s = play(id), acts = s.use.filter(k => !/^(if-|repeat|forever)/.test(k));
+  let won = 0, seed = 11;
+  const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+  for (let i = 0; i < 4000; i += 1) if (why(Array.from({ length: 2 + rnd(8) }, () => acts[rnd(acts.length)]), s.sets) === "clean") won += 1;
+  check(id + ": センサーなしでは 全部は できない", won === 0, won + " 本 できて しまった");
+}
+
+const f = [{ at: [3, 2], ball: [4, 2], to: "1", time: 5 }], h = [{ at: [3, 2], ball: [4, 2], to: "H", time: 5 }];
+check("ボールの ない 所では 捕れない", why(["catch"], f) === "nocatch");
+check("捕る 前には 投げられない", why(["right", "to1"], f) === "noball");
+check("ちがう ベースへ 投げると アウトに ならない", why(["right", "catch", "to1"], h) === "wrong" && why(["right", "catch", "toH"], f) === "wrong");
+check("寄り道すると 間に 合わない", why(["left", "right", "right", "catch", "left", "to1"], f) === "late");
+check("ちょうどの 時間なら 間に 合う", why(["left", "right", "right", "catch", "to1"], f) === "clean");
+check("はしから 出ない", why([["repeat", 5, ["up"]]], f) === "edge");
+check("投げずに 終わると のこる", why(["right", "catch"], f) === "left");
+const b = [{ pitch: "222" }];
+check("早く 振ると 当たらない", why(["wait", "swing"], b) === "early");
+check("振らずに いると 見のがす", why(["wait", "wait", "wait"], b) === "look");
+check("高さが ちがうと 当たらない", why(["higher", "wait", "swing"], b) === "height");
+check("ボール球は 振らなければ よい", why(["wait", "wait", "wait"], [{ pitch: "100" }]) === "clean" && why(["wait", "wait", "swing"], [{ pitch: "100" }]) === "chase");
+check("バットは 上と 下で 止まる", run(build(["higher", "higher", "higher"]), [{ pitch: "22222" }]).steps.at(-1).bat === 1);
+check("動かない「もし」の くり返しは すぐ 止まる", why([["forever", [["if", "near", ["swing"], []]]]], b) === "idle");
+
+for (const s of PLAYS.filter(x => x.lead)) {
+  const prog = [], want = build(s.best);
+  let next = 100;
+  const seek = (list, id) => list.flatMap(x => (x.id === id ? [x] : [...seek(x.a || [], id), ...seek(x.b || [], id)]));
+  for (let i = 0; i < 60; i += 1) {
+    const go = lead(prog, want);
+    if (go === "done" || !go) break;
+    if (go.num) { seek(prog, go.num)[0].n += go.up ? 1 : -1; continue; }
+    const [t, c] = go.key.split("-"), one = { id: next += 1, t };
+    if (t === "repeat") one.n = 2;
+    if (c) one.c = c;
+    if (t === "repeat" || t === "forever" || c) one.a = [];
+    if (c) one.b = [];
+    (go.at.p ? seek(prog, go.at.p)[0][go.at.k] : prog).splice(go.at.i, 0, one);
+  }
+  check(s.id + ": 案内の とおりに 押すと できる", run(prog, s.sets).end.why === "clean");
+}
+
+let seed = 5, most = 0;
+const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+const junk = (s, d) => Array.from({ length: rnd(4) }, () => {
+  const k = s.use[rnd(s.use.length)];
+  if (d > 3 && /^(if-|repeat|forever)/.test(k)) return s.use[0];
+  return k === "repeat" ? [k, 2 + rnd(8), junk(s, d + 1)] : k === "forever" ? [k, junk(s, d + 1)] : k.startsWith("if-") ? ["if", k.slice(3), junk(s, d + 1), junk(s, d + 1)] : k;
+});
+for (let i = 0; i < 3000; i += 1) { const s = PLAYS[i % PLAYS.length]; most = Math.max(most, run(build(junk(s, 0)), s.sets).steps.length); }
+check("でたらめな 3,000 本も 全部 終わる", most < 3000, String(most));
+
+console.log(`${n - bad}/${n} checks passed`);
+process.exit(bad ? 1 : 0);

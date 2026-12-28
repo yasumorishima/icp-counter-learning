@@ -64,8 +64,12 @@ export function drawRoom(rows) {
 
 const SEE = { wall: 0, right: 90, left: -90 };
 
-/** p = 今の 手順（無ければ 始まり）、ate = 取った ごみ、ms = 動く 時間（0 = すぐ） */
-export function place(svg, room, p, ate, trail, turn, ms) {
+/** p = 今の 手順（無ければ 始まり）、steps = この 部屋で ここまでの 手順、ms = 動く 時間（0 = すぐ） */
+export function place(svg, rows, p, steps, ms) {
+  const room = readRoom(rows), ate = new Set(steps.map(x => x.ate).filter(Boolean));
+  const trail = new Set([room.start.x + "," + room.start.y, ...steps.map(x => x.x + "," + x.y)]);
+  // 270 度 → 0 度で ぐるっと 逆に 回らない ように、向きは 足し引きで 数える
+  const turn = room.start.d * 90 + steps.reduce((n, x) => n + (x.kind === "right" ? 90 : x.kind === "left" ? -90 : 0), 0);
   const at = p || room.start, bot = svg.querySelector(".cl-bot"), spin = svg.querySelector(".cl-turn");
   for (const g of [bot, spin]) g.style.transitionDuration = ms + "ms";
   bot.style.transform = `translate(${at.x * 100 + 50}px, ${at.y * 100 + 50}px)`;
