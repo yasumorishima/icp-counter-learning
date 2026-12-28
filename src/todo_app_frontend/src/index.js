@@ -114,7 +114,15 @@ function applyTheme(theme) {
 }
 
 /** 掃除ロボットと 野球ロボットでは、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
+/** 右上の ボタンを「⋯」に たたむか。たたむのは スマホの 幅と、掃除ロボット・野球ロボット */
+const narrow = window.matchMedia("(max-width: 560px)");
+function foldTools() {
+  document.body.classList.toggle("fold-tools", narrow.matches || document.body.classList.contains("on-game"));
+}
+
 function setupTools() {
+  foldTools();
+  narrow.addEventListener("change", foldTools);
   const button = $("tools-toggle"), box = button.parentElement;
   const open = on => { document.body.classList.toggle("tools-open", on); button.setAttribute("aria-expanded", String(on)); };
   button.addEventListener("click", () => open(!document.body.classList.contains("tools-open")));
@@ -356,6 +364,10 @@ function showView(id) {
   if (id !== "view-ball") LAZY.ball.part?.stopBall();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
   document.body.classList.toggle("on-game", id === "view-clean" || id === "view-ball");
+  // 舞う 雪や 花びらは トップだけ、支援・ハートは トップと 支援ページだけ。解いて いる 間や 遊んで いる 間は 出さない
+  document.body.classList.toggle("on-pick", id === "view-pick");
+  document.body.classList.toggle("on-support", id === "view-support");
+  foldTools();
   document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-ball"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);

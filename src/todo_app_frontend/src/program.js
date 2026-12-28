@@ -237,12 +237,15 @@ function sizeUp() {
   if (root.classList.contains("is-big")) return;
   const top = box.getBoundingClientRect().top, whole = innerHeight - (top + scrollY) - 10, least = STACK.matches ? 380 : 480;
   // 見出しまで 入れると せまい ときは、見出しを 画面の 外へ 送った 高さに する
-  const tall = whole >= least ? whole : Math.max(220, innerHeight - (top - root.getBoundingClientRect().top) - 10);
+  // 案内の 長さは 手順ごとに 変わる。1 度 送ったら、画面の 大きさが 変わるまで もどさない（途中で 画面が 動くと 見失う）
+  if (at !== innerWidth + "x" + innerHeight) short = false;
+  at = innerWidth + "x" + innerHeight;
+  short = short || whole < least;
+  const tall = !short ? whole : Math.max(220, innerHeight - (top - root.getBoundingClientRect().top) - 10);
   box.style.height = tall + "px";
   q(".pg-more").style.height = STACK.matches ? tall + "px" : "";
-  short = whole < least;
 }
-let short = false;
+let short = false, at = "";
 /** 1 画面に 入る 所まで 送る */
 const settle = () => {
   if (root.classList.contains("is-big")) return;

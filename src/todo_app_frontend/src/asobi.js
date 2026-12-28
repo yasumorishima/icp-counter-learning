@@ -247,10 +247,11 @@ function playFuusen() {
 
     const item = {
       node,
-      x: randInt(10, Math.max(10, width - 74)),
-      y: sky.clientHeight || 300,
+      x: randInt(10, Math.max(10, width - node.offsetWidth - 8)),
+      y: (sky.clientHeight || 300) - 50, // あたまが 見えた ところから（出て すぐ さわれる）
       // ゆっくり（幼児が 追いつける 速さ）。動きを 減らす 設定なら さらに ゆっくり
-      v: reduceMotion() ? randInt(14, 20) : randInt(26, 42),
+      // 背の 高い 画面では、その ぶん だけ 少し 速く（下で 待たせない）
+      v: (reduceMotion() ? randInt(14, 20) : randInt(26, 42)) * Math.min(1.6, Math.max(1, (sky.clientHeight || 320) / 400)),
     };
     onTap(node, () => pop(item));
     // 見えなくても 出た ことが 分かる ように 小さく 鳴らす
@@ -285,7 +286,8 @@ function playFuusen() {
     }
     for (let i = live.length - 1; i >= 0; i--) {
       const item = live[i];
-      item.y -= item.v * dt;
+      // 端末を 横に すると 空が 低く なる。下に 置いて いかれた 風船は 見える 所へ
+      item.y = Math.min(item.y, (sky.clientHeight || 300) - 50) - item.v * dt;
       item.node.style.transform = "translate(" + item.x + "px, " + item.y + "px)";
       // 上に 抜けても 失敗では ない。だまって 消えて また 出て くる
       if (item.y < -120) {
@@ -416,8 +418,8 @@ function playSakana() {
 
     const item = {
       node,
-      y: randInt(6, Math.max(6, height - 96)),
-      x: inside ? randInt(10, Math.max(10, width - 100)) : toRight ? -96 : width + 16,
+      y: randInt(6, Math.max(6, height - node.offsetHeight - 8)),
+      x: inside ? randInt(10, Math.max(10, width - node.offsetWidth - 12)) : toRight ? -node.offsetWidth - 8 : width + 16,
       // ゆっくり（幼児が 指で 追える 速さ）
       v: (reduceMotion() ? randInt(22, 34) : randInt(38, 66)) * (toRight ? 1 : -1),
       toRight,
@@ -491,13 +493,26 @@ function playOekaki() {
   const g = canvas.getContext("2d");
   let color = COLORS[2];
   let drawing = false;
+  let kept = document.createElement("canvas");
 
   function fit() {
     const width = pad.clientWidth || 320;
     const height = pad.clientHeight || 320;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+    const w = Math.round(width * dpr), h = Math.round(height * dpr);
+    if (canvas.width === w && canvas.height === h) return;
+    // 大きさを 変えると 消えるので、写して もどす。横に して 見えなく なった 下の ほうも、縦に もどせば 出る
+    const next = document.createElement("canvas");
+    next.width = Math.max(kept.width, canvas.width);
+    next.height = Math.max(kept.height, canvas.height);
+    const n = next.getContext("2d");
+    n.drawImage(kept, 0, 0);
+    n.clearRect(0, 0, canvas.width, canvas.height);
+    n.drawImage(canvas, 0, 0);
+    kept = next;
+    canvas.width = w;
+    canvas.height = h;
+    g.drawImage(kept, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.lineCap = "round";
     g.lineJoin = "round";
@@ -559,6 +574,7 @@ function playOekaki() {
   clear.type = "button";
   onTap(clear, () => {
     g.clearRect(0, 0, canvas.width, canvas.height);
+    kept = document.createElement("canvas");
     sounds.tick();
   });
   tools.append(clear);

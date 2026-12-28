@@ -246,6 +246,8 @@ function targetMap() {
   return map;
 }
 
+const ACROSS = window.matchMedia("(min-width: 900px) and (orientation: landscape)");
+
 /**
  * 盤の 幅を 9 の倍数の 整数に そろえる。
  * 端数のままだと ます 1 つが 37.23px と 37.25px に 割れて 大きさが ちがって 見える。
@@ -257,12 +259,15 @@ function sizeBoard() {
   if (!board) return;
   // 窓の 幅では なく、入れ物の 実際の 幅から 決める（段の 目盛りと 枠の ぶんを 引く）
   const holder = board.closest(".board-wrap");
-  const outer = holder && holder.clientWidth ? holder.clientWidth : window.innerWidth;
+  const across = ACROSS.matches; // 横向きの タブレット: 左に 盤、右に 持ち駒と ボタン
+  const outer = across ? $("shogi-play").clientWidth - 300 : holder && holder.clientWidth ? holder.clientWidth : window.innerWidth;
   const side = (ranks ? Math.ceil(ranks.getBoundingClientRect().width) : 12) + 4 + 8;
-  const room = Math.min(outer - side, 430);
+  // 大きい 画面では 盤も 大きく。上下の 持ち駒と ボタンが 1 画面に 残る ぶんまで
+  const room = Math.min(outer - side, across ? Math.max(260, Math.min(648, window.innerHeight - 130)) : Math.max(430, Math.min(648, window.innerHeight - 470)));
   const cell = Math.max(20, Math.floor(room / 9));
   board.style.width = cell * 9 + "px";
   board.style.height = cell * 9 + "px";
+  board.style.setProperty("--cell", cell + "px");
   if (files) files.style.width = cell * 9 + 8 + "px";
 }
 

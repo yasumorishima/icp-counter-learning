@@ -42,7 +42,6 @@ export const coreEn = {
   c_pickAsobi: "Play",
   c_pickAsobiNote: "For little ones, from age 3",
   c_go: "Start",
-  c_look: "Look",
 
   // --- しょうぎ（はじめる画面） ---
   c_shogiTitle: "Shogi",
@@ -231,7 +230,6 @@ export const coreJa = {
   c_pickAsobi: "遊《あそ》び",
   c_pickAsobiNote: "3才《さい》から　さわるだけ",
   c_go: "やる",
-  c_look: "見《み》る",
 
   // --- しょうぎ（はじめる画面） ---
   c_shogiTitle: "将棋《しょうぎ》",
