@@ -10,7 +10,7 @@ import { PLAYS } from "./ball-plays.mjs";
 import { draw, place } from "./ball-view";
 
 const screen = createCode({
-  p: "ba", body: "ball-body", key: "ball-robot.v1", stages: PLAYS, groups: ["field", "bat"], tabs: true, run,
+  p: "ba", body: "ball-body", key: "ball-robot.v1", stages: PLAYS, groups: ["field", "bat"], tabs: true, think: true, run,
   icon: {
     right: '<path d="M4 12h15M13 5.500L19.500 12 13 18.500"/>',
     left: '<path d="M20 12H5M11 5.500L4.500 12l6.500 6.500"/>',

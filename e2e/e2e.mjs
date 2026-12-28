@@ -2191,7 +2191,7 @@ for (const [file, want, ends] of [
   for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
-    // 野球と 掃除ロボットでは「⋯」の 中。1 回 押せば 出る
+    // 掃除ロボットと 野球ロボットでは「⋯」の 中。1 回 押せば 出る
     if (["#/program/robot", "#/program/yakyu"].includes(hash)) {
       check(`the language box is folded away on ${hash}`, !(await ep.locator("#lang-select").isVisible()));
       await ep.locator("#tools-toggle").click();
@@ -3143,31 +3143,6 @@ check("opening the same season again lays it out the same way",
 }
 
 // ---- プログラミングの 入口は 2 つ、ロボットと 野球 ----
-/**
- * 何も 押さずに 待って、絵が どれだけ 変わるか（%）。3 回 見て いちばん 大きい もの。
- * 重い ときは 絵の 細かさ（画素の 数）が 途中で 下がるので、同じ 大きさに 縮めて から くらべる
- */
-async function drift(page, id, gap = 700) {
-  const grab = () => page.evaluate(q => {
-    const c = document.createElement("canvas"), x = c.getContext("2d");
-    c.width = 120; c.height = 90;
-    x.drawImage(document.querySelector(q), 0, 0, 120, 90);
-    return [...x.getImageData(0, 0, 120, 90).data];
-  }, id);
-  // 出た 瞬間の 1〜2 コマは まだ 何も 描かれて いない
-  await page.waitForTimeout(500);
-  const a = await grab();
-  let most = 0;
-  for (let i = 0; i < 3; i += 1) {
-    await page.waitForTimeout(gap);
-    const b = await grab();
-    let n = 0;
-    for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) n += 1;
-    most = Math.max(most, n * 400 / a.length);
-  }
-  return most;
-}
-
 {
   const { context, page: p } = await newPage(820, 1106, { hasTouch: true });
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
@@ -3190,10 +3165,12 @@ async function drift(page, id, gap = 700) {
   await p.goBack();
   await p.goBack();
   await doors.nth(1).tap();
-  await p.waitForSelector("#yakyu-body .bb-go", { timeout: 30000 });
-  check("the baseball door leads to a game, and the robot is put away", (await p.locator("#bb-canvas").isVisible()) && !(await p.locator("#pg-canvas").isVisible()));
-  const stillBall = await drift(p, "#bb-canvas");
-  check("the baseball players wait until you press start", stillBall < 8, `${stillBall.toFixed(1)}% 動いた`);
+  await p.waitForSelector("#ball-body .cl-ctl", { timeout: 30000 });
+  check("the baseball door leads to the baseball robot, and the other robots are put away", (await p.locator("#ball-body .ba-field").isVisible()) && !(await p.locator("#pg-canvas").isVisible()) && !(await p.locator("#clean-body").isVisible()));
+  const players = () => p.evaluate(() => [...document.querySelectorAll("#ball-body .ba-move")].map(e => getComputedStyle(e).transform).join());
+  const still = await players();
+  await p.waitForTimeout(2500);
+  check("the baseball players wait until you press start", still === (await players()));
   await context.close();
 }
 
@@ -3222,7 +3199,7 @@ async function drift(page, id, gap = 700) {
       for (const q of range.getClientRects()) {
         if (!seen(e, q)) continue;
         const mid = (q.top + q.bottom) / 2;
-        words.push({ l: q.left, r: q.right, t: mid - size * 0.42, b: mid + size * 0.42, d: n.data.trim() });
+        words.push({ l: q.left, r: q.right, t: mid - size * 0.42, b: mid + size * 0.42, d: n.data.trim(), e });
       }
     }
     for (const e of document.querySelectorAll("rt")) {
@@ -3230,7 +3207,16 @@ async function drift(page, id, gap = 700) {
       if (!q.width || !seen(e, q)) continue;
       // 読みは 0.3em 上に ずらして 描いて いる（style.css の rt::before）
       const mid = (q.top + q.bottom) / 2 - size * 0.3, top = mid - size * 0.45, bottom = mid + size * 0.45;
-      for (const x of words) if (x.r > q.left + 1 && x.l < q.right - 1 && x.b > top + 0.5 && x.t < bottom - 0.5) out.add(`${e.dataset.r}×${x.d.slice(0, 10)}`);
+      // 重なる ところに、貼り付いた 帯（プログラムの 見出しなど）が 片方だけを かくして いるなら、目には 重なって 見えない
+      const covered = x => [[e, x.e], [x.e, e]].some(([on, under]) => {
+        const px = (Math.max(x.l, q.left) + Math.min(x.r, q.right)) / 2, py = (Math.max(x.t, top) + Math.min(x.b, bottom)) / 2;
+        let a = on;
+        while (a && !/sticky|fixed/.test(getComputedStyle(a).position)) a = a.parentElement;
+        if (!a || a.contains(under) || getComputedStyle(a).backgroundColor === "rgba(0, 0, 0, 0)") return false;
+        const r = a.getBoundingClientRect();
+        return px > r.left && px < r.right && py > r.top && py < r.bottom;
+      });
+      for (const x of words) if (x.r > q.left + 1 && x.l < q.right - 1 && x.b > top + 0.5 && x.t < bottom - 0.5 && !covered(x)) out.add(`${e.dataset.r}×${x.d.slice(0, 10)}`);
     }
     return [...out];
   };
@@ -3247,17 +3233,28 @@ async function drift(page, id, gap = 700) {
       if (/robot/.test(hash)) {
         await p.locator("#clean-body .cl-ctl").waitFor({ timeout: 30000 });
         hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
-        await p.locator('[data-act="rooms"]').click();
+        await p.locator('#clean-body [data-act="rooms"]').click();
         hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} 一覧 ${x}`));
-        await p.locator('[data-room="9"]').click();
-        await p.locator('[data-act="hint"]').click();
+        await p.locator('#clean-body [data-room="9"]').click();
+        await p.locator('#clean-body [data-act="hint"]').click();
         hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ヒント ${x}`));
-        await p.locator('[data-act="answer"]').click();
+        await p.locator('#clean-body [data-act="answer"]').click();
       }
+      // 野球ロボット: 守備と バッティングの いちばん 混む 場面
       if (/yakyu/.test(hash)) {
-        await p.locator("[data-plan]:visible").first().waitFor({ timeout: 30000 });
+        await p.locator("#ball-body .cl-ctl").waitFor({ timeout: 30000 });
         hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
-        await p.locator("[data-plan]:visible").first().click();
+        for (const n of [5, 11]) {
+          await p.locator('#ball-body [data-act="rooms"]').click();
+          hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} 一覧 ${x}`));
+          await p.locator(`#ball-body [data-room="${n}"]`).click();
+          await p.locator('#ball-body [data-act="hint"]').click();
+          hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} はじめの ヒント ${n} ${x}`));
+          await p.locator('#ball-body [data-act="hint"]').click();
+          hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ヒント ${n} ${x}`));
+          await p.locator('#ball-body [data-act="answer"]').click();
+          hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} 答え ${n} ${x}`));
+        }
       }
       await p.waitForTimeout(300);
       hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
@@ -3272,156 +3269,176 @@ async function drift(page, id, gap = 700) {
   check("the overlap check does find the old, tight lines", before === 4, `${before} / 4`);
 }
 
-// ---- ブロック野球 ----
+// ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----
 {
-  const open = async (w, h, wins = 0, more = {}) => {
+  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye"];
+  const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
-    await one.context.addInitScript(n => { if (!localStorage.getItem("baseball.v1")) localStorage.setItem("baseball.v1", JSON.stringify({ wins: n, speed: 4 })); }, wins);
+    await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
     if (more.clock) await one.page.clock.install();
     await one.page.goto(`${BASE}#/program/yakyu`, { waitUntil: "domcontentloaded" });
-    await one.page.waitForSelector(".bb-go", { timeout: 30000 });
+    await one.page.waitForSelector("#ball-body .cl-ctl", { timeout: 30000 });
     return one;
   };
-  const saved = p => p.evaluate(() => JSON.parse(localStorage.getItem("baseball.v1")));
+  const saved = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
+  const words = (p, q = "#ba-guide") => p.locator(q).evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach(x => x.remove()); return c.textContent; });
+  const press = (p, what) => p.locator(`#ball-body [data-act="${what}"]`).first().click();
+  const add = (p, ...keys) => keys.reduce((was, k) => was.then(() => p.locator(`#ball-body [data-add="${k}"]`).click()), Promise.resolve());
+  const mode = p => p.locator("#ball-body").getAttribute("data-mode");
+  const finish = async p => { for (let i = 0; i < 400 && (await mode(p)) === "run"; i += 1) await p.clock.runFor(1000); };
+  const tryIt = async (p, ...keys) => { if (await p.locator('#ball-body [data-act="back"]').count()) await press(p, "back"); if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear"); await add(p, ...keys); await press(p, "start"); await finish(p); return words(p); };
+  const where = p => p.evaluate(() => [...document.querySelectorAll("#ball-body .ba-move, #ball-body .ba-swing")].map(e => e.style.transform).join());
+  const byLight = async p => {
+    let taps = 0, last = "";
+    for (; taps < 20 && last !== "start"; taps += 1) {
+      const at = p.locator("#ball-body .is-hint");
+      if ((await at.count()) !== 1) break;
+      last = (await at.getAttribute("data-act")) || "";
+      await at.click();
+    }
+    await finish(p);
+    return taps;
+  };
 
-  // タブレットは、攻撃と 守りを 切りかえずに 全部 見える
-  for (const [name, w, h] of [["an upright tablet", 820, 1106], ["a tablet on its side", 1180, 740]]) {
-    const { context, page: p } = await open(w, h);
-    const see = await p.evaluate(() => {
-      const inside = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
-      return { rows: [...document.querySelectorAll(".bb-row")].filter(inside).length, progs: document.querySelectorAll(".bb-prog").length, stage: inside(document.querySelector("#bb-canvas")) };
-    });
-    check(`on ${name}, the field and every baseball block fit on one screen`, see.rows === 9 && see.progs === 4 && see.stage, JSON.stringify(see));
+  for (const [name, w, h] of [["an upright tablet", 820, 1106], ["a tablet on its side", 1180, 740]]) for (const at of [5, 11]) {
+    const { context, page: p } = await open(w, h, { at });
+    const see = await p.evaluate(() => [".cl-tabs", ".cl-room", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl"].filter(q => { const r = document.querySelector("#ball-body " + q).getBoundingClientRect(); return !(r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth); }));
+    check(`on ${name}, the ${at > 5 ? "batting" : "fielding"} picture, the blocks, the program and the buttons fit on one screen`, see.length === 0, see.join());
     await context.close();
   }
 
-  // スマホで 1 試合 最後まで。時計を 早送り する
-  const { context, page: p } = await open(390, 664, 0, { clock: true });
-  const kanji = await p.evaluate(() => [...document.querySelectorAll("#yakyu-body *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY").map(n => n.data)));
-  check("every kanji on the baseball page has its reading", kanji.length === 0, kanji.join("/"));
-  const words = await p.evaluate(() => { const c = document.querySelector("#yakyu-body").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent.replace(/\s/g, ""); });
-  check("before the game, the page says baseball does not go just as programmed, and why that is fun",
-    words.includes("野球は、プログラムどおりにはいかない") && words.includes("本来のプログラミングとはちがう") && words.includes("必ず成功する作戦はない") && words.includes("それが野球の楽しさ"));
-  const first = await p.locator("#yakyu-body .bb-truth").evaluate(e => { const r = e.getBoundingClientRect(), c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach(x => x.remove()); return { text: c.textContent, seen: r.top >= 0 && r.bottom <= innerHeight }; });
-  check("a phone shows that baseball does not go just as programmed without scrolling", first.seen && first.text.includes("プログラムどおりにはいかない"), JSON.stringify(first));
-  await p.locator('[data-what="how"]').tap();
-  const rules = await p.locator("#bb-sheet").textContent();
-  check("how to play explains the letters on the scoreboard", rules.includes("ストライク") && rules.includes("アウト"));
-  await p.locator('#bb-sheet [data-m="close"]').tap();
-  check("closing how to play goes back to the blocks", !(await p.locator("#bb-sheet").isVisible()) && !(await p.locator("#bb-progs").evaluate(e => e.inert)));
-  check("the later teams are still closed", (await p.locator(".bb-teams button:disabled").count()) === 4);
-  // はじめに ブロックを 決める 時間が ある。自分で「プレイボール！」を 押すまで 始まらない
-  await p.locator("[data-plan]").tap();
-  await p.clock.runFor(8000);
-  const planned = await p.evaluate(() => ({ go: !!document.querySelector("#yakyu-body [data-go]"), turn: !!document.querySelector("#yakyu-body [data-turn]"), rows: document.querySelectorAll("#yakyu-body button.is-act").length, guide: document.querySelector("#bb-guide").textContent.length }));
-  check("baseball gives time to set the blocks before it starts", planned.go && !planned.turn && planned.rows > 2 && planned.guide > 10, JSON.stringify(planned));
-  // いつも 同じ 試合に する（11 対 0、31 球）
-  await p.evaluate(() => { const was = Math.random; Math.random = () => 0.57; document.querySelector("[data-go]").click(); Math.random = was; });
-  // 1 球ごとに 止まって 待つ。押さなければ、いくら 待っても 投げも 打ちも しない
-  await p.clock.runFor(4000);
-  const ask = p.locator("#yakyu-body [data-turn]");
-  const waiting = await ask.count(), lights = () => p.locator(".bb-row.is-yes").count();
-  await p.clock.runFor(30000);
-  check("no ball is thrown until you press", waiting === 1 && (await ask.count()) === 1 && (await lights()) === 0);
-  let lit = 0, fromBlocks = 0, pressed = 0, told = 0, swaps = 0;
-  for (let i = 0; i < 300 && !(await p.locator(".bb-res").count()); i += 1) {
-    if (await ask.count()) {
-      if (pressed) { const g = await p.locator("#bb-guide").textContent(); if (/アウト。/.test(g) && !/→/.test(g)) swaps += 1; else told += /→/.test(g) && (await p.locator(".bb-row.is-next").count()) === 1 ? 1 : 0; }
-      await ask.tap();
-      pressed += 1;
-    }
-    await p.clock.runFor(700);
-    const now = await p.evaluate(() => [document.querySelectorAll(".bb-row.is-yes").length, document.querySelectorAll(".bb-row.is-yes.is-no").length]);
-    lit += now[0];
-    fromBlocks += now[1];
+  // はじめての 子: 光って いる 所を 押して いくだけで、守備も バッティングも できる
+  const { context, page: p } = await open(390, 740, {}, { clock: true });
+  check("baseball first asks how to program this play", (await words(p)).includes("この場面、どう組む？"));
+  const shown = await p.evaluate(() => { const c = document.querySelector("#ball-body").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent; });
+  check("nothing on the page says the robot may not do as programmed", !/プログラムどおりには|失敗することも|成功率/.test(shown));
+  const start = await where(p);
+  await p.clock.runFor(5000);
+  check("the ball and the runner wait until you press start", start === (await where(p)) && (await mode(p)) === "edit");
+  let taps = await byLight(p);
+  check("following the light alone gets the first out", taps === 5 && (await words(p)).includes("プログラムの通りに動いたね") && (await saved(p)).best.front === 2, `${taps} ${await words(p)}`);
+  await p.locator('#ball-body [data-tab="bat"]').click();
+  check("the batting button opens the first batting play", (await words(p, "#ball-body .cl-name")).includes("1タイミング"), await words(p, "#ball-body .cl-name"));
+  taps = await byLight(p);
+  check("following the light alone gets the first hit", taps === 5 && (await saved(p)).best.timing === 2, `${taps} ${await words(p)}`);
+
+  // しくじりは、わけを 言って、その ブロックを 赤く する
+  const red = () => p.locator("#ball-body .cl-block.is-bad").count();
+  check("swinging too early says so on the block", (await tryIt(p, "wait", "swing")).includes("振るのが早い") && (await red()) === 1, await words(p));
+  check("not swinging says the ball went by", (await tryIt(p, "wait", "wait", "wait", "wait")).includes("球が通りすぎた"), await words(p));
+  await p.locator('#ball-body [data-tab="field"]').click();
+  check("going back to fielding opens the next play not done yet", (await words(p, "#ball-body .cl-name")).includes("2横のゴロ"), await words(p, "#ball-body .cl-name"));
+  check("reaching for a ball that is not there says so on the block", (await tryIt(p, "right", "catch")).includes("ここにボールはない") && (await red()) === 1, await words(p));
+  check("throwing without the ball says so", (await tryIt(p, "to1")).includes("ボールを持っていない"), await words(p));
+  check("being late says the runner got there first", (await tryIt(p, "left", "right", "right", "right", "down", "catch", "left", "to1")).includes("間に合わなかった"), await words(p));
+
+  // 同じ プログラムは、何回 やっても 同じ（100%）
+  const ends = new Set();
+  for (let i = 0; i < 5; i += 1) { await tryIt(p, "right", "down", "right", "catch", "to1"); ends.add((await words(p)) + (await where(p))); }
+  check("the same program does exactly the same every time", ends.size === 1 && [...ends][0].includes("できた！"), String(ends.size));
+
+  // 出された 答えで 全部の 場面が できる。答えでは 星は つかない
+  const poor = [];
+  for (let i = 0; i < PLAYS.length; i += 1) {
+    if (["front", "side", "timing"].includes(PLAYS[i])) continue;
+    await press(p, "rooms");
+    await p.locator(`#ball-body [data-room="${i}"]`).click();
+    await press(p, "hint");
+    await press(p, "hint");
+    await press(p, "answer");
+    await press(p, "start");
+    await finish(p);
+    if (!(await words(p)).includes("これが答え")) poor.push(PLAYS[i] + (await words(p)));
   }
-  check("every single ball waited for a press", pressed === 31, `${pressed} 回 押した`);
-  check("changing sides is said on its own, without the last ball", swaps > 1, `${swaps} 回`);
-  check("after every ball it says which block was used and what happened", told + swaps === 30, `${told} ＋ ${swaps} 回`);
-  check("a baseball game runs to its end, lighting up the blocks it uses", (await p.locator(".bb-res h3").count()) === 1 && lit > 3 && fromBlocks === 0, `${lit} 回 光った`);
-  const hidden = await p.evaluate(() => { const b = document.querySelector("#yakyu-body .bb-btns").getBoundingClientRect(); return [...document.querySelectorAll("#yakyu-body .bb-got span")].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > b.top + 1 && r.top < b.bottom; }).length; });
-  check("the buttons do not cover the new blocks after a win on a phone", (await p.locator(".bb-got span").count()) > 0 && hidden === 0, `${hidden} 個 隠れた`);
+  check("every play works with the answer it offers, and an answer earns no star", poor.length === 0 && Object.keys((await saved(p)).best).sort().join() === "front,side,timing", poor.join(" | "));
+
+  // ヒントは 考え方 → 組み方 → 答え の 順
+  await press(p, "rooms");
+  await p.locator('#ball-body [data-room="8"]').click();
+  await press(p, "clear");
+  await press(p, "hint");
+  const one = await words(p);
+  await press(p, "hint");
+  const two = await words(p);
+  check("the first hint is about how to think, the next about how to build", one.includes("数えてみよう") && !one.includes("7") && two.includes("数を7に") && (await p.locator('#ball-body [data-act="answer"]').count()) === 1, one + " / " + two);
+  check("trying to pick up the ball at every step is explained", await (async () => { await p.locator('#ball-body [data-tab="field"]').click(); await press(p, "rooms"); await p.locator('#ball-body [data-room="2"]').click(); return (await tryIt(p, "repeat", "left", "catch")).includes("1歩動くたびに"); })(), await words(p));
+
+  // センサーの 問いと 答え、数の 決め打ちは 2 球目で しくじる
+  await press(p, "rooms");
+  await p.locator('#ball-body [data-room="9"]').click();
+  await press(p, "step");
+  check("the batting sensor says what it found", (await words(p)) === "球が目の前に来た？ → いいえ", await words(p));
+  await press(p, "back");
+  check("a loop with nothing in it asks for a block this page has", (await tryIt(p, "forever")).includes("青いブロックを入れよう"), await words(p));
+  const guess = await tryIt(p, "wait", "wait", "wait", "swing");
+  check("counting works for the first ball only, and it says which ball went wrong", guess.startsWith("2球目：") && guess.includes("振るのが早い"), guess);
+
+  const small = await p.evaluate(() => [...document.querySelectorAll("#ball-body :is(button, a)")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
+  check("everything to press on the baseball page is at least 44px on a phone", small.length === 0, small.join());
+  const kanji = await p.evaluate(() => [...document.querySelectorAll("#ball-body *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY" && !e.closest(".sr-only")).map(n => n.data)));
+  check("every kanji on the baseball page has its reading", kanji.length === 0, kanji.join("/"));
   await context.close();
 
-  // 組みかえ
-  const edit = await open(390, 664, 2), ep = edit.page;
-  await ep.locator("[data-plan]").tap();
-  await ep.locator("[data-go]").tap();
-  await ep.locator(".is-bat .bb-slot.is-act").first().tap();
-  const still = async () => { const look = () => ep.evaluate(() => document.querySelector("#bb-canvas").toDataURL()), one = await look(); await ep.waitForTimeout(700); return one === await look(); };
-  await ep.waitForTimeout(1500);
-  check("the game stops at once while a child changes a block", (await ep.locator("#bb-sheet").isVisible()) && await still());
-  check("every condition and move has a short explanation", (await ep.locator("#bb-sheet .bb-choices button").count()) === (await ep.locator("#bb-sheet .bb-choices small").count()));
-  await ep.locator('#bb-sheet [data-v="pull"]').tap();
-  check("a changed block is kept", (await saved(ep)).prog.bat[0].do === "pull");
-  await ep.locator('.is-bat .bb-add').tap();
-  await ep.locator('#bb-sheet [data-m="close"]').tap();
-  check("closing without choosing leaves the blocks as they were", (await saved(ep)).prog.bat.length === 3);
-  await ep.locator('.is-bat .bb-add').tap();
-  await ep.locator('#bb-sheet [data-m="and"]').tap();
-  await ep.locator('#bb-sheet [data-v="s2"]').tap();
-  const added = (await saved(ep)).prog.bat;
-  check("an added block goes above the last one and can hold two conditions", added.length === 4 && added[2].if.length === 2 && !added[3].if, JSON.stringify(added));
-  await ep.locator('[data-row="bat-2"] .is-cond').first().tap();
-  await ep.locator('#bb-sheet [data-m="up"]').tap();
-  check("a block can be moved up", (await saved(ep)).prog.bat[1].if.length === 2);
-  await ep.locator("#tools-toggle").tap();
-  check("the sound, text and language buttons are all inside the ⋯ menu", await ep.evaluate(() => ["sound-toggle", "size-toggle", "ruby-toggle", "theme-toggle", "lang-select"].every(id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width >= 44 && r.left >= 0 && r.right <= innerWidth; })));
-  await ep.locator('[data-what="reset"]').tap();
-  const reset = (await saved(ep)).prog.bat.length;
-  await ep.locator('[data-what="undo"]').tap();
-  check("resetting the blocks can be taken back", reset === 3 && (await saved(ep)).prog.bat.length === 4);
-  await ep.touchscreen.tap(6, 640);
-  check("pressing outside closes the ⋯ menu", !(await ep.locator("#sound-toggle").isVisible()) && (await ep.locator("#tools-toggle").getAttribute("aria-expanded")) === "false");
-  await ep.locator('[data-tab="foe"]').tap();
-  check("the rival's blocks can be read but not changed", (await ep.locator(".bb-row").count()) > 4 && (await ep.locator(".bb-progs button").count()) === 0);
-  // 球が 動いて いる 途中で 抜ける
-  while (!(await ep.locator("#bb-speed").textContent()).includes("×1")) await ep.locator("#bb-speed").tap();
-  await ep.locator("#yakyu-body [data-turn]").tap();
-  await ep.evaluate(() => { location.hash = "#/"; });
-  await ep.waitForSelector("#view-pick:not(.is-hidden)");
-  await ep.evaluate(() => { location.hash = "#/program/yakyu"; });
-  await ep.waitForSelector("#view-yakyu:not(.is-hidden)");
-  // もどって きたら 止まって 待つ。押す 前に 投げたり 打ったり しては いけない
-  await ep.waitForTimeout(500);
-  const held = await drift(ep, "#bb-canvas", 1000);
-  check("coming back finds the same game, waiting for you to press go on", held < 3 && (await ep.locator("#yakyu-body [data-resume]").isVisible()) && (await ep.locator("#yakyu-body [data-go]").count()) === 0);
-  await ep.locator("#yakyu-body [data-resume]").tap();
-  const goes = await drift(ep, "#bb-canvas", 1000);
-  check("pressing go on carries the game on", goes > 5 && (await ep.locator("#bb-pause").isVisible()));
-  await ep.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
-  check("coming back from another app also waits", await ep.locator("#yakyu-body [data-resume]").isVisible());
-  // 新しい 版が 出て いたら、遊んで いる 最中は 読み直さず、つぎの 画面へ 移る ときに 新しく する
-  await ep.route("**/build.txt", r => r.fulfill({ body: "9999999999999" }));
-  await ep.evaluate(() => { window.__same = true; });
-  const seen = () => Promise.all([ep.waitForResponse("**/build.txt"), ep.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); })]);
-  await seen();
-  await ep.waitForTimeout(500);
-  check("a new version does not interrupt a game", await ep.evaluate(() => window.__same === true));
-  await ep.evaluate(() => { location.hash = "#/program"; });
-  await ep.waitForFunction(() => !window.__same && document.body?.dataset.ready === "1", null, { timeout: 30000 });
-  check("an old page renews itself on the next screen", (await ep.evaluate(() => location.hash)) === "#/program");
-  await ep.unroute("**/build.txt");
-  await ep.evaluate(() => { location.hash = "#/program/yakyu"; });
-  await ep.waitForSelector("#yakyu-body [data-plan]");
-  await ep.locator("#yakyu-body [data-plan]").tap();
-  await ep.locator("#yakyu-body [data-go]").tap();
-  await ep.locator('[data-tab="atk"]').tap();
-  await ep.locator('[data-what="quit"]').tap();
-  await ep.locator("#tools-toggle").tap();
-  await ep.locator('[data-what="open"]').tap();
-  check("opening every team keeps the child's own blocks", (await ep.locator(".bb-teams button:disabled").count()) === 0 && (await saved(ep)).prog.bat.length === 4 && (await saved(ep)).openProg.bat.length === 3);
-  const small = await ep.evaluate(() => [...document.querySelectorAll("#yakyu-body button")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
-  check("everything to press on the baseball page is at least 44px on a phone", small.length === 0, small.join());
-  await edit.context.close();
+  // 光って いる 所は、スクロールしなくても いつも 見える
+  for (const [name, w, h] of [["a phone", 390, 740], ["an upright tablet", 820, 1106]]) for (const at of [3, 9]) {
+    const { context, page: p } = await open(w, h, { at });
+    const lost = [];
+    for (let i = 0; i < 20; i += 1) {
+      const light = p.locator("#ball-body .is-hint");
+      if ((await light.count()) !== 1) break;
+      await p.waitForTimeout(600);
+      if (!(await light.evaluate(e => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint((r.left + r.right) / 2, r.bottom - 5)); }))) lost.push(i);
+      if ((await light.getAttribute("data-act")) === "start") { lost.push(...(i >= 4 ? [] : ["短い"])); break; }
+      await light.evaluate(e => e.click());
+    }
+    check(`on ${name}, whatever is lit is in view (${at > 5 ? "batting" : "fielding"})`, lost.length === 0, lost.join());
+    await context.close();
+  }
 
-  // こわれた 記録でも 開く
-  const broken = await newPage(390, 664);
-  await broken.context.addInitScript(() => localStorage.setItem("baseball.v1", '{"wins":"x","prog":{"bat":[{"do":"zzz"}]},"speed":99}'));
-  await broken.page.goto(`${BASE}#/program/yakyu`, { waitUntil: "domcontentloaded" });
-  await broken.page.waitForSelector(".bb-go", { timeout: 30000 });
-  await broken.page.locator("[data-plan]").click();
-  check("a broken baseball record starts afresh", (await broken.page.locator(".is-bat .bb-row").count()) === 3);
+  // 前の 場面で 作った 形から 始まり、足りない 所が 次に 入る 所に なって いる
+  const next = await open(820, 1106, { at: 4 });
+  check("the play after “Right or left?” starts from what was built there", (await next.page.locator("#ball-body .cl-block").count()) === 6 && (await next.page.locator("#ball-body .cl-block .cl-slot.is-here").count()) > 0);
+  await next.context.close();
+
+  // スマホ: 動かして いる 間は 1 画面。ほかの 画面から もどると 止まって 待つ。ことばを 変えても 開き直しても 残る
+  const phone = await open(390, 664, { at: 5, speed: 1 }), sp = phone.page;
+  await press(sp, "hint");
+  await press(sp, "hint");
+  await press(sp, "answer");
+  await press(sp, "start");
+  await sp.waitForTimeout(1500);
+  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on > .cl-head"].filter(q => { const e = document.querySelector("#ball-body " + q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
+  check("on a phone the field, the program and the buttons are all in view while it runs", out.length === 0, out.join());
+  await sp.evaluate(() => { location.hash = "#/program"; });
+  await sp.waitForTimeout(300);
+  await sp.evaluate(() => { location.hash = "#/program/yakyu"; });
+  await sp.waitForSelector("#view-ball:not(.is-hidden)");
+  const held = await where(sp);
+  await sp.waitForTimeout(1500);
+  check("coming back finds the baseball robot where it was, waiting", (await mode(sp)) === "pause" && held === (await where(sp)));
+  await press(sp, "go");
+  await sp.waitForTimeout(1500);
+  check("pressing go on carries the baseball robot on", held !== (await where(sp)));
+  await sp.locator("#tools-toggle").click();
+  await sp.locator("#lang-select").selectOption("en");
+  check("changing the language halfway keeps the baseball program", (await words(sp, "#ball-body .cl-prog h3")) === "Program" && (await sp.locator("#ball-body .cl-block").count()) === 11);
+  await sp.reload({ waitUntil: "domcontentloaded" });
+  await sp.waitForSelector("#ball-body .cl-ctl", { timeout: 30000 });
+  check("the baseball program is still there after opening the page again", (await sp.locator("#ball-body .cl-block").count()) === 11 && (await mode(sp)) === "edit");
+  await phone.context.close();
+
+  // キーボードと 読み上げ
+  const keys = await open(1180, 740), kp = keys.page;
+  for (const [k, n] of [["down", 2], ["catch", 1], ["to1", 1]]) { await kp.locator(`#ball-body [data-add="${k}"]`).focus(); for (let i = 0; i < n; i += 1) await kp.keyboard.press("Enter"); }
+  check("the play is described in words", /ロボットは左から4番目、上から3番目。ボールは左から4番目、上から5番目。ランナーは一塁へ走り、あと6で着く/.test(await kp.locator("#ball-body .cl-room").getAttribute("aria-label")), await kp.locator("#ball-body .cl-room").getAttribute("aria-label"));
+  await kp.locator('#ball-body [data-act="start"]').focus();
+  await kp.keyboard.press("Enter");
+  await kp.waitForSelector('#ball-body[data-mode="end"]', { timeout: 20000 });
+  check("a play can be done with the keyboard alone, and the result is announced", (await kp.locator("#ba-guide").getAttribute("role")) === "status" && (await words(kp)).includes("できた！"));
+  await keys.context.close();
+
+  const broken = await open(390, 664, '{"at":99,"best":"q","speed":99,"prog":{"front":[{"t":"zzz"}]}}');
+  check("a broken baseball record starts afresh", (await broken.page.locator("#ball-body .cl-block").count()) === 0 && (await words(broken.page)).includes("この場面、どう組む？"));
   await broken.context.close();
 }
 

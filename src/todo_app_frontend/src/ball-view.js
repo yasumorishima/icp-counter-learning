@@ -58,7 +58,7 @@ function drawBat({ pitch }) {
   const last = pitch.length - 1, X = i => HIT + (last - i) * GAP, W = 820;
   const path = [...pitch].map((h, i) => [X(i), levelY(Number(h))]);
   return `<svg viewBox="0 0 ${W} 560" class="cl-room ba-bat" role="img">
-    <rect width="${W}" height="560" rx="26" fill="#a9dcf7"/><path d="M0 420H${W}V534q0 26-26 26H26q-26 0-26-26z" fill="#5bbb73"/><ellipse cx="180" cy="502" rx="160" ry="36" fill="#d9a869"/><ellipse cx="750" cy="498" rx="78" ry="28" fill="#d9a869"/>
+    <rect width="${W}" height="560" rx="26" fill="#a9dcf7"/><path d="M0 420H${W}V534q0 26-26 26H26q-26 0-26-26z" fill="#5bbb73"/><ellipse cx="180" cy="502" rx="160" ry="36" fill="#d9a869"/><ellipse cx="752" cy="498" rx="62" ry="28" fill="#d9a869"/>
     <rect x="${HIT - 36}" y="${levelY(1) - 28}" width="72" height="166" rx="12" fill="#fff6d2" stroke="#d99a00" stroke-width="5" stroke-dasharray="12 7"/>
     <path d="M${path.map(p => p.join(" ")).join("L")}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="2 13" stroke-linecap="round"/>
     ${path.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="17" fill="${LOOK[+(i === last)]}" fill-opacity="0.75" stroke="#38344f" stroke-width="2.500"/>`).join("")}
@@ -78,7 +78,7 @@ function placeBat(svg, { pitch }, p, steps, ms) {
   swing.style.transitionDuration = Math.min(ms, 160) + "ms";
   swing.style.transform = `rotate(${swung ? 0 : -72}deg)`;
   const gone = p?.kind === "look" || p?.kind === "take";
-  const ball = p?.kind === "hit" ? [760, -70] : gone ? [30, levelY(at.h)] : [HIT + (last - at.t) * GAP, levelY(at.h)];
+  const ball = p?.kind === "hit" ? [770, 60] : gone ? [30, levelY(at.h)] : [HIT + (last - at.t) * GAP, levelY(at.h)];
   move(g("ball"), ...ball, p?.kind === "hit" ? ms * 1.8 : ms);
 }
 

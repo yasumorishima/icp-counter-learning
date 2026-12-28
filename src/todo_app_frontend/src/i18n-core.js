@@ -11,7 +11,7 @@ export const coreEn = {
   // --- サイト全体 ---
   c_siteName: "Learning Site",
   c_metaDesc:
-    "Math drills for grades 1-6, programming with blocks, a baseball game you play with blocks, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
+    "Math drills for grades 1-6, programming with blocks, a robot vacuum and a baseball robot to program, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
   c_ogDesc: "No ads, no sign-up. Your records stay on your device.",
 
   // --- ヘッダー ---
@@ -200,7 +200,7 @@ export const coreEn = {
 export const coreJa = {
   // --- サイト全体 ---
   c_siteName: "学習《がくしゅう》サイト",
-  c_metaDesc: "小学《しょうがく》1〜6年《ねん》の算数《さんすう》ドリル、ブロックをつないで動《うご》かすプログラミング、ブロックで選手《せんしゅ》を動《うご》かす野球《やきゅう》、一人《ひとり》で遊《あそ》べる将棋《しょうぎ》、今《いま》の星空《ほしぞら》をそのまま映《うつ》す空《そら》。広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけに残《のこ》ります。",
+  c_metaDesc: "小学《しょうがく》1〜6年《ねん》の算数《さんすう》ドリル、ブロックをつないで動《うご》かすプログラミング、掃除《そうじ》ロボットと野球《やきゅう》ロボットのプログラミング、一人《ひとり》で遊《あそ》べる将棋《しょうぎ》、今《いま》の星空《ほしぞら》をそのまま映《うつ》す空《そら》。広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけに残《のこ》ります。",
   c_ogDesc: "広告《こうこく》なし、登録《とうろく》なし。記録《きろく》は端末《たんまつ》の中《なか》だけ。",
 
   // --- ヘッダー ---

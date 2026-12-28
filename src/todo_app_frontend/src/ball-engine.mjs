@@ -53,12 +53,19 @@ function bat({ pitch }) {
         const why = s.t < last ? "early" : wide() ? "chase" : h() !== s.bat ? "height" : "";
         return why ? { kind: "miss", why } : { kind: "hit", why: "clean" };
       }
+      // いちばん 上・下より 先へは 動かない。動かなかった ことを 言う
+      const kind = t === "higher" && s.bat === 1 ? "top" : t === "lower" && s.bat === 3 ? "bottom" : t;
       if (t === "higher") s.bat = Math.max(1, s.bat - 1);
       if (t === "lower") s.bat = Math.min(3, s.bat + 1);
-      if (s.t < last) { s.t += 1; return {}; }
+      if (s.t < last) { s.t += 1; return { kind }; }
       return wide() ? { kind: "take", why: "clean" } : { kind: "look", why: "look" };
     },
   };
 }
 
-export const run = (prog, sets) => runAll(prog, sets, set => (set.pitch ? bat(set) : field(set)));
+export function run(prog, sets) {
+  const got = runAll(prog, sets, set => (set.pitch ? bat(set) : field(set)));
+  // くり返しの 中で 1 歩ごとに 捕ろうと して いる ときは、歩数では なく 捕る 場所が ちがう
+  if (got.end.why === "nocatch" && got.steps.at(-1).loops.length) got.end.why = "tooSoon";
+  return got;
+}

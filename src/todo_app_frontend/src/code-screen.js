@@ -10,6 +10,7 @@
  *   p / body / key … ことばの 頭（cl・ba）・描く 所の id・端末に のこす 名前
  *   stages … 場面。{ id, group, lead, use, par, best } と、sets(stage) が 返す 1 つずつの 場面
  *   run(prog, sets) … 計算、icon … ブロックの 絵、sets / draw / place / info / label … 場面・絵・絵の 下の 数・読み上げの 説明
+ *   think … ヒントを 2 段に するか（1 つめは 考え方だけ）、stages の start … はじめから 入れて おく 形
  *   groups … 場面の 分け方、tabs … 分け方を ボタンで 出すか、link … となりの 画面への リンク
  */
 import { currentLang, t, th, tm } from "./i18n";
@@ -48,7 +49,7 @@ export function createCode(game) {
   /** 組んで いる プログラム・次に 入る 所・選んで いる ブロック・1 つ 前まで */
   let prog, at, picked = 0, past = [], nextId = 1;
   /** mode: edit（始める 前）/ run / pause / end。step は 見せ終わった 手順の 数 */
-  let mode = "edit", plan = null, step = 0, timer = 0, shown = -1;
+  let mode = "edit", plan = null, step = 0, timer = 0, tall = 0, lit = "", shown = -1;
   let hint = 0, sheet = false, note = "";
 
   function load() {
@@ -69,15 +70,19 @@ export function createCode(game) {
     try { localStorage.setItem(game.key, JSON.stringify(save)); } catch (error) { /* のこせなくても 遊べる */ }
   }
 
+  /** 答えの 前に 出す ヒントの 数。2 つ ある 遊びは、1 つめが 考え方だけ（_k_）、2 つめが 組み方（_h_） */
+  const HINTS = game.think ? 2 : 1;
   const stage = () => ROOMS[save.at];
   const q = sel => root.querySelector(sel);
   const listAt = c => (c.p ? find(prog, c.p)?.[c.k] : prog);
 
   function openRoom(i) {
     save.at = i;
-    prog = safe(save.prog[stage().id] || [], KEYS) || [];
+    // start が ある 場面は、前の 場面で 作った 形から 始める（同じ ものを 何度も 組み直させない）
+    const kept = save.prog[stage().id], from = !kept && stage().start;
+    prog = from ? build(from) : safe(kept || [], KEYS) || [];
     nextId = 1 + Math.max(0, ...ids(prog));
-    at = tail();
+    at = from ? hole(prog) || tail() : tail();
     picked = 0; past = []; hint = 0; sheet = false; note = "";
     rewind();
     store();
@@ -87,6 +92,20 @@ export function createCode(game) {
   function tail() {
     let c = { p: 0, k: "a", i: prog.length };
     for (let b = prog.at(-1); b?.t === "forever"; b = b.a.at(-1)) c = { p: b.id, k: "a", i: b.a.length };
+    return c;
+  }
+
+  /** 空いて いる はじめの 所。無ければ いちばん 奥の「ちがうなら」の 終わり */
+  function hole(list) {
+    for (const b of list) for (const k of ["a", "b"]) {
+      if (!b[k]) continue;
+      if (!b[k].length) return { p: b.id, k, i: 0 };
+      const got = hole(b[k]);
+      if (got) return got;
+    }
+    if (list !== prog) return null;
+    let c = null;
+    for (let b = list.at(-1); b?.a; b = b[c.k].at(-1)) c = { p: b.id, k: b.b ? "b" : "a", i: (b.b || b.a).length };
     return c;
   }
 
@@ -155,18 +174,19 @@ export function createCode(game) {
     plan = game.run(prog, game.sets(stage()));
     step = 0;
     if (plan.end.why !== "empty") return true;
-    plan = null; note = "cl_e_empty";
+    plan = null; note = w("e_empty");
     return false;
   }
 
-  /** 手順を 1 つ 見せる。終わったら false */
+  /** 手順を 1 つ 見せる。さいごの 手順は、動き終わる（球が 着く）のを 待って から 結果を 出す */
   function forward() {
-    if (step >= plan.steps.length) return finish();
+    clearTimeout(timer);
+    if (step >= plan.steps.length) { finish(); return false; }
     step += 1;
-    const p = plan.steps[step - 1];
-    if (game.good(p)) sounds.tick();
-    if (step >= plan.steps.length) return finish();
-    return true;
+    if (game.good(plan.steps[step - 1])) sounds.tick();
+    if (step < plan.steps.length) return true;
+    timer = setTimeout(() => { finish(); paint(); }, MS.act / save.speed);
+    return false;
   }
 
   function finish() {
@@ -178,7 +198,6 @@ export function createCode(game) {
     if (plan.end.why === "clean") sounds.finish();
     else sounds.wrong();
     store();
-    return false;
   }
 
   function tick() {
@@ -205,7 +224,7 @@ export function createCode(game) {
     rooms() { sheet = true; },
     tab(g) { if (stage().group !== g) openRoom(ROOMS.findIndex(s => s.group === g && !save.best[s.id]) + 1 ? ROOMS.findIndex(s => s.group === g && !save.best[s.id]) : ROOMS.findIndex(s => s.group === g)); },
     close() { sheet = false; },
-    hint() { hint = 1; note = ""; },
+    hint() { hint += 1; note = ""; },
     answer() { edit(); prog = build(stage().best); nextId = 1 + Math.max(...ids(prog)); at = tail(); save.seen[stage().id] = true; picked = 0; hint = 0; },
     undo, clear() { edit(); prog = []; at = { p: 0, k: "a", i: 0 }; picked = 0; },
   };
@@ -231,7 +250,7 @@ export function createCode(game) {
     const num = b.n ? `<span class="cl-num"><button type="button" data-num="-1" data-id="${b.id}" class="${glow(go?.what === "less" && go.id === b.id)}" aria-label="${t("cl_less")}"${b.n <= REPEAT[0] ? " disabled" : ""}>−</button><b>${b.n}</b><button type="button" data-num="1" data-id="${b.id}" class="${glow(go?.what === "more" && go.id === b.id)}" aria-label="${t("cl_more")}"${b.n >= REPEAT[1] ? " disabled" : ""}>＋</button><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
     const says = loop ? `<i class="cl-say">${th("cl_turnNo", loop.i)}</i>` : lit && now.kind === "check" ? `<i class="cl-say${now.yes ? "" : " is-no"}">${th(now.yes ? "cl_yes" : "cl_no")}</i>` : "";
     const head = `<div class="cl-head">${num}<button type="button" class="cl-main" data-pick="${b.id}" aria-pressed="${picked === b.id}">${iconOf(key)}${name}</button>${says}${picked === b.id ? `<button type="button" class="cl-del" data-del="${b.id}">${svg("del")}<span>${th("cl_del")}</span></button>` : ""}</div>`;
-    const cls = `cl-block is-${b.a ? b.t : `act is-${b.t}`}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
+    const cls = `cl-block is-${b.t}${b.a ? "" : " is-act"}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
     const mid = b.b ? `<div class="cl-else">${th("cl_b_else")}</div>${listHtml(b.b, b.id, "b", go, now, nameOf({ t: "else" }))}` : "";
     return `<li class="${cls}" data-block="${b.id}">${head}${b.a ? listHtml(b.a, b.id, "a", go, now, nameOf(b)) + mid : ""}</li>`;
   }
@@ -258,14 +277,14 @@ export function createCode(game) {
   const starHtml = n => `<span class="cl-stars" aria-hidden="true">${[1, 2].map(i => (n >= i ? "★" : "☆")).join("")}</span>`;
 
   function guideHtml(now, go) {
-    if (hint && (mode === "edit" || mode === "end")) return th(w("h_" + stage().id));
+    if (hint && (mode === "edit" || mode === "end")) return th(w((hint < HINTS ? "k_" : "h_") + stage().id));
     if (note) return th(note);
     if (mode === "end") {
       const e = plan.end, where = game.sets(stage()).length > 1 && e.why !== "clean" ? th(w("e_room"), e.room + 1) : "";
       if (e.why === "clean" && save.seen[stage().id]) return th(w("e_shown"));
       if (e.why === "idle" && e.said) return where + th(e.said.yes ? "cl_e_idleYes" : "cl_e_idleNo");
       if (e.why === "clean") return count(prog) <= stage().par ? th(w(stage().use.includes("repeat") ? "e_clean2" : "e_clean")) : th(w("e_cleanLong"), count(prog), stage().par);
-      return where + th(["idle", "empty"].includes(e.why) ? "cl_e_" + e.why : w("e_" + e.why), e.left);
+      return where + th(w("e_" + e.why), e.left);
     }
     if (now) {
       if (now.kind === "check") return `${th(w("q_" + now.c))} → <b>${th(now.yes ? "cl_yes" : "cl_no")}</b>`;
@@ -317,7 +336,12 @@ export function createCode(game) {
     // 走って いる 間は 1 マスごとに 読み上げない（1つずつ・終わりは 読む）
     guide.setAttribute("aria-live", mode === "run" ? "off" : "polite");
     guide.className = "cl-guide" + (mode === "end" ? (plan.end.why === "clean" ? " is-good" : " is-poor") : "");
-    const words = `<span>${guideHtml(now, go)}</span>${mode === "edit" || (mode === "end" && plan.end.why !== "clean") ? `<button type="button" class="cl-btn cl-hint" data-act="${hint ? "answer" : "hint"}">${th(hint ? "cl_answer" : "cl_hint")}</button>` : ""}`;
+    const words = `<span>${guideHtml(now, go)}</span>${mode === "edit" || (mode === "end" && plan.end.why !== "clean") ? `<button type="button" class="cl-btn cl-hint" data-act="${hint >= HINTS ? "answer" : "hint"}">${th(hint >= HINTS ? "cl_answer" : hint ? "cl_hint2" : "cl_hint")}</button>` : ""}`;
+    // 始めた とたんに 文が 短く なって 絵の 大きさが 変わると、動きはじめを 見失う。組んで いた ときの 高さを 保つ
+    if (mode === "edit") guide.style.minHeight = "";
+    else if (!tall) tall = guide.offsetHeight;
+    if (mode === "edit") tall = 0;
+    else if (innerWidth >= 760) guide.style.minHeight = tall + "px";
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
     fill(q(".cl-ctl"), controls(go));
     fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${/^(if|repeat|forever)/.exec(k)?.[0] || "act"}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${iconOf(k)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
@@ -326,15 +350,30 @@ export function createCode(game) {
       <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>
       <div${mode === "run" ? " inert" : ""}>${listHtml(prog, 0, "a", go, now)}</div>${mode === "edit" && size > 1 && !go ? `<p class="cl-tip">${th("cl_tip")}</p>` : ""}`;
     view.scrollTop = top;
-    const eye = view.querySelector(mode === "end" ? ".is-bad > .cl-head" : now ? ".is-on > .cl-head" : ".cl-slot.is-here");
+    const eye = view.querySelector(mode === "end" ? ".is-bad > .cl-head" : now ? ".is-on > .cl-head" : view.querySelector(".cl-list .is-hint") ? ".cl-list .is-hint" : ".cl-slot.is-here");
     if (eye) show(view, eye);
     fill(q(".cl-over"), sheet ? sheetHtml() : "");
     focusBack(held);
+    follow(go);
+  }
+
+  /** 「光って いる 所を 押そう」と 言うからには、光った 所を かならず 見える 所に 出す（下に 貼り付いた ボタンの かげも よける） */
+  function follow(go) {
+    const key = go ? JSON.stringify([save.at, go.what, go.key, go.at, go.id]) : "";
+    if (key === lit) return;
+    lit = key;
+    const el = q(".is-hint"), bar = q(".cl-ctl");
+    if (!el || sheet || bar.contains(el)) return;
+    if (q(".cl-shelf").contains(el)) show(q(".cl-shelf"), el, 0);
+    const r = el.getBoundingClientRect(), end = getComputedStyle(bar).position === "sticky" ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
+    const top = document.querySelector("header")?.getBoundingClientRect().bottom || 0;
+    if (r.bottom > end - 10) scrollBy({ top: r.bottom - end + 24, behavior: "smooth" });
+    else if (r.top < Math.max(0, top)) scrollBy({ top: r.top - Math.max(0, top) - 16, behavior: "smooth" });
   }
 
   /** 欄の 中だけを 動かして 見える 所へ（ページは 動かさない） */
-  function show(view, el) {
-    const v = view.getBoundingClientRect(), r = el.getBoundingClientRect(), head = 52;
+  function show(view, el, head = 52) {
+    const v = view.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (r.bottom > v.bottom - 8) view.scrollTop += r.bottom - v.bottom + 16;
     else if (r.top < v.top + head) view.scrollTop += r.top - v.top - head;
   }
@@ -406,6 +445,7 @@ export function createCode(game) {
   /** ほかの 画面へ 移ったら 止める。もどると 同じ 所で 止まって 待つ */
   function stop() {
     if (!active) return;
+    clearTimeout(timer);
     if (mode === "run") act.pause();
     active = false;
   }

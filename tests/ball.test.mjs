@@ -44,6 +44,7 @@ check("捕る 前には 投げられない", why(["right", "to1"], f) === "nobal
 check("ちがう ベースへ 投げると アウトに ならない", why(["right", "catch", "to1"], h) === "wrong" && why(["right", "catch", "toH"], f) === "wrong");
 check("寄り道すると 間に 合わない", why(["left", "right", "right", "catch", "left", "to1"], f) === "late");
 check("ちょうどの 時間なら 間に 合う", why(["left", "right", "right", "catch", "to1"], f) === "clean");
+check("1 歩ごとに 捕ろうと したら、歩数では なく 場所が ちがうと 言う", why([["repeat", 5, ["right", "catch"]]], [{ at: [0, 2], ball: [4, 2], to: "1", time: 9 }]) === "tooSoon");
 check("はしから 出ない", why([["repeat", 5, ["up"]]], f) === "edge");
 check("投げずに 終わると のこる", why(["right", "catch"], f) === "left");
 const b = [{ pitch: "222" }];
@@ -51,6 +52,14 @@ check("早く 振ると 当たらない", why(["wait", "swing"], b) === "early")
 check("振らずに いると 見のがす", why(["wait", "wait", "wait"], b) === "look");
 check("高さが ちがうと 当たらない", why(["higher", "wait", "swing"], b) === "height");
 check("ボール球は 振らなければ よい", why(["wait", "wait", "wait"], [{ pitch: "100" }]) === "clean" && why(["wait", "wait", "swing"], [{ pitch: "100" }]) === "chase");
+{
+  const up = run(build(["higher", "higher", "lower", "lower", "lower"]), [{ pitch: "2222222" }]).steps.map(x => x.kind).join();
+  check("動かなかった バットを「上げた」「下げた」と 言わない", up === "higher,top,lower,lower,bottom", up);
+}
+for (const s of PLAYS.filter(x => x.start)) {
+  const part = build(s.start), used = JSON.stringify(part).match(/"t":"\w+"(,"c":"\w+")?/g).map(x => keyOf(JSON.parse("{" + x + "}")));
+  check(s.id + ": はじめから 入れて おく 形だけでは、まだ できない", run(part, s.sets).end.why !== "clean" && count(part) < s.par && used.every(k => s.use.includes(k)));
+}
 check("バットは 上と 下で 止まる", run(build(["higher", "higher", "higher"]), [{ pitch: "22222" }]).steps.at(-1).bat === 1);
 check("動かない「もし」の くり返しは すぐ 止まる", why([["forever", [["if", "near", ["swing"], []]]]], b) === "idle");
 
