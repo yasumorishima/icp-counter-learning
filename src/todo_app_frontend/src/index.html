@@ -49,7 +49,7 @@
                 <span class="brand-text" data-t="c_siteName">学習サイト</span>
             </a>
             <div class="header-tools">
-                <!-- 野球と 掃除ロボットでは、ここを「⋯」に たたむ（#game-more は その 画面だけの ボタン。block-screen.js） -->
+                <!-- 掃除ロボットと 野球ロボットでは、ここを「⋯」に たたむ -->
                 <div class="tools-list" id="tools-list">
                 <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="音">
                     <span id="sound-mark">♪</span>
@@ -73,7 +73,6 @@
                     <span class="sr-only" data-t="c_language">Language</span>
                     <select id="lang-select"></select>
                 </label>
-                <div id="game-more" class="game-more"></div>
                 </div>
                 <button type="button" id="tools-toggle" class="icon-btn tools-toggle" data-t-aria="c_tools" aria-label="設定" aria-expanded="false" aria-controls="tools-list">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 12v.01M12 12v.01M19 12v.01"/></svg>
@@ -139,7 +138,7 @@
                         <li data-t="c_a11yAsobi">遊び＝タブで移り、エンターかスペースでさわれます。もぐらと風船は、出たときに音が鳴ります</li>
                         <li data-t="c_a11yProgram">プログラミング＝ブロックは矢印キーで移り、エンターで選んで動かせます。せりふは読み上げにも流れます</li>
                         <li data-t="c_a11yRobo">掃除ロボット＝ブロックは全部ボタンです。タブで移り、エンターで入れます。部屋の様子と結果は読み上げにも流れます</li>
-                        <li data-t="c_a11yYakyu">ブロック野球＝条件も動きもボタンです。タブで移り、エンターで選びます。打席の結果は読み上げにも流れます</li>
+                        <li data-t="c_a11yYakyu">野球ロボット＝ブロックは全部ボタンです。タブで移り、エンターで入れます。ボールの場所や高さと結果は読み上げにも流れます</li>
                         <li data-t="c_a11yShogi">将棋＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
                         <li data-t="c_a11ySound">音は上の音符ボタンで切れます。文字の大きさは、そのとなりで3段階です</li>
                     </ul>
@@ -182,8 +181,8 @@
                                 <path d="M16.5 23l7-3M19.5 31l7.5-1.5M19.5 41l7.5 1.5M16.5 49l7 3M55.5 23l-7-3M52.500 31l-7.500-1.500M52.500 41l-7.500 1.500M55.500 49l-7 3" stroke="#e0402f" stroke-width="2.400"/>
                             </svg>
                         </span>
-                        <b class="pick-name" data-t="c_pickYakyu">野球</b>
-                        <span class="pick-note" data-t="c_pickYakyuNote">ブロックで選手を動かして、試合をする</span>
+                        <b class="pick-name" data-t="c_pickYakyu">野球ロボット</b>
+                        <span class="pick-note" data-t="c_pickYakyuNote">守備とバッティングの動きを組む</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                 </div>
@@ -210,15 +209,15 @@
                 <div id="clean-body" class="cl"></div>
             </section>
 
-            <!-- 中身は baseball.js が 組み立てる（開いた ときだけ 読み込む） -->
-            <!-- ============ ブロック野球 ============ -->
-            <section id="view-yakyu" class="view is-hidden">
-                <h2 class="sr-only" data-t="bb_title">ブロック野球</h2>
-                <div id="yakyu-wait" class="panel panel-center is-hidden" role="status">
-                    <p id="yakyu-wait-text"></p>
-                    <button type="button" id="yakyu-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
+            <!-- 中身は ball.js が 組み立てる（開いた ときだけ 読み込む） -->
+            <!-- ============ 野球ロボット ============ -->
+            <section id="view-ball" class="view is-hidden">
+                <h2 class="sr-only" data-t="ba_title">野球ロボット</h2>
+                <div id="ball-wait" class="panel panel-center is-hidden" role="status">
+                    <p id="ball-wait-text"></p>
+                    <button type="button" id="ball-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
                 </div>
-                <div id="yakyu-body" class="bb"></div>
+                <div id="ball-body" class="cl"></div>
             </section>
 
             <!-- ============ しょうぎ ============ -->

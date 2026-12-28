@@ -2,7 +2,13 @@
  * 掃除ロボット（clean-engine・clean-rooms）の 検算。画面は 使わない。
  * どの 部屋も お手本で きれいに なる・同じ プログラムなら 同じ 動き・終わらない ことが 無い・家具を すりぬけない、を 見る。
  */
-import { BATTERY, ROOMS, build, count, keyOf, lead, readRoom, run, safe, stars } from "../src/todo_app_frontend/src/clean-engine.mjs";
+import { BATTERY, readRoom, run } from "../src/todo_app_frontend/src/clean-engine.mjs";
+import { ROOMS } from "../src/todo_app_frontend/src/clean-rooms.mjs";
+import { build, count, keyOf, lead, safe as reread } from "../src/todo_app_frontend/src/code-engine.mjs";
+
+const safe = x => reread(x, ROOMS.at(-1).use);
+/** 星: 全部 きれいに したら 1 つ、めあての 数 以内の ブロックなら もう 1 つ */
+const stars = (prog, s) => (run(prog, s.rooms).end.why !== "clean" ? 0 : count(prog) <= s.par ? 2 : 1);
 
 let n = 0, bad = 0;
 const check = (name, ok, more = "") => { n += 1; if (!ok) { bad += 1; console.log("FAIL  " + name + "  " + more); } };

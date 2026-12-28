@@ -1,6 +1,6 @@
 /**
- * 掃除ロボットの ことば。
- *   cl_b_ = ブロック、cl_r_ = 部屋の 名前、cl_g_ = 部屋の めあて、cl_h_ = ヒント、cl_s_ = 動いて いる ときの 説明、cl_e_ = 終わった ときの 文
+ * 掃除ロボットの ことば。くり返す・スタートなど、野球ロボットと 共通の ものも ここ（野球だけの ものは i18n-ball の ba_）。
+ *   cl_b_ = ブロック、cl_r_ = 部屋の 名前、cl_g_ = 部屋の めあて、cl_h_ = ヒント、cl_s_ = 動いて いる ときの 説明、cl_q_ = センサーの 問い、cl_e_ = 終わった ときの 文
  */
 export const cleanEn = {
   cl_title: "Robot vacuum", cl_loading: "Getting the robot vacuum ready…",
@@ -14,7 +14,7 @@ export const cleanEn = {
   cl_shelf: "Tap blocks to build the program", cl_prog: "Program", cl_here: "The next block goes here", cl_put: "Put it here", cl_putIn: "Put a block in “{0}”", cl_putEnd: "Put a block at the end",
   cl_undo: "Undo", cl_clear: "Clear all", cl_del: "Remove", cl_more: "One more time", cl_less: "One time less", cl_full: "That is as many blocks as fit. Repeat can make it shorter.",
   cl_start: "Start", cl_step: "One step", cl_pause: "Stop", cl_go: "Go on", cl_back: "Back to the start", cl_speed: "Speed ×{0}", cl_nextRoom: "Next room", cl_again: "Watch again", cl_fix: "Back to the start and fix it",
-  cl_hint: "Hint", cl_answer: "Answer", cl_count: "{0} blocks (two stars: up to {1})", cl_battery: "Battery {0}", cl_dirt: "Dust left {0}", cl_roomOf: "Room {0} of {1}",
+  cl_hint: "Hint", cl_hint2: "More", cl_answer: "Answer", cl_count: "{0} blocks (two stars: up to {1})", cl_battery: "Battery {0}", cl_dirt: "Dust left {0}", cl_roomOf: "Room {0} of {1}",
   cl_stage: "The room from above. Robot: column {0}, row {1}, facing {2}. Dust left: {3}", cl_d0: "up", cl_d1: "right", cl_d2: "down", cl_d3: "left",
   cl_r_line: "Straight on", cl_g_line: "The robot vacuum only does what your blocks say. Clean up all 3 bits of dust.",
   cl_r_corner: "Around the corner", cl_g_corner: "Go on, turn, go on. “Right” means the robot's right.",
@@ -42,7 +42,7 @@ export const cleanEn = {
   cl_h_house: "The program from “Side paths” works as it is.",
   cl_lead: "Tap the glowing block.", cl_leadSlot: "Tap the glowing space. The next block will go there.", cl_leadNum: "Tap the glowing + until the number is {0}.", cl_leadLess: "Tap the glowing − until the number is {0}.", cl_leadGo: "Done! Tap Start and watch it move.",
   cl_s_fwd: "Went forward 1.", cl_s_ate: "Went forward 1 and picked up dust!", cl_s_right: "Turned right.", cl_s_left: "Turned left.",
-  "cl_s_wall": "A wall ahead?", "cl_s_sright": "Is the right open?", "cl_s_sleft": "Is the left open?", cl_yes: "Yes", cl_no: "No", cl_turnNo: "Time {0}",
+  cl_q_wall: "A wall ahead?", cl_q_right: "Is the right open?", cl_q_left: "Is the left open?", cl_yes: "Yes", cl_no: "No", cl_turnNo: "Time {0}",
   cl_e_clean: "All clean! It did just what your program said.", cl_e_clean2: "All clean, with a short program! Well thought out.", cl_e_cleanLong: "All clean! {0} blocks. It can be done with {1}.",
   cl_e_left: "The program ended with {0} bits of dust left. What is missing?", cl_e_bump: "Bump! The robot hit something at the red block. Which block before it should change?",
   cl_e_battery: "The battery ran out with {0} bits of dust left. It may be going around the same place.", cl_e_idle: "It keeps repeating without moving. Put a “Go forward 1” inside.", cl_e_empty: "There are no blocks yet. Add one and press Start.",
@@ -64,7 +64,7 @@ export const cleanJa = {
   cl_shelf: "ブロックを押《お》して組《く》む", cl_prog: "プログラム", cl_here: "次《つぎ》はここに入《はい》る", cl_put: "ここに入《い》れる", cl_putIn: "「{0}」の中《なか》に入《い》れる", cl_putEnd: "最後《さいご》に入《い》れる",
   cl_undo: "1つ戻《もど》す", cl_clear: "全部《ぜんぶ》消《け》す", cl_del: "消《け》す", cl_more: "1回《かい》増《ふ》やす", cl_less: "1回《かい》減《へ》らす", cl_full: "ブロックはこれ以上《いじょう》入《はい》らない。くり返《かえ》すで短《みじか》くできる。",
   cl_start: "スタート", cl_step: "1つずつ", cl_pause: "止《と》める", cl_go: "続《つづ》ける", cl_back: "はじめに戻《もど》す", cl_speed: "速《はや》さ×{0}", cl_nextRoom: "次《つぎ》の部屋《へや》へ", cl_again: "もう1回《かい》見《み》る", cl_fix: "はじめに戻《もど》して直《なお》す",
-  cl_hint: "ヒント", cl_answer: "答《こた》え", cl_count: "{0}個《こ》（{1}個《こ》までで星《ほし》2つ）", cl_battery: "電池《でんち》{0}", cl_dirt: "残《のこ》りのごみ{0}", cl_roomOf: "部屋《へや》{0}／{1}",
+  cl_hint: "ヒント", cl_hint2: "もっと", cl_answer: "答《こた》え", cl_count: "{0}個《こ》（{1}個《こ》までで星《ほし》2つ）", cl_battery: "電池《でんち》{0}", cl_dirt: "残《のこ》りのごみ{0}", cl_roomOf: "部屋《へや》{0}／{1}",
   cl_stage: "上《うえ》から見《み》た部屋《へや》。ロボットは左《ひだり》から{0}番目《ばんめ》、上《うえ》から{1}番目《ばんめ》、{2}向《む》き。残《のこ》りのごみ{3}", cl_d0: "上《うえ》", cl_d1: "右《みぎ》", cl_d2: "下《した》", cl_d3: "左《ひだり》",
   cl_r_line: "まっすぐ", cl_g_line: "掃除《そうじ》ロボットは、命令《めいれい》の通《とお》りに動《うご》くだけ。ごみを3つ取《と》らせよう。",
   cl_r_corner: "曲《ま》がり角《かど》", cl_g_corner: "進《すす》んで、曲《ま》がって、また進《すす》む。右《みぎ》は、ロボットから見《み》た右《みぎ》だよ。",
@@ -92,7 +92,7 @@ export const cleanJa = {
   cl_h_house: "「分《わ》かれ道《みち》」のプログラムが、そのまま使《つか》える。",
   cl_lead: "光《ひか》っているブロックを押《お》そう。", cl_leadSlot: "光《ひか》っている所《ところ》を押《お》そう。次《つぎ》のブロックがそこに入《はい》る。", cl_leadNum: "光《ひか》っている＋を押《お》して、数《かず》を{0}にしよう。", cl_leadLess: "光《ひか》っている−を押《お》して、数《かず》を{0}にしよう。", cl_leadGo: "できた！「スタート」を押《お》して、動《うご》くところを見《み》よう。",
   cl_s_fwd: "1マス進《すす》んだ。", cl_s_ate: "1マス進《すす》んで、ごみを取《と》った！", cl_s_right: "右《みぎ》を向《む》いた。", cl_s_left: "左《ひだり》を向《む》いた。",
-  "cl_s_wall": "前《まえ》は壁《かべ》？", "cl_s_sright": "右《みぎ》は空《あ》いている？", "cl_s_sleft": "左《ひだり》は空《あ》いている？", cl_yes: "はい", cl_no: "いいえ", cl_turnNo: "{0}回目《かいめ》",
+  cl_q_wall: "前《まえ》は壁《かべ》？", cl_q_right: "右《みぎ》は空《あ》いている？", cl_q_left: "左《ひだり》は空《あ》いている？", cl_yes: "はい", cl_no: "いいえ", cl_turnNo: "{0}回目《かいめ》",
   cl_e_clean: "全部《ぜんぶ》きれいになった！ プログラムの通《とお》りに動《うご》いたね。", cl_e_clean2: "全部《ぜんぶ》きれいになった！ しかも短《みじか》いプログラム。よく考《かんが》えたね。", cl_e_cleanLong: "全部《ぜんぶ》きれいになった！ ブロックは{0}個《こ》。{1}個《こ》でもできるよ。",
   cl_e_left: "プログラムが終《お》わった。ごみがまだ{0}個《こ》ある。何《なに》が足《た》りないかな。", cl_e_bump: "こつん！ 赤《あか》いブロックの所《ところ》でぶつかった。その前《まえ》のどこを直《なお》せばいいかな。",
   cl_e_battery: "電池《でんち》が切《き》れた。ごみがまだ{0}個《こ》ある。同《おな》じ所《ところ》を回《まわ》っているのかも。", cl_e_idle: "動《うご》かないまま、くり返《かえ》している。中《なか》に「1マス進《すす》む」を入《い》れよう。", cl_e_empty: "まだブロックがない。1つ入《い》れてから「スタート」を押《お》そう。",

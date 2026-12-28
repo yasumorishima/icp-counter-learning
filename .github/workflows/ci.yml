@@ -49,7 +49,7 @@ jobs:
           node tests/i18n-keys.test.mjs
           node tests/ruby.test.mjs
           node tests/no-emoji.test.mjs
-          node tests/baseball.test.mjs
+          node tests/ball.test.mjs
           node tests/clean.test.mjs
           node tests/analytics.test.mjs
           node tests/records.test.mjs
