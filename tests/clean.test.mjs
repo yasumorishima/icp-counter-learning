@@ -1,0 +1,97 @@
+/**
+ * 掃除ロボット（clean-engine・clean-rooms）の 検算。画面は 使わない。
+ * どの 部屋も お手本で きれいに なる・同じ プログラムなら 同じ 動き・終わらない ことが 無い・家具を すりぬけない、を 見る。
+ */
+import { BATTERY, ROOMS, build, count, keyOf, lead, readRoom, run, safe, stars } from "../src/todo_app_frontend/src/clean-engine.mjs";
+
+let n = 0, bad = 0;
+const check = (name, ok, more = "") => { n += 1; if (!ok) { bad += 1; console.log("FAIL  " + name + "  " + more); } };
+const end = (short, rooms) => run(build(short), rooms).end;
+const L = [["repeat", 2, ["fwd"]]];
+
+for (const s of ROOMS) {
+  const prog = build(s.best), got = run(prog, s.rooms);
+  check(s.id + ": お手本で 全部 きれいに なる", got.end.why === "clean" && got.end.room === s.rooms.length - 1, JSON.stringify(got.end));
+  check(s.id + ": お手本は 星 2 つ", stars(prog, s) === 2, count(prog) + " / " + s.par);
+  check(s.id + ": 同じ プログラムなら 同じ 動き", JSON.stringify(run(prog, s.rooms)) === JSON.stringify(got));
+  const used = JSON.stringify(prog).match(/"t":"\w+"(,"c":"\w+")?/g).map(x => { const b = JSON.parse("{" + x + "}"); return keyOf(b); });
+  check(s.id + ": お手本の ブロックは 棚に ある", used.every(k => s.use.includes(k)), used.join());
+  check(s.id + ": 何も 組まない うちは 終わりに ならない", run([], s.rooms).end.why === "empty");
+  for (const rows of s.rooms) {
+    const room = readRoom(rows);
+    check(s.id + ": 図が 四角で、始まりと ごみが ある", rows.every(r => r.length === rows[0].length) && room.start && room.dirt.length > 0, rows.join("/"));
+    // 届かない ごみは 無い
+    const seen = new Set([room.start.x + "," + room.start.y]), todo = [[room.start.x, room.start.y]];
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+        const k = (x + dx) + "," + (y + dy);
+        if (!room.blocked(x + dx, y + dy) && !seen.has(k)) { seen.add(k); todo.push([x + dx, y + dy]); }
+      }
+    }
+    check(s.id + ": どの ごみにも 行ける", room.dirt.every(k => seen.has(k)));
+  }
+  // 1 手で 1 マスまで。家具の 上には 乗らない
+  let at = null, ok = true;
+  for (const p of got.steps) {
+    const room = readRoom(s.rooms[p.room]);
+    if (room.blocked(p.x, p.y)) ok = false;
+    if (at && at.room === p.room && Math.abs(at.x - p.x) + Math.abs(at.y - p.y) > 1) ok = false;
+    at = p;
+  }
+  check(s.id + ": とびこえない・すりぬけない", ok);
+}
+
+// 「どの 部屋でも」は、数を 決め打ちした プログラムでは できない（センサーが 要る）
+const any = ROOMS.find(s => s.id === "any");
+check("数の 決め打ちでは 2 つめの 部屋で しくじる", end([["repeat", 3, ["fwd"]], "right", "fwd", "fwd", "right", ["repeat", 3, ["fwd"]]], any.rooms).room === 1);
+// 「まがりくねった 道」は、右に しか 曲がらない プログラムでは できない
+check("右に 曲がるだけでは 道を たどれない", end([["forever", [["if", "wall", ["right"], ["fwd"]]]]], ROOMS.find(s => s.id === "winding").rooms).why !== "clean");
+check("前の 部屋の プログラムでは 枝分かれを 残す", end(ROOMS.find(s => s.id === "winding").best, ROOMS.find(s => s.id === "maze").rooms).why !== "clean");
+
+const box = [["....", ">...", "...."]];
+check("足りないと ごみが 残る", end(L, box).why === "left" && end(L, box).left === 9);
+check("ぶつかると 止まり、その ブロックが 分かる", (() => { const p = build(["fwd", "left", "fwd", "fwd"]); const e = run(p, box).end; return e.why === "bump" && e.id === p[3].id; })());
+check("その 場で 回り続けたら、1 回りで 気づいて 終わる", end([["forever", ["right"]]], box).why === "round" && run(build([["forever", ["right"]]]), box).steps.length <= 5);
+check("電池より 長くは 動かない", end([["repeat", 9, [["repeat", 9, ["right"]]]]], box).why === "battery" && run(build([["repeat", 9, [["repeat", 9, ["right"]]]]]), box).steps.length === BATTERY);
+check("「ちがうなら」が 空で 動かない ときは、その「もし」を さして すぐ 終わる", (() => { const p = build([["forever", [["if", "wall", ["fwd"], []]]]]), g = run(p, box); return g.end.why === "idle" && g.end.id === p[0].a[0].id && g.end.said.yes === false && g.steps.length === 1; })());
+check("空の「ずっと」は 止まる", end([["forever", []]], box).why === "idle");
+check("動かない「もし」の くり返しも 止まる", end([["forever", [["if", "wall", ["left"], []]]]], box).why === "idle");
+check("何重の 空の くり返しでも 止まる", end([["repeat", 9, [["repeat", 9, [["repeat", 9, [["repeat", 9, []]]]]]]]], box).why === "idle");
+check("向きを 変えて 1 周すると もとの 向き", (() => { const g = run(build(["right", "right", "right", "right"]), box).steps; return g[3].d === 1 && g[0].d === 2; })());
+check("何回めかが 分かる", (() => { const g = run(build([["repeat", 3, ["fwd"]]]), box).steps; return g.map(x => x.loops[0].i).join() === "1,2,3"; })());
+
+// 光の 案内だけを たどると、お手本が でき上がる
+for (const s of ROOMS.filter(x => x.lead)) {
+  const prog = [], want = build(s.best);
+  let next = 100, i = 0;
+  for (; i < 60; i += 1) {
+    const go = lead(prog, want);
+    if (go === "done" || !go) break;
+    const seek = (list, id) => list.flatMap(b => (b.id === id ? [b] : [...seek(b.a || [], id), ...seek(b.b || [], id)]));
+    if (go.num) { seek(prog, go.num)[0].n += go.up ? 1 : -1; continue; }
+    const [t, c] = go.key.split("-"), b = { id: next += 1, t };
+    if (t === "repeat") b.n = 2;
+    if (c) b.c = c;
+    if (t === "repeat" || t === "forever" || t === "if") b.a = [];
+    if (t === "if") b.b = [];
+    (go.at.p ? seek(prog, go.at.p)[0][go.at.k] : prog).splice(go.at.i, 0, b);
+  }
+  check(s.id + ": 案内の とおりに 押すと お手本に なる", stars(prog, s) === 2, `${i} 手`);
+  check(s.id + ": ちがう 組み方には 口を はさまない", lead(build(["fwd", "fwd", "fwd", "fwd", "fwd", "fwd", "fwd"]), want) === null);
+}
+
+// のこした ものの 読み直し
+check("読み直しても 同じ プログラム", JSON.stringify(safe(build(ROOMS[6].best))) === JSON.stringify(build(ROOMS[6].best)));
+for (const x of [null, "x", [{ t: "zzz" }], [{ t: "repeat", n: 99, a: [] }], [{ t: "repeat", n: 2 }], [{ t: "if", c: "q", a: [], b: [] }], Array(50).fill({ t: "fwd" })]) check("おかしな 記録は 使わない", safe(x) === null, JSON.stringify(x));
+
+// でたらめな プログラムでも かならず 終わる
+let seed = 7;
+const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
+const junk = d => Array.from({ length: rnd(4) }, () => { const k = rnd(d > 3 ? 3 : 6); return k < 3 ? ["fwd", "right", "left"][k] : k === 3 ? ["repeat", 2 + rnd(8), junk(d + 1)] : k === 4 ? ["forever", junk(d + 1)] : ["if", ["wall", "right", "left"][rnd(3)], junk(d + 1), junk(d + 1)]; });
+let most = 0;
+for (let i = 0; i < 3000; i += 1) most = Math.max(most, run(build(junk(0)), ROOMS[i % ROOMS.length].rooms).steps.length);
+check("でたらめな 3,000 本も 全部 終わる", most < 12000, String(most));
+
+console.log(`${n - bad}/${n} checks passed`);
+process.exit(bad ? 1 : 0);

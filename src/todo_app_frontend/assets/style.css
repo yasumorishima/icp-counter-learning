@@ -2394,7 +2394,7 @@ body.pg-big-on { overflow: hidden; }
 input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 0; padding: 0; border-width: 0; border-radius: 999px; font-weight: 700; text-align: center; box-shadow: none; transition: none; }
 
 /* ==========================================================================
-   ブロック野球・ロボの 冒険（ブロックで 動かす 遊び）
+   ブロック野球（ブロックで 動かす 遊び）
    白い 紙に 淡い 色の ブロックを 置く。濃い 色は、いま 使われた 行だけ（混んで 見えない ように）
    ========================================================================== */
 
@@ -2425,9 +2425,6 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 .bb-over:empty { display: none; }
 .bb-start { position: absolute; left: 50%; bottom: 18px; width: min(300px, 74%); transform: translateX(-50%); }
 .bb-start.is-turn { left: auto; right: 10px; bottom: 10px; width: min(300px, calc(100% - 82px)); transform: none; }
-/* ロボの 前に 見える ものを ボタンで かくさない（ロボの 足もとの 左がわに 置く） */
-#robo-body .bb-start.is-turn { left: 72px; right: auto; width: min(300px, 46%); }
-#robo-body .is-turn .bb-go { padding-inline: 8px; }
 .bb-ctl { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; }
 .bb .bb-ico { width: 48px; height: 48px; border-radius: 50%; background: rgba(20, 24, 48, 0.78); color: #fff; display: grid; place-items: center; font-size: 0.95rem; font-weight: 800; }
 .bb .bb-ico[hidden] { display: none; }
@@ -2551,7 +2548,7 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
   .bb-desk { flex: 0 0 min(52%, 400px); }
 }
 
-/* 右上の「⋯」。野球と ロボの 冒険だけ、音・文字・ことばの ボタンを ここに たたむ */
+/* 右上の「⋯」。野球と 掃除ロボットだけ、音・文字・ことばの ボタンを ここに たたむ */
 .tools-list { display: contents; }
 .tools-toggle, .game-more:empty { display: none; }
 /* 字の うしろを 雪や 花びらが 通ると 読みにくい */
@@ -2583,3 +2580,154 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
   #view-pick .pick-card { gap: 2px; }
   #view-pick .season-scene-box { max-width: 250px; }
 }
+
+/* ==========================================================================
+   掃除ロボット。左（上）に 部屋、右（下）に ブロックと プログラム。1 画面に 全部 出す
+   ========================================================================== */
+.cl {
+  --cl-ink: #2a2745; --cl-soft: #5b5776; --cl-paper: #fff; --cl-quiet: #e9e6f5; --cl-line: #cfc9e6; --cl-gold: #ffbf1f; --cl-mark: #fff8e2;
+  --cl-move: #1f63c4; --cl-loop: #a34b00; --cl-if: #6a35bd; --cl-on: #fff; --cl-red: #c0271c;
+  --cl-loop-t: #fff0df; --cl-if-t: #f3ebff;
+  display: grid; gap: 8px 16px; height: calc(100dvh - var(--cl-top, 80px) - 10px); min-height: 600px; margin-top: 4px; color: var(--cl-ink); font-weight: 700; line-height: 1.4;
+  grid-template: "top" auto "stage" minmax(150px, 0.8fr) "guide" auto "shelf" auto "prog" minmax(170px, 1fr) "ctl" auto / minmax(0, 1fr);
+}
+:root[data-theme="dark"] .cl {
+  --cl-ink: #f2edff; --cl-soft: #c4bbe6; --cl-paper: #272240; --cl-quiet: #3a325c; --cl-line: #5a4f86; --cl-mark: #453a1e;
+  --cl-loop-t: #46331f; --cl-if-t: #3a2d5c; --cl-red: #ff9d92;
+}
+.cl :is(button, a, input) { font: inherit; }
+.cl button { margin: 0; border: 0; color: inherit; cursor: pointer; }
+.cl button:disabled { cursor: default; opacity: 0.4; }
+.cl :is(button, a):focus-visible { outline: 3px solid var(--cl-move); outline-offset: 2px; }
+.cl svg { flex: none; }
+.cl h3 { margin: 0; font-size: 0.95rem; line-height: 1.9; }
+.cl [hidden] { display: none; }
+.cl-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 48px; padding: 4px 12px; border-radius: 14px; background: var(--cl-quiet); color: var(--cl-ink); text-decoration: none; font-size: 0.95rem; word-break: normal; overflow-wrap: anywhere; text-align: center; }
+.cl-btn svg { width: 22px; height: 22px; }
+.cl-btn i, .cl-shelf i, .cl-ask i { display: inline-grid; place-items: center; width: 1.55em; height: 1.55em; margin-right: 0.35em; border-radius: 50%; background: var(--cl-ink); color: var(--cl-paper); font-style: normal; font-size: 0.85em; line-height: 1; font-weight: 900; vertical-align: 0.02em; }
+
+.cl-top { grid-area: top; display: flex; gap: 6px; }
+.cl .cl-name { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; background: var(--cl-paper); box-shadow: inset 0 0 0 2px var(--cl-line); }
+:root[lang="ja"]:not([data-ruby="off"]) .cl .cl-name { line-height: 2; }
+.cl .cl-name { line-height: 1.4; }
+.cl-name b { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 50%; background: var(--cl-ink); color: var(--cl-paper); font-size: 0.9rem; }
+.cl-stars { color: #b07800; letter-spacing: 1px; font-size: 0.95em; }
+:root[data-theme="dark"] .cl-stars { color: #ffd257; }
+.cl .cl-free { background: none; padding: 4px 6px; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 4px; }
+
+.cl-stage { grid-area: stage; position: relative; min-height: 0; border-radius: 20px; background: #dcebf7; overflow: hidden; }
+:root[data-theme="dark"] .cl-stage { background: #1c2a44; }
+.cl-pic { position: absolute; inset: 8px 8px 36px; }
+.cl-room { display: block; width: 100%; height: 100%; }
+.cl-wall { fill: #7d86ab; }
+.cl-floor { fill: #d8b78d; }
+.cl-tile { fill: #ecd0a8; transition: fill 0.3s 0.15s; }
+.cl-tile.is-done { fill: #fff4d6; }
+.cl-dust { transform-origin: 50px 50px; transition: transform 0.22s 0.16s, opacity 0.22s 0.16s; }
+.cl-dust.is-gone { transform: scale(0.1); opacity: 0; }
+.cl-bot, .cl-turn { transition: transform 0.3s ease-in-out; }
+.cl-info { position: absolute; inset: auto 10px 6px; display: flex; justify-content: center; gap: 14px; color: #23325a; font-size: 0.88rem; }
+:root[data-theme="dark"] .cl-info { color: #dfe9ff; }
+
+.cl .cl-guide { grid-area: guide; display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 12px; border: 2px solid var(--cl-gold); border-radius: 16px; background: var(--cl-mark); font-size: 0.98rem; line-height: 1.95; }
+.cl .cl-tip { margin: 8px 2px 0; color: var(--cl-soft); font-size: 0.88rem; line-height: 1.95; }
+.cl-guide::after { content: ""; width: 0; height: 52px; margin-left: -10px; }
+.cl-guide > span { flex: 1; min-width: 0; }
+.cl-guide.is-good { border-color: #1f8a5b; }
+.cl-guide.is-poor { border-color: var(--cl-red); }
+.cl-ask { font-weight: 900; }
+.cl-lead { font-weight: 900; }
+.cl .cl-hint { flex: none; max-width: 7.5em; background: var(--cl-paper); box-shadow: inset 0 0 0 2px var(--cl-line); font-size: 0.88rem; }
+
+.cl-ctl { grid-area: ctl; display: flex; gap: 8px; }
+.cl-ctl .cl-btn { flex: 1 1 0; }
+.cl-ctl .is-speed { flex: 0 0 56px; }
+.cl .cl-btn.is-main { flex: 1.7 1 0; background: #ffc928; color: #2a2745; font-size: 1.12rem; font-weight: 900; box-shadow: 0 3px 0 #c98f00; }
+.cl-btn.is-main i { background: #2a2745; color: #fff; }
+
+.cl-shelf { grid-area: shelf; }
+.cl-shelf > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl .cl-add { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 12px 4px 9px; border-radius: 12px; color: var(--cl-on); background: var(--cl-move); font-size: 0.95rem; box-shadow: 0 3px 0 rgba(20, 16, 50, 0.28); }
+.cl .cl-add:is(.is-repeat, .is-forever) { background: var(--cl-loop); }
+.cl .cl-add.is-if { background: var(--cl-if); }
+.cl-add svg { width: 24px; height: 24px; }
+.cl .cl-add:active { transform: translateY(2px); box-shadow: none; }
+
+.cl-prog { grid-area: prog; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 14px; border-radius: 18px; background: var(--cl-paper); box-shadow: inset 0 0 0 2px var(--cl-line); }
+.cl-prog header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin: 0 -8px; padding: 4px 8px; border-radius: 16px; background: var(--cl-paper); }
+.cl-size { font-size: 0.85rem; color: var(--cl-soft); }
+.cl-size small { font-size: 1em; }
+.cl-tidy { display: flex; gap: 4px; margin-left: auto; }
+.cl .cl-tidy .cl-btn { min-height: 44px; background: none; color: var(--cl-soft); font-size: 0.85rem; padding: 4px 6px; }
+.cl-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cl-block { width: fit-content; max-width: 100%; }
+.cl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.cl .cl-main { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 14px 4px 10px; border-radius: 12px; background: none; color: var(--cl-on); font-size: 1rem; text-align: start; }
+.cl-main svg, .cl-del svg { width: 22px; height: 22px; }
+.is-fwd > .cl-head > .cl-main, .is-right > .cl-head > .cl-main, .is-left > .cl-head > .cl-main { background: var(--cl-move); }
+/* 入れものの ブロックは「コ」の 字。中に 入った ものを 左の 帯で 囲む */
+.cl-block:is(.is-repeat, .is-forever, .is-if) { --c: var(--cl-loop); --in: var(--cl-loop-t); border-radius: 14px; background: var(--c); padding: 0 0 12px 12px; min-width: min(260px, 100%); }
+.cl-block.is-if { --c: var(--cl-if); --in: var(--cl-if-t); }
+.cl-block:is(.is-repeat, .is-forever, .is-if) > .cl-head { color: var(--cl-on); padding: 2px 8px 2px 0; }
+.cl-block:is(.is-repeat, .is-forever, .is-if) > .cl-head > .cl-main { padding-left: 0; }
+.cl-block > .cl-list { padding: 6px; border-radius: 10px 0 0 10px; background: var(--in); }
+.cl-else { min-height: 34px; padding: 5px 4px 2px; color: var(--cl-on); font-size: 0.95rem; line-height: 1.9; }
+.cl-num { display: inline-flex; align-items: center; gap: 2px; color: var(--cl-on); }
+.cl-num button { width: 44px; height: 44px; border-radius: 12px; background: #fff; color: #7a3800; font-size: 1.2rem; font-weight: 900; }
+.cl-num b { min-width: 1.6em; text-align: center; font-size: 1.25rem; }
+.cl-times { padding: 0 2px; }
+.cl .cl-slot { display: grid; place-items: center; min-width: 92px; min-height: 44px; padding: 2px 12px; border: 2px dashed var(--cl-line); border-radius: 12px; background: none; color: var(--cl-soft); font-size: 0.9rem; }
+.cl .cl-slot.is-here { border: 2px dashed #a87400; background: var(--cl-mark); color: var(--cl-ink); min-width: 170px; }
+.cl-block.is-on > .cl-head > .cl-main, .cl-block.is-on:not(.is-if) { box-shadow: 0 0 0 4px var(--cl-gold); }
+.cl-block.is-on:not(.is-if) { border-radius: 12px; }
+.cl-block.is-bad > .cl-head > .cl-main { background: #c0271c; box-shadow: 0 0 0 4px #ffb3ab; }
+.cl-block.is-picked > .cl-head > .cl-main { box-shadow: 0 0 0 3px var(--cl-ink); }
+.cl-say { padding: 3px 10px; border-radius: 999px; background: #fff; color: #2a2745; font-style: normal; font-size: 0.85rem; line-height: 1.7; }
+.cl-say.is-no { background: #2a2745; color: #fff; }
+.cl .cl-del { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 2px 12px; border-radius: 12px; background: #fff; color: #a81f16; font-size: 0.92rem; box-shadow: inset 0 0 0 2px #a81f16; }
+.cl[data-mode="run"] .cl-slot { opacity: 0.35; }
+
+.cl .is-hint { animation: cl-hint 1.3s ease-in-out infinite; outline: 4px solid var(--cl-gold); outline-offset: 2px; }
+@keyframes cl-hint { 50% { outline-offset: 6px; } }
+
+.cl-over:empty { display: none; }
+/* 一覧を 開いて いる 間、うしろの ボタンは 読み上げにも キーボードにも 出さない */
+.cl:has(.cl-sheet) > :not(.cl-over) { visibility: hidden; }
+.cl-over { position: fixed; inset: calc(var(--cl-top, 70px) - 6px) 0 0; z-index: 60; display: grid; place-items: center; padding: 12px; background: rgba(20, 16, 50, 0.55); }
+.cl-sheet { width: min(720px, 100%); max-height: 100%; overflow-y: auto; padding: 10px 16px 18px; border-radius: 22px; background: var(--cl-paper); }
+.cl-sheet header { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+.cl-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cl .cl-rooms button { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; min-height: 64px; padding: 8px 10px; border-radius: 14px; background: var(--cl-quiet); text-align: start; font-size: 0.92rem; }
+.cl .cl-rooms button[aria-current="true"] { box-shadow: 0 0 0 3px var(--cl-ink); }
+.cl-rooms .cl-stars { grid-column: 2; }
+:root[lang="ja"]:not([data-ruby="off"]) .cl :is(.cl-btn, .cl-add, .cl-main, .cl-slot, .cl-del, .cl-say, .cl-info span, .cl-size, .cl-times, .cl-rooms span) { padding-top: 0.55em; }
+
+@media (min-width: 760px) {
+  .cl { grid-template: "top top" auto "stage stage" minmax(200px, 0.85fr) "guide guide" auto "shelf prog" minmax(240px, 1fr) "ctl ctl" auto / fit-content(46%) minmax(0, 1fr); }
+  .cl-shelf > div { flex-direction: column; align-items: stretch; }
+  .cl-shelf { overflow-y: auto; margin: 0 -8px; padding: 0 8px 8px; }
+  .cl-shelf > div { padding-top: 6px; gap: 5px; }
+  .cl .cl-add { min-height: 45px; }
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .cl { grid-template: "top shelf prog" auto "stage shelf prog" minmax(180px, 1fr) "guide shelf prog" auto "guide ctl ctl" auto / minmax(0, 1.15fr) fit-content(30%) minmax(0, 1fr); min-height: 420px; }
+}
+@media (max-width: 759px) {
+  .cl .cl-add { padding: 4px 9px 4px 7px; font-size: 0.9rem; }
+  .cl { height: auto; min-height: calc(100dvh - var(--cl-top, 80px) - 10px); grid-template-rows: auto minmax(170px, 24dvh) auto auto minmax(170px, 1fr) auto; }
+  .cl-prog { max-height: 250px; }
+  .cl:not([data-mode="edit"]) .cl-prog { max-height: none; }
+  .cl-ctl .cl-btn { padding: 4px 6px; font-size: 0.88rem; }
+  .cl-name .cl-stars, .cl-prog h3 { display: none; }
+  .cl .cl-name { padding: 4px 8px; font-size: 0.98rem; }
+  .cl .cl-free { font-size: 0.8rem; padding: 4px 0; }
+  /* 細い 画面では 部屋の 名前を 1 行に 入れる。「自由に 作る」は 部屋の 一覧の 下に ある */
+  .cl-top .cl-free { display: none; }
+  .cl .cl-guide { font-size: 0.93rem; padding: 4px 10px; }
+  .cl .cl-hint { max-width: 5.5em; padding: 4px 8px; }
+  .cl-ctl { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 6px; background: linear-gradient(transparent, var(--bg) 10px); }
+  /* 動かして いる 間と 終わった ときは 棚を たたみ、部屋・文・プログラム・ボタンを 1 画面に 入れる */
+  .cl:not([data-mode="edit"]) .cl-shelf { display: none; }
+  .cl:not([data-mode="edit"]) { height: calc(100dvh - var(--cl-top, 80px) - 10px); min-height: 440px; grid-template: "top" auto "stage" minmax(150px, 1fr) "guide" auto "prog" minmax(130px, 1fr) "ctl" auto / minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .cl .is-hint { animation: none; } .cl :is(.cl-bot, .cl-turn, .cl-dust, .cl-tile) { transition: none; } }
