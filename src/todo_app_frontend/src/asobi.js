@@ -247,10 +247,11 @@ function playFuusen() {
 
     const item = {
       node,
-      x: randInt(10, Math.max(10, width - 74)),
-      y: sky.clientHeight || 300,
+      x: randInt(10, Math.max(10, width - node.offsetWidth - 8)),
+      y: (sky.clientHeight || 300) - 50, // あたまが 見えた ところから（出て すぐ さわれる）
       // ゆっくり（幼児が 追いつける 速さ）。動きを 減らす 設定なら さらに ゆっくり
-      v: reduceMotion() ? randInt(14, 20) : randInt(26, 42),
+      // 背の 高い 画面では、その ぶん だけ 少し 速く（下で 待たせない）
+      v: (reduceMotion() ? randInt(14, 20) : randInt(26, 42)) * Math.min(1.6, Math.max(1, (sky.clientHeight || 320) / 400)),
     };
     onTap(node, () => pop(item));
     // 見えなくても 出た ことが 分かる ように 小さく 鳴らす
@@ -416,8 +417,8 @@ function playSakana() {
 
     const item = {
       node,
-      y: randInt(6, Math.max(6, height - 96)),
-      x: inside ? randInt(10, Math.max(10, width - 100)) : toRight ? -96 : width + 16,
+      y: randInt(6, Math.max(6, height - node.offsetHeight - 8)),
+      x: inside ? randInt(10, Math.max(10, width - node.offsetWidth - 12)) : toRight ? -node.offsetWidth - 8 : width + 16,
       // ゆっくり（幼児が 指で 追える 速さ）
       v: (reduceMotion() ? randInt(22, 34) : randInt(38, 66)) * (toRight ? 1 : -1),
       toRight,
@@ -496,8 +497,16 @@ function playOekaki() {
     const width = pad.clientWidth || 320;
     const height = pad.clientHeight || 320;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+    const w = Math.round(width * dpr), h = Math.round(height * dpr);
+    if (canvas.width === w && canvas.height === h) return;
+    // 大きさを 変えると 消えるので、描いた ものを 写して もどす（端末を 横に した ときも 残す）
+    const kept = document.createElement("canvas");
+    kept.width = canvas.width;
+    kept.height = canvas.height;
+    kept.getContext("2d").drawImage(canvas, 0, 0);
+    canvas.width = w;
+    canvas.height = h;
+    g.drawImage(kept, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.lineCap = "round";
     g.lineJoin = "round";

@@ -276,6 +276,8 @@ export function initDrill(options) {
 export function renderHome() {
   const profile = records.currentProfile();
   $("who-empty").classList.toggle("is-hidden", Boolean(profile));
+  // 名前を 決める 前は、使う 人を 変える 帯を 出さない
+  document.querySelector(".drill-top").classList.toggle("is-hidden", !profile);
   $("drill-main").classList.toggle("is-hidden", !profile);
 
   if (profile) {
@@ -791,17 +793,25 @@ function finish() {
 
 // --- きろく -----------------------------------------------------------------
 
+/** まだ 何も 無い ときは、使えない ボタンを 出さず、「もどる」を いちばん 目立たせる */
+function leadBack(action, back, ready) {
+  $(action).classList.toggle("is-hidden", !ready);
+  $(back).classList.toggle("cta", !ready);
+  $(back).classList.toggle("btn-ghost", ready);
+}
+
 export function renderKiroku() {
   const people = records.profiles();
   const current = records.currentProfile();
 
+  leadBack("kiroku-export", "kiroku-back", people.length > 0);
   $("kiroku-people").innerHTML = people.length
     ? people
         .map(p => {
           const now = current && current.id === p.id;
           return (
             '<div class="person' + (now ? " is-on" : "") + '">' +
-            '<button type="button" class="person-use" data-use="' + p.id + '">' + p.face + " " + escapeText(p.name) + (now ? th("dr_inUse") : "") + "</button>" +
+            '<button type="button" class="person-use" data-use="' + p.id + '"><span class="who-pick-face">' + faceSvg(p.face) + "</span> " + escapeText(p.name) + (now ? th("dr_inUse") : "") + "</button>" +
             '<button type="button" class="person-drop btn-ghost" data-drop="' + p.id + '">' + th("dr_delete") + "</button>" +
             "</div>"
           );
@@ -968,6 +978,7 @@ export function renderAward() {
   const state = records.challenge();
   const box = $("award-body");
 
+  leadBack("award-print", "award-back", Boolean(person && state));
   if (!person || !state) {
     box.innerHTML = '<p class="award-body">' + th("dr_noChallenge") + "</p>";
     return;

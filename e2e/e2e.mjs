@@ -34,6 +34,17 @@ const browser = await chromium.launch();
  * hash だけ ちがう（または 同じ）URL への goto は 同じ画面のままで、
  * 読み込み直しには ならない。記録が のこるかを 見る 検査は 本当の 読み込み直しが 要る。
  */
+/** 右上の ボタン。スマホの 幅では「⋯」の 中に ある ので、開けて 押して 閉じる */
+async function tool(page, selector, value) {
+  // 画面の 幅を 変えた すぐ あとは、たたむ 前の ことが ある
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const folded = await page.locator("#tools-toggle").isVisible();
+  if (folded) await page.click("#tools-toggle");
+  if (value) await page.selectOption(selector, value);
+  else await page.click(selector);
+  if (folded) await page.keyboard.press("Escape");
+}
+
 async function openDrill(page) {
   await page.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -135,16 +146,16 @@ check("the default page really is painted light",
   `${paintedBg.season}: light ${paintedBg.light} lum=${paintedBg.lightLum.toFixed(3)} / dark ${paintedBg.dark} lum=${paintedBg.darkLum.toFixed(3)}`);
 await darkPreferring.close();
 
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 check("theme toggle switches the mode", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
 await page.reload();
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("the theme choice survives a reload", (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark");
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 check("switching back returns to light", (await page.evaluate(() => document.documentElement.dataset.theme)) === "light");
 
 // 暗い画面で 文字が読めるか（黒文字のまま残っていないか）を 数字で見る
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 const contrast = await page.evaluate(() => {
   const toRgb = text => text.match(/[0-9.]+/g).slice(0, 3).map(Number);
   const lum = ([r, g, b]) =>
@@ -183,7 +194,7 @@ const faceCentered = await page.evaluate(() => {
   return style.display.includes("flex") && style.alignItems === "center" && style.justifyContent === "center";
 });
 check("the face sits in the middle of its box", faceCentered);
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 
 // ---- 3. 支援ページ と カウンター --------------------------------------------
 
@@ -265,15 +276,15 @@ await page.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 
 const sizeBefore = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-await page.click("#size-toggle");
+await tool(page, "#size-toggle");
 const sizeAfter = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
 check("the text can be made bigger", sizeAfter > sizeBefore, `${sizeBefore}px -> ${sizeAfter}px`);
 await page.reload();
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("the chosen text size survives a reload",
   (await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))) === sizeAfter);
-await page.click("#size-toggle");
-await page.click("#size-toggle");
+await tool(page, "#size-toggle");
+await tool(page, "#size-toggle");
 
 // 押せるところが 小さすぎないか（実際の大きさを全部測る）
 const tooSmall = await page.evaluate(() => {
@@ -390,10 +401,10 @@ const japaneseLeftovers = async (target = page) =>
 
 const lightBad = await contrastSweep();
 check("every text is readable in the light theme", lightBad.length === 0, lightBad.slice(0, 6).join(" "));
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 const darkBad = await contrastSweep();
 check("every text is readable in the dark theme", darkBad.length === 0, darkBad.slice(0, 6).join(" "));
-await page.click("#theme-toggle");
+await tool(page, "#theme-toggle");
 
 // ---- 10. ドリル -------------------------------------------------------------
 
@@ -560,14 +571,14 @@ await drill.page.evaluate(() => { delete window.__timeAttackMs; });
 // おとは 切れる
 await openDrill(drill.page);
 const soundBefore = (await drill.page.locator("#sound-mark").textContent()).trim();
-await drill.page.click("#sound-toggle");
+await tool(drill.page, "#sound-toggle");
 const soundAfter = (await drill.page.locator("#sound-mark").textContent()).trim();
 check("the sound can be turned off", soundBefore !== soundAfter, soundBefore + " -> " + soundAfter);
 await drill.page.reload();
 await drill.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("the sound setting survives a reload",
   (await drill.page.locator("#sound-mark").textContent()).trim() === soundAfter);
-await drill.page.click("#sound-toggle");
+await tool(drill.page, "#sound-toggle");
 
 // チャレンジ（期間を決めて 毎日 1まい）
 await openDrill(drill.page);
@@ -659,10 +670,10 @@ check("the chosen category survives a reload", await drill.page.locator('.cat-ta
 // ドリルの トップも 明暗を 測る（カテゴリーの タブを ここに 足したため）
 const topLight = await contrastSweep(drill.page);
 check("every text on the drill top is readable in the light theme", topLight.length === 0, topLight.slice(0, 6).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 const topDark = await contrastSweep(drill.page);
 check("every text on the drill top is readable in the dark theme", topDark.length === 0, topDark.slice(0, 6).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 
 // きまりを みつける 問題（アメリカの 2年生の プリントと 同じ かたち）。
 // 答えは 画面の 文から こちらで 解き直す＝生成器の 答えを 写さない
@@ -684,10 +695,10 @@ check("the pattern question is answered by choosing one of four", (await drill.p
 //（測って いない 画面は「合格」では なく「未測定」）
 const wordLight = await contrastSweep(drill.page);
 check("every text on a word problem is readable in the light theme", wordLight.length === 0, wordLight.slice(0, 6).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 const wordDark = await contrastSweep(drill.page);
 check("every text on a word problem is readable in the dark theme", wordDark.length === 0, wordDark.slice(0, 6).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 
 for (let i = 0; i < 10; i += 1) {
   const text = (await drill.page.locator("#quiz-text").textContent()).trim();
@@ -753,10 +764,10 @@ check("the working matches the numbers in the sentence",
 
 const whyLight = await contrastSweep(drill.page);
 check("the working is readable in the light theme", whyLight.length === 0, whyLight.slice(0, 4).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 const whyDark = await contrastSweep(drill.page);
 check("the working is readable in the dark theme", whyDark.length === 0, whyDark.slice(0, 4).join(" "));
-await drill.page.click("#theme-toggle");
+await tool(drill.page, "#theme-toggle");
 
 // 次の 問題を 正しく 答えると、説明は 出ない
 await drill.page.waitForFunction(
@@ -1048,9 +1059,9 @@ const komaRatio = async () =>
     return Math.round(worst * 10) / 10;
   });
 const lightRatio = await komaRatio();
-await shogi.page.click("#theme-toggle");
+await tool(shogi.page, "#theme-toggle");
 const darkRatio = await komaRatio();
-await shogi.page.click("#theme-toggle");
+await tool(shogi.page, "#theme-toggle");
 check("the pieces stay readable in both themes", lightRatio >= 4.5 && darkRatio >= 4.5,
   `light=${lightRatio} dark=${darkRatio}`);
 
@@ -1071,10 +1082,10 @@ check("the shogi controls are big enough to tap", shogiTaps.length === 0, shogiT
 
 const shogiLight = await contrastSweep(shogi.page);
 check("every text on the board screen is readable in the light theme", shogiLight.length === 0, shogiLight.slice(0, 6).join(" "));
-await shogi.page.click("#theme-toggle");
+await tool(shogi.page, "#theme-toggle");
 const shogiDark = await contrastSweep(shogi.page);
 check("every text on the board screen is readable in the dark theme", shogiDark.length === 0, shogiDark.slice(0, 6).join(" "));
-await shogi.page.click("#theme-toggle");
+await tool(shogi.page, "#theme-toggle");
 
 await shogi.page.setViewportSize({ width: 390, height: 850 });
 const shogiOverflow = await shogi.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -1256,10 +1267,10 @@ for (const [file, want, ends] of [
   check(`the offer does not push the page sideways (${file})`, wide === 0, `${wide}px`);
   const lightSeat = await contrastSweep(seat.page);
   check(`the offer is readable in the light theme (${file})`, lightSeat.length === 0, lightSeat.slice(0, 4).join(" "));
-  await seat.page.click("#theme-toggle");
+  await tool(seat.page, "#theme-toggle");
   const darkSeat = await contrastSweep(seat.page);
   check(`the offer is readable in the dark theme (${file})`, darkSeat.length === 0, darkSeat.slice(0, 4).join(" "));
-  await seat.page.click("#theme-toggle");
+  await tool(seat.page, "#theme-toggle");
   await seat.page.click("#shogi-declare");
   await seat.page.waitForSelector("#shogi-over:not(.is-hidden)", { timeout: 30000 });
   const title = (await seat.page.locator("#shogi-over-title").textContent()).trim();
@@ -1308,11 +1319,11 @@ for (const [file, want, ends] of [
   const pickLight = await contrastSweep(sp);
   check("every text on the choosing screen is readable in the light theme",
     pickLight.length === 0, pickLight.slice(0, 6).join(" "));
-  await sp.click("#theme-toggle");
+  await tool(sp, "#theme-toggle");
   const pickDark = await contrastSweep(sp);
   check("every text on the choosing screen is readable in the dark theme",
     pickDark.length === 0, pickDark.slice(0, 6).join(" "));
-  await sp.click("#theme-toggle");
+  await tool(sp, "#theme-toggle");
 
   await sp.goto(BASE + "#/sky");
   await sp.reload();
@@ -1524,11 +1535,11 @@ for (const [file, want, ends] of [
   const skyLight = await contrastSweep(sp);
   check("every text on the sky screen is readable in the light theme",
     skyLight.length === 0, skyLight.slice(0, 6).join(" "));
-  await sp.click("#theme-toggle");
+  await tool(sp, "#theme-toggle");
   const skyDark = await contrastSweep(sp);
   check("every text on the sky screen is readable in the dark theme",
     skyDark.length === 0, skyDark.slice(0, 6).join(" "));
-  await sp.click("#theme-toggle");
+  await tool(sp, "#theme-toggle");
 
   for (const width of [320, 360, 390, 430, 768, 1024, 1280]) {
     await sp.setViewportSize({ width, height: 900 });
@@ -1892,7 +1903,7 @@ for (const [file, want, ends] of [
     await one.page.waitForSelector(".as-word", { timeout: 20000 });
     const shown = await noteIs(one.page, "shown", 8000);
     const light = (await contrastSweep(one.page)).filter(item => item.startsWith("as-voice-note"));
-    await one.page.click("#theme-toggle");
+    await tool(one.page, "#theme-toggle");
     await one.page.waitForTimeout(200);
     const dark = (await contrastSweep(one.page)).filter(item => item.startsWith("as-voice-note"));
     const over = await one.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -1932,10 +1943,10 @@ for (const [file, want, ends] of [
     // 新しい ボタンなので、その 画面で 明暗の 色を 測る
     const readLight = await contrastSweep(one.page);
     check("the read button is readable in the light theme", readLight.length === 0, readLight.slice(0, 4).join(" "));
-    await one.page.click("#theme-toggle");
+    await tool(one.page, "#theme-toggle");
     const readDark = await contrastSweep(one.page);
     check("the read button is readable in the dark theme", readDark.length === 0, readDark.slice(0, 4).join(" "));
-    await one.page.click("#theme-toggle");
+    await tool(one.page, "#theme-toggle");
 
     // 計算の 問題は 読む ものが 式なので 出さない
     await one.page.click("#quiz-quit");
@@ -1986,7 +1997,7 @@ for (const [file, want, ends] of [
 
   await kp.goto(BASE + "#/asobi", { waitUntil: "domcontentloaded" });
   await kp.waitForSelector(".as-game", { timeout: 20000 });
-  const tooSmall = await kp.$$eval(".as-game, .as-back",
+  const tooSmall = await kp.$$eval("#view-asobi .as-game, #view-asobi .as-back",
     els => els.map(el => el.getBoundingClientRect()).filter(box => box.height < 44).length);
   check("everything you tap is big enough", tooSmall === 0, String(tooSmall));
 
@@ -2157,7 +2168,7 @@ for (const [file, want, ends] of [
     && !/[\u3040-\u30FF]/.test(tipEn), tipEn);
 
   // 日本語へ 切り替えると その場で 書き直り、読み込み直しても のこる
-  await ep.selectOption("#lang-select", "ja");
+  await tool(ep, "#lang-select", "ja");
   await ep.waitForFunction(() => document.documentElement.lang === "ja", null, { timeout: 5000 });
   // 🔴 ここは「ことばの 印が 変わってから 200ms」で 待って いたので、走る 機械が
   //   こんで いると 書き直る 前に 読んで しまう（2026-09-20 に CI で 1 度 落ちた。
@@ -2191,11 +2202,11 @@ for (const [file, want, ends] of [
   for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
-    // 掃除ロボットと 野球ロボットでは「⋯」の 中。1 回 押せば 出る
+    // スマホの 幅と、掃除ロボット・野球ロボットでは「⋯」の 中。1 回 押せば 出る
     if (["#/program/robot", "#/program/yakyu"].includes(hash)) {
       check(`the language box is folded away on ${hash}`, !(await ep.locator("#lang-select").isVisible()));
-      await ep.locator("#tools-toggle").click();
     }
+    if (await ep.locator("#tools-toggle").isVisible()) await ep.locator("#tools-toggle").click();
     if (!(await ep.locator("#lang-select").isVisible())) {
       check(`the language box is on ${hash}`, false);
     }
@@ -2519,18 +2530,19 @@ for (const width of [320, 390]) {
   await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
-  await rp.click("#ruby-toggle");
+  await tool(rp, "#ruby-toggle");
   const off = await look();
   check("the readings can be turned off", off.shown === 0 && off.bare.length > 0, `${off.shown} / ${off.bare.length}`);
   await rp.reload({ waitUntil: "domcontentloaded" });
   await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   check("turning the readings off survives a reload",
     (await look()).shown === 0 && (await rp.getAttribute("#ruby-toggle", "aria-pressed")) === "false");
-  await rp.click("#ruby-toggle");
+  await tool(rp, "#ruby-toggle");
   check("and they come back", (await look()).shown > 0);
-  await rp.selectOption("#lang-select", "en");
+  await tool(rp, "#lang-select", "en");
+  await rp.click("#tools-toggle"); // たたんだ ままだと、いつでも「無い」に 見える
   check("the English screen has no reading button and no readings",
-    !(await rp.locator("#ruby-toggle").isVisible()) && (await look()).shown === 0);
+    (await rp.locator("#lang-select").isVisible()) && !(await rp.locator("#ruby-toggle").isVisible()) && (await look()).shown === 0);
   await rb.context.close();
 }
 
@@ -2587,8 +2599,8 @@ async function topOn(width, height) {
     const rows = new Map();
     cards.forEach(c => {
       const top = Math.round(c.getBoundingClientRect().top);
-      const go = c.querySelector(".pick-go").getBoundingClientRect();
-      (rows.get(top) || rows.set(top, []).get(top)).push(Math.round(go.top));
+      const name = c.querySelector(".pick-name").getBoundingClientRect();
+      (rows.get(top) || rows.set(top, []).get(top)).push(Math.round(name.bottom));
     });
     return {
       枚数: cards.length,
@@ -2598,9 +2610,10 @@ async function topOn(width, height) {
         const r = c.getBoundingClientRect();
         return Math.round(Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height * 100);
       }),
-      // となりの カードと ボタンの 高さが そろって いるか
+      // となりの カードと 名前の 高さが そろって いるか
       ずれ: Math.max(...[...rows.values()].map(v => Math.max(...v) - Math.min(...v))),
-      ボタン最小: Math.min(...cards.map(c => Math.round(c.querySelector(".pick-go").getBoundingClientRect().height))),
+      // 押す 所は カード 全体（中の ボタンは 2026-12-28 に やめた）
+      押す所: Math.min(...cards.map(c => Math.round(Math.min(c.getBoundingClientRect().height, c.getBoundingClientRect().width)))),
       あふれ: document.documentElement.scrollWidth - window.innerWidth,
     };
   }, height);
@@ -2613,10 +2626,89 @@ check("all six things to do fit on one phone screen",
   phone.枚数 === 6 && phone.見え.every(v => v === 100), phone.見え.join("/") + "%");
 check("the cards are laid out two by two",
   phone.列 === 2, `${phone.列} 列`);
-check("the buttons line up with the one next to them",
+check("the names line up with the one next to them",
   phone.ずれ === 0, `${phone.ずれ}px`);
-check("even on a phone every button is big enough to tap",
-  phone.ボタン最小 >= 44, `${phone.ボタン最小}px`);
+check("even on a phone every card is big enough to tap",
+  phone.押す所 >= 100, `${phone.押す所}px`);
+for (const [w, h, rows] of [[820, 1106, 2], [1180, 820, 3]]) {
+  const tablet = await topOn(w, h);
+  check(`all six fit on a ${w}x${h} tablet`, tablet.見え.every(v => v === 100) && tablet.列 === rows && tablet.ずれ === 0 && tablet.あふれ <= 0, JSON.stringify(tablet));
+}
+
+// 絵と 遊ぶ 所を 大きく、よけいな ものは 出さない（持ち主の 決まり。2026-12-28）
+{
+  const one = await newPage(390, 740), sp = one.page;
+  await openDrill(sp);
+  check("before you have a name the strip for changing people stays away", !(await sp.locator(".drill-top").isVisible()));
+  const gap = await sp.evaluate(() => document.getElementById("who-add").getBoundingClientRect().top - document.getElementById("who-input").getBoundingClientRect().bottom);
+  check("the start button does not touch the name box", gap >= 12, `${gap}px`);
+  await sp.goto(`${BASE}#/kiroku`);
+  await sp.waitForSelector("#view-kiroku:not(.is-hidden)");
+  check("with no records there is nothing to save, but you can still load",
+    !(await sp.locator("#kiroku-export").isVisible()) && (await sp.locator("#kiroku-import").isVisible()));
+  await sp.goto(`${BASE}#/shoujou`);
+  await sp.waitForSelector("#view-award:not(.is-hidden)");
+  check("with no award there is nothing to print", !(await sp.locator("#award-print").isVisible()));
+  await openDrill(sp);
+  await sp.fill("#who-input", "はる");
+  await sp.click("#who-add");
+  await sp.locator(".unit-card").first().click();
+  await sp.waitForSelector("#view-quiz:not(.is-hidden)");
+  const ok = await sp.evaluate(() => Math.round(document.querySelector(".pad-ok").getBoundingClientRect().bottom));
+  check("a phone shows the question and the answer button at once", ok <= 740, `${ok}px`);
+  const lit = await sp.evaluate(() => {
+    const lum = c => c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const rgb = text => [...text.matchAll(/rgba?\(([^)]+)\)/g)].map(m => m[1].split(",").slice(0, 3).map(Number));
+    const back = rgb(getComputedStyle(document.querySelector(".pick-sky")).backgroundImage).map(lum);
+    return Math.min(...[".pick-name", ".pick-note"].flatMap(q => back.map(b => (lum(rgb(getComputedStyle(document.querySelector(".pick-sky " + q)).color)[0]) + 0.05) / (b + 0.05))));
+  });
+  check("the words on the sky card can be read on every shade behind them", lit >= 4.5, lit.toFixed(1));
+  await one.context.close();
+
+  const wide = await newPage(1180, 820), wp = wide.page;
+  await openDrill(wp);
+  await wp.fill("#who-input", "はる");
+  await wp.click("#who-add");
+  await wp.locator(".unit-card").first().click();
+  await wp.waitForSelector("#view-quiz:not(.is-hidden)");
+  const low = await wp.evaluate(() => Math.round(document.querySelector(".pad-ok").getBoundingClientRect().bottom));
+  check("a tablet on its side shows them at once too", low <= 820, `${low}px`);
+  await wp.goto(`${BASE}#/kiroku`);
+  await wp.waitForSelector(".person-use");
+  check("the records show your face, not its code name",
+    (await wp.locator(".person-use svg").count()) === 1 && !(await wp.locator(".person-use").textContent()).includes("bear"));
+  await wide.context.close();
+
+  const tab = await newPage(820, 1106), tp = tab.page;
+  await tp.goto(BASE);
+  await tp.waitForSelector("body[data-ready='1']");
+  const extra = () => tp.evaluate(() => [".site-footer", ".season-float"].map(q => getComputedStyle(document.querySelector(q)).display !== "none").join());
+  check("the support link and the falling snow are on the top screen", (await extra()) === "true,true", await extra());
+  const small = [];
+  for (const [toy, stage] of [["mogura", ".as-holes"], ["fuusen", ".as-sky"], ["kotoba", ".as-words"], ["sakana", ".as-tank"], ["oekaki", ".as-pad"], ["oto", ".as-keys"]]) {
+    await tp.goto(`${BASE}#/asobi/${toy}`);
+    await tp.waitForSelector(stage);
+    const box = await tp.locator(stage).boundingBox();
+    const over = await tp.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    if (box.height < 1106 * 0.55 || over > 0) small.push(`${toy} ${Math.round(box.height)}px +${over}`);
+    if ((await extra()) !== "false,false") small.push(`${toy} よけいな もの`);
+  }
+  check("every toy fills the tablet and nothing else is on the screen", small.length === 0, small.join(" / "));
+  // 描いた 絵は、端末を 横に しても 残る
+  await tp.goto(`${BASE}#/asobi/oekaki`);
+  await tp.waitForTimeout(200);
+  const pad = await tp.locator(".as-canvas").boundingBox();
+  await tp.mouse.move(pad.x + 60, pad.y + 60);
+  await tp.mouse.down();
+  await tp.mouse.move(pad.x + 160, pad.y + 160, { steps: 5 });
+  await tp.mouse.up();
+  const inked = () => tp.evaluate(() => { const c = document.querySelector(".as-canvas"); return c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v); });
+  const drew = await inked();
+  await tp.setViewportSize({ width: 1180, height: 820 });
+  await tp.waitForTimeout(200);
+  check("a drawing survives turning the tablet", drew && (await inked()));
+  await tab.context.close();
+}
 
 // 立体は トップから 1 回で 入れて、来た 所へ もどる（算数ドリルの 奥に しか 入口が 無く、持ち主も 見つけられなかった。2026-12-28）
 {
@@ -2635,10 +2727,10 @@ check("even on a phone every button is big enough to tap",
   await one.context.close();
 }
 
-// 広い 画面でも 同じ 並びで、ボタンは そろう
+// 広い 画面は 3 つずつ 2 段で、名前は そろう（2026-12-28 に 2 つずつから 変えた。6 枚が 1 画面に 入る）
 const wide = await topOn(1280, 900);
-check("the same two-by-two layout is used on a big screen",
-  wide.列 === 2 && wide.ずれ === 0, `${wide.列} 列 / ずれ ${wide.ずれ}px`);
+check("three cards side by side on a big screen, names lined up",
+  wide.列 === 3 && wide.ずれ === 0, `${wide.列} 列 / ずれ ${wide.ずれ}px`);
 
 // せまい 端末でも 横へ こぼれない（この サイトが 前から 見て いる 320px）
 const tiny = await topOn(320, 568);
@@ -2975,10 +3067,10 @@ check("opening the same season again lays it out the same way",
   const toggle = () => sp.$eval("#solid-toggle", el => el.textContent);
   await sp.click("#solid-toggle");
   await sp.locator("#solid-canvas").click({ position: { x: 60, y: 60 } });
-  await sp.selectOption("#lang-select", "en");
+  await tool(sp, "#lang-select", "en");
   await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "1.00", null, { timeout: 5000 });
   const named = [await toggle()];
-  await sp.selectOption("#lang-select", "ja");
+  await tool(sp, "#lang-select", "ja");
   await sp.click("#solid-toggle");
   await sp.waitForFunction(() => document.getElementById("solid-canvas").dataset.open === "0.00", null, { timeout: 5000 });
   named.push(await toggle());
@@ -3055,7 +3147,7 @@ check("opening the same season again lays it out the same way",
   await sp.setViewportSize({ width: 320, height: 844 });
   const tight = [];
   for (const lang of ["ja", "en"]) {
-    await sp.selectOption("#lang-select", lang);
+    await tool(sp, "#lang-select", lang);
     for (const size of ["m", "l", "xl"]) {
       for (const mode of ["shape", "volume"]) {
         await sp.evaluate(s => { document.documentElement.dataset.size = s; }, size);
@@ -3226,7 +3318,7 @@ check("opening the same season again lays it out the same way",
     const { context, page: p } = await newPage(w, 800, { hasTouch: true });
     await p.goto(BASE, { waitUntil: "domcontentloaded" });
     await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
-    if (big) await p.locator("#size-toggle").click();
+    if (big) await tool(p, "#size-toggle");
     for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/kiroku", "#/support", "#/program"]) {
       await p.evaluate(h => { location.hash = h; }, hash);
       // 掃除ロボット: いちばん 混む 部屋に 答えを 入れて、部屋の 一覧も 開いて 見る
@@ -3419,8 +3511,7 @@ check("opening the same season again lays it out the same way",
   await press(sp, "go");
   await sp.waitForTimeout(1500);
   check("pressing go on carries the baseball robot on", held !== (await where(sp)));
-  await sp.locator("#tools-toggle").click();
-  await sp.locator("#lang-select").selectOption("en");
+  await tool(sp, "#lang-select", "en");
   check("changing the language halfway keeps the baseball program", (await words(sp, "#ball-body .cl-prog h3")) === "Program" && (await sp.locator("#ball-body .cl-block").count()) === 11);
   await sp.reload({ waitUntil: "domcontentloaded" });
   await sp.waitForSelector("#ball-body .cl-ctl", { timeout: 30000 });
@@ -3615,8 +3706,7 @@ check("opening the same season again lays it out the same way",
   await press(sp, "go");
   await sp.waitForTimeout(1500);
   check("pressing go on carries the robot vacuum on", held !== (await sp.locator(".cl-bot").getAttribute("style")));
-  await sp.locator("#tools-toggle").click();
-  await sp.locator("#lang-select").selectOption("en");
+  await tool(sp, "#lang-select", "en");
   check("changing the language halfway keeps the program", (await words(sp, ".cl-prog h3")) === "Program" && (await sp.locator(".cl-block").count()) === 6);
   await sp.reload({ waitUntil: "domcontentloaded" });
   await sp.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });

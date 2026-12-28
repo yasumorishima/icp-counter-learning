@@ -259,10 +259,12 @@ function sizeBoard() {
   const holder = board.closest(".board-wrap");
   const outer = holder && holder.clientWidth ? holder.clientWidth : window.innerWidth;
   const side = (ranks ? Math.ceil(ranks.getBoundingClientRect().width) : 12) + 4 + 8;
-  const room = Math.min(outer - side, 430);
+  // 大きい 画面では 盤も 大きく。上下の 持ち駒と ボタンが 1 画面に 残る ぶんまで
+  const room = Math.min(outer - side, Math.max(430, Math.min(648, window.innerHeight - 440)));
   const cell = Math.max(20, Math.floor(room / 9));
   board.style.width = cell * 9 + "px";
   board.style.height = cell * 9 + "px";
+  board.style.setProperty("--cell", cell + "px");
   if (files) files.style.width = cell * 9 + 8 + "px";
 }
 

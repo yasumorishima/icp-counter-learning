@@ -49,7 +49,7 @@
                 <span class="brand-text" data-t="c_siteName">学習サイト</span>
             </a>
             <div class="header-tools">
-                <!-- 掃除ロボットと 野球ロボットでは、ここを「⋯」に たたむ -->
+                <!-- スマホと、掃除ロボット・野球ロボットでは、ここを「⋯」に たたむ -->
                 <div class="tools-list" id="tools-list">
                 <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="音">
                     <span id="sound-mark">♪</span>
@@ -92,7 +92,6 @@
                         <span class="pick-face" aria-hidden="true">＋−</span>
                         <b class="pick-name" data-t="c_pickDrill">算数ドリル</b>
                         <span class="pick-note" data-t="c_pickDrillNote">1〜6年　計算と文章題</span>
-                        <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-solid" href="#/rittai">
                         <span class="pick-face" aria-hidden="true">
@@ -102,31 +101,26 @@
                         </span>
                         <b class="pick-name" data-t="so_title">立体</b>
                         <span class="pick-note" data-t="c_pickSolidNote">回して、開く</span>
-                        <span class="pick-go" data-t="c_look">見る</span>
                     </a>
                     <a class="pick-card pick-program" href="#/program">
                         <span class="pick-face pick-blocks" aria-hidden="true"><i></i><i></i><i></i></span>
                         <b class="pick-name" data-t="c_pickProgram">プログラミング</b>
                         <span class="pick-note" data-t="c_pickProgramNote">ブロックで動かす</span>
-                        <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-shogi" href="#/shogi">
                         <span class="pick-face pick-koma" aria-hidden="true">王</span>
                         <b class="pick-name" data-t="c_pickShogi">将棋</b>
                         <span class="pick-note" data-t="c_pickShogiNote">コンピューターと対局</span>
-                        <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-sky" href="#/sky">
                         <span class="pick-face pick-star" aria-hidden="true">✦</span>
                         <b class="pick-name" data-t="c_pickSky">空</b>
                         <span class="pick-note" data-t="c_pickSkyNote">今の星空をそのまま</span>
-                        <span class="pick-go" data-t="c_look">見る</span>
                     </a>
                     <a class="pick-card pick-asobi" href="#/asobi">
                         <span class="pick-face pick-toy" aria-hidden="true"></span>
                         <b class="pick-name" data-t="c_pickAsobi">遊び</b>
                         <span class="pick-note" data-t="c_pickAsobiNote">3才から　さわるだけ</span>
-                        <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                 </div>
                 <details class="pick-help">
@@ -430,7 +424,7 @@
                     <div id="award-body" class="award"></div>
                     <div class="challenge-actions" style="margin-top:14px">
                         <button type="button" id="award-print" class="cta"><span class="cta-label" data-t="c_awardPrint">印刷する</span></button>
-                        <a class="btn-ghost" href="#/drill" data-t="c_back">もどる</a>
+                        <a id="award-back" class="btn-ghost" href="#/drill" data-t="c_back">もどる</a>
                     </div>
                 </div>
             </section>
@@ -450,7 +444,7 @@
                         <input id="kiroku-file" type="file" accept="application/json" class="is-hidden">
                     </div>
                     <p id="kiroku-status" class="status" role="status"></p>
-                    <p><a class="btn-ghost" href="#/drill" data-t="c_back">もどる</a></p>
+                    <p><a id="kiroku-back" class="btn-ghost" href="#/drill" data-t="c_back">もどる</a></p>
                 </div>
             </section>
 
@@ -521,8 +515,8 @@
             <section id="view-rittai" class="view is-hidden">
                 <div class="panel solid-panel">
                     <div class="solid-top">
+                        <a class="as-back" id="solid-back" href="#/" data-t="c_back">もどる</a>
                         <h2 class="panel-title" data-t="so_title">立体</h2>
-                        <a class="btn-ghost" id="solid-back" href="#/" data-t="c_back">もどる</a>
                     </div>
                     <div class="sky-seg solid-seg" role="group" data-t-aria="so_modes">
                         <button type="button" class="seg-btn" data-mode="shape" data-t="so_modeShape"></button>
