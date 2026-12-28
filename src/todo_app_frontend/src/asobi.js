@@ -286,7 +286,8 @@ function playFuusen() {
     }
     for (let i = live.length - 1; i >= 0; i--) {
       const item = live[i];
-      item.y -= item.v * dt;
+      // 端末を 横に すると 空が 低く なる。下に 置いて いかれた 風船は 見える 所へ
+      item.y = Math.min(item.y, (sky.clientHeight || 300) - 50) - item.v * dt;
       item.node.style.transform = "translate(" + item.x + "px, " + item.y + "px)";
       // 上に 抜けても 失敗では ない。だまって 消えて また 出て くる
       if (item.y < -120) {
@@ -492,6 +493,7 @@ function playOekaki() {
   const g = canvas.getContext("2d");
   let color = COLORS[2];
   let drawing = false;
+  let kept = document.createElement("canvas");
 
   function fit() {
     const width = pad.clientWidth || 320;
@@ -499,11 +501,15 @@ function playOekaki() {
     const dpr = window.devicePixelRatio || 1;
     const w = Math.round(width * dpr), h = Math.round(height * dpr);
     if (canvas.width === w && canvas.height === h) return;
-    // 大きさを 変えると 消えるので、描いた ものを 写して もどす（端末を 横に した ときも 残す）
-    const kept = document.createElement("canvas");
-    kept.width = canvas.width;
-    kept.height = canvas.height;
-    kept.getContext("2d").drawImage(canvas, 0, 0);
+    // 大きさを 変えると 消えるので、写して もどす。横に して 見えなく なった 下の ほうも、縦に もどせば 出る
+    const next = document.createElement("canvas");
+    next.width = Math.max(kept.width, canvas.width);
+    next.height = Math.max(kept.height, canvas.height);
+    const n = next.getContext("2d");
+    n.drawImage(kept, 0, 0);
+    n.clearRect(0, 0, canvas.width, canvas.height);
+    n.drawImage(canvas, 0, 0);
+    kept = next;
     canvas.width = w;
     canvas.height = h;
     g.drawImage(kept, 0, 0);
@@ -568,6 +574,7 @@ function playOekaki() {
   clear.type = "button";
   onTap(clear, () => {
     g.clearRect(0, 0, canvas.width, canvas.height);
+    kept = document.createElement("canvas");
     sounds.tick();
   });
   tools.append(clear);

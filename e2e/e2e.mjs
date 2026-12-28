@@ -2673,6 +2673,27 @@ for (const [w, h, rows] of [[820, 1106, 2], [1180, 820, 3]]) {
   await wp.waitForSelector("#view-quiz:not(.is-hidden)");
   const low = await wp.evaluate(() => Math.round(document.querySelector(".pad-ok").getBoundingClientRect().bottom));
   check("a tablet on its side shows them at once too", low <= 820, `${low}px`);
+  // 答え合わせで 数字の ボタンが 動かない（続けて 押す 指が ずれる）
+  const padAt = () => wp.evaluate(() => document.querySelector(".pad").getBoundingClientRect().top + scrollY);
+  await wp.setViewportSize({ width: 768, height: 1024 });
+  const padBefore = await padAt();
+  await wp.click('.pad[data-pad="1"]');
+  await wp.click(".pad-ok");
+  await wp.waitForFunction(() => document.getElementById("quiz-feedback").textContent !== "");
+  const padAfter = await wp.evaluate(() => { const w = document.getElementById("quiz-why"); w.classList.add("is-hidden"); return document.querySelector(".pad").getBoundingClientRect().top + scrollY; });
+  check("the number keys stay put when the answer is marked", Math.abs(padAfter - padBefore) < 1, `${padBefore} -> ${padAfter}`);
+  // 将棋: 盤も ボタンも 送らずに 見える（横は 左に 盤、右に ボタン）
+  const cut = [];
+  for (const [w, h] of [[1024, 768], [1180, 820], [768, 1024], [820, 1106]]) {
+    await wp.setViewportSize({ width: w, height: h });
+    await wp.goto(`${BASE}#/shogi`);
+    if (await wp.locator("#shogi-start").isVisible()) await wp.click("#shogi-start");
+    await wp.waitForSelector("#shogi-play:not(.is-hidden)");
+    await wp.waitForTimeout(200);
+    const low = await wp.evaluate(() => Math.round(Math.max(...["shogi-board", "shogi-resign"].map(id => document.getElementById(id).getBoundingClientRect().bottom))));
+    if (low > h) cut.push(`${w}x${h}: ${low}px`);
+  }
+  check("on a tablet the whole shogi board and its buttons are in sight", cut.length === 0, cut.join(" / "));
   await wp.goto(`${BASE}#/kiroku`);
   await wp.waitForSelector(".person-use");
   check("the records show your face, not its code name",
@@ -2700,13 +2721,16 @@ for (const [w, h, rows] of [[820, 1106, 2], [1180, 820, 3]]) {
   const pad = await tp.locator(".as-canvas").boundingBox();
   await tp.mouse.move(pad.x + 60, pad.y + 60);
   await tp.mouse.down();
-  await tp.mouse.move(pad.x + 160, pad.y + 160, { steps: 5 });
+  await tp.mouse.move(pad.x + 160, pad.y + pad.height - 30, { steps: 5 }); // 横に すると 見えなく なる 下の ほうまで
   await tp.mouse.up();
-  const inked = () => tp.evaluate(() => { const c = document.querySelector(".as-canvas"); return c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some(v => v); });
+  const inked = () => tp.evaluate(() => { const c = document.querySelector(".as-canvas"); const from = innerHeight > innerWidth ? c.height - 60 : 0; return c.getContext("2d").getImageData(0, from, c.width, c.height - from).data.some(v => v); });
   const drew = await inked();
   await tp.setViewportSize({ width: 1180, height: 820 });
   await tp.waitForTimeout(200);
-  check("a drawing survives turning the tablet", drew && (await inked()));
+  const across = await inked();
+  await tp.setViewportSize({ width: 820, height: 1106 });
+  await tp.waitForTimeout(200);
+  check("a drawing survives turning the tablet, and turning it back", drew && across && (await inked()));
   await tab.context.close();
 }
 

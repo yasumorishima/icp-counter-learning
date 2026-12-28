@@ -374,7 +374,7 @@ export function createCode(game) {
   /** 欄の 中だけを 動かして 見える 所へ（ページは 動かさない） */
   function show(view, el, head = 52) {
     const v = view.getBoundingClientRect(), r = el.getBoundingClientRect();
-    if (r.bottom > v.bottom - 8) view.scrollTop += r.bottom - v.bottom + 16;
+    if (r.bottom > v.bottom - 32) view.scrollTop += r.bottom - v.bottom + 38; // 棚の 下 30px は うすく なる
     else if (r.top < v.top + head) view.scrollTop += r.top - v.top - head;
   }
 

@@ -2627,7 +2627,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .unit-name { font-size: 0.92rem; letter-spacing: 0; }
 }
 /* スマホでも 横向きの タブレットでも、問題から「答える」までを 1 画面に */
-@media (max-width: 560px), (max-height: 900px) {
+@media (max-width: 560px), (max-height: 1040px) {
   .quiz-bar { margin-bottom: 8px; }
   .quiz-count { white-space: nowrap; }
   #quiz-quit { min-height: 46px; padding-block: 4px; }
@@ -2635,9 +2635,33 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .quiz-text { margin: 8px 0 6px; }
   .quiz-answer { min-height: 58px; }
   .quiz-hint { margin: 0; min-height: 0; }
-  .quiz-feedback { margin: 4px 0 0; }
+  .quiz-feedback { margin: 2px 0 0; }
   .keypad { gap: 7px; }
   .pad { min-height: 52px; }
+}
+/* 答え合わせの たびに 数字の ボタンが 下がらない ように、ふりがなの ぶんまで 空けて おく */
+.quiz-feedback { min-height: 2.2em; }
+@media (max-width: 560px) {
+  /* 消す・0・答えるを 右の 列に。長い 文章題でも「答える」が 近い */
+  .keypad { grid-template-columns: repeat(4, 1fr); }
+  .pad:nth-child(3n + 1):nth-child(-n + 9) { grid-column: 1; }
+  .pad-del { grid-area: 1 / 4; }
+  .pad:nth-child(11) { grid-area: 2 / 4; }
+  .pad:nth-child(10) { grid-area: 3 / 4; }
+  .pad-blank { display: none; }
+  .keypad:has(.pad-blank) .pad-ok { grid-area: 3 / 4; font-size: 1.05rem; }
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  /* 横向きの タブレット: 左に 問題・盤、右に 押す 所。どちらも 送らずに 見える */
+  body:has(:is(#view-quiz, #shogi-play):not(.is-hidden)) .wrap { max-width: 1080px; }
+  #view-quiz { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 360px; gap: 12px 18px; align-items: start; }
+  #view-quiz .quiz-bar { grid-column: 1 / -1; margin: 0; }
+  #view-quiz .quiz-card { margin: 0; padding: 22px 20px; }
+  #view-quiz .pad { min-height: 64px; }
+  #view-quiz .quiz-choices { grid-template-columns: 1fr; }
+  #shogi-play { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; gap: 0 20px; align-items: start; }
+  #shogi-play > * { grid-column: 2; }
+  #shogi-play .board-wrap { grid-area: 1 / 1 / -1 / 2; }
 }
 
 /* 今の ままの ときは ボタンが「今」と 言って いる。横の 字は 動かした ときだけ */
