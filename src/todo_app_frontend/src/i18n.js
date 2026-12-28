@@ -1,7 +1,7 @@
 /**
  * 表示言語。いまは 英語と 日本語 の 2 つ。
  *
- * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / sky / asobi / solid / program / baseball / robo）。
+ * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / sky / asobi / solid / program / baseball / clean）。
  * 新しい言語を 足すときは LANGS に 1 行、各辞書に 1 ブロック 足す。
  *
  * 使いかた:
@@ -24,7 +24,7 @@ import { asobiEn, asobiJa } from "./i18n-asobi";
 import { solidEn, solidJa } from "./i18n-solid";
 import { programEn, programJa } from "./i18n-program";
 import { baseballEn, baseballJa } from "./i18n-baseball";
-import { roboEn, roboJa } from "./i18n-robo";
+import { cleanEn, cleanJa } from "./i18n-clean";
 import { fitCounts, plain, rubyHtml } from "./ruby";
 import { readPref, savePref } from "./prefs";
 
@@ -37,8 +37,8 @@ export const LANGS = [
 export const RTL = [];
 
 const DICT = {
-  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn, ...programEn, ...baseballEn, ...roboEn },
-  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...baseballJa, ...roboJa },
+  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn, ...programEn, ...baseballEn, ...cleanEn },
+  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...baseballJa, ...cleanJa },
 };
 
 export function detectLang() {

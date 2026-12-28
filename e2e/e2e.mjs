@@ -2093,7 +2093,7 @@ for (const [file, want, ends] of [
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
     ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
-    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot adventure", "#/program/robot"], ["making your own", "#/program/free"], ["baseball", "#/program/yakyu"], ["support", "#/support"]]) {
+    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot vacuum", "#/program/robot"], ["making your own", "#/program/free"], ["baseball", "#/program/yakyu"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
@@ -2187,7 +2187,7 @@ for (const [file, want, ends] of [
   for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
-    // 野球と ロボの 冒険では「⋯」の 中。1 回 押せば 出る
+    // 野球と 掃除ロボットでは「⋯」の 中。1 回 押せば 出る
     if (["#/program/robot", "#/program/yakyu"].includes(hash)) {
       check(`the language box is folded away on ${hash}`, !(await ep.locator("#lang-select").isVisible()));
       await ep.locator("#tools-toggle").click();
@@ -3171,16 +3171,18 @@ async function drift(page, id, gap = 700) {
   await p.locator('#view-pick a[href="#/program"]').tap();
   const doors = p.locator("#view-program-pick .pick-card");
   check("programming opens into two doors, the robot and baseball",
-    (await doors.allTextContents()).map(x => /ロボット|野球/.exec(x)?.[0]).join() === "ロボット,野球");
+    (await doors.allTextContents()).map(x => /掃除ロボット|野球/.exec(x)?.[0]).join() === "掃除ロボット,野球");
   await doors.nth(0).tap();
-  await p.waitForSelector("#robo-body .bb-go", { timeout: 30000 });
-  check("the robot door leads to the robot adventure", await p.locator("#rb-canvas").isVisible());
-  // 始める 前から 進んで いる ように 見えては いけない。何も 押さずに 待って、絵の ちがう 割合を はかる（動いて いた ときは ロボ 22%・野球 11%。いまは 4%・1%）
-  const stillRobo = await drift(p, "#rb-canvas");
-  check("the robot waits until you press start", stillRobo < 8, `${stillRobo.toFixed(1)}% 動いた`);
-  await p.locator('#robo-body a[href="#/program/free"]').tap();
+  await p.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
+  check("the robot door leads to the robot vacuum", await p.locator(".cl-room").isVisible());
+  // 何も 押さなければ、何も 動かない
+  const pose = () => p.evaluate(() => [...document.querySelectorAll(".cl-bot, .cl-turn, .cl-dust")].map(e => getComputedStyle(e).transform + getComputedStyle(e).opacity).join());
+  const before = await pose();
+  await p.waitForTimeout(2500);
+  check("the robot vacuum waits until you press start", before === (await pose()));
+  await p.locator('#clean-body a[href="#/program/free"]').tap();
   await p.waitForSelector("#pg-guide:not(.is-hidden)", { timeout: 30000 });
-  check("making your own with the robot is one press away", (await p.locator("#pg-canvas").isVisible()) && !(await p.locator("#rb-canvas").isVisible()));
+  check("making your own with the robot is one press away", (await p.locator("#pg-canvas").isVisible()) && !(await p.locator(".cl-room").isVisible()));
   await p.goBack();
   await p.goBack();
   await doors.nth(1).tap();
@@ -3196,7 +3198,10 @@ async function drift(page, id, gap = 700) {
   // 持ち主の 端末で、カードの 説明の 2 行目の ふりがなが 1 行目に 重なって いた（2026-12-28）。字の 見える 所どうしを くらべる
   const over = () => {
     const seen = (e, q) => {
-      if (!e.checkVisibility()) return false;
+      if (!e.checkVisibility({ visibilityProperty: true })) return false;
+      // 下に 貼り付いた ボタンの 帯の うしろに かくれて いる 字は、目に 見えない
+      const over = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+      for (let a = over; a && a !== document.body; a = a.parentElement) if (/sticky|fixed/.test(getComputedStyle(a).position)) { if (!a.contains(e)) return false; break; }
       for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
         if (getComputedStyle(a).overflowY === "visible") continue;
         const v = a.getBoundingClientRect();
@@ -3234,7 +3239,18 @@ async function drift(page, id, gap = 700) {
     if (big) await p.locator("#size-toggle").click();
     for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/kiroku", "#/support", "#/program"]) {
       await p.evaluate(h => { location.hash = h; }, hash);
-      if (/robot|yakyu/.test(hash)) {
+      // 掃除ロボット: いちばん 混む 部屋に 答えを 入れて、部屋の 一覧も 開いて 見る
+      if (/robot/.test(hash)) {
+        await p.locator("#clean-body .cl-ctl").waitFor({ timeout: 30000 });
+        hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
+        await p.locator('[data-act="rooms"]').click();
+        hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} 一覧 ${x}`));
+        await p.locator('[data-room="9"]').click();
+        await p.locator('[data-act="hint"]').click();
+        hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ヒント ${x}`));
+        await p.locator('[data-act="answer"]').click();
+      }
+      if (/yakyu/.test(hash)) {
         await p.locator("[data-plan]:visible").first().waitFor({ timeout: 30000 });
         hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
         await p.locator("[data-plan]:visible").first().click();
@@ -3405,165 +3421,193 @@ async function drift(page, id, gap = 700) {
   await broken.context.close();
 }
 
-// ---- ロボの 冒険 ----
+// ---- 掃除ロボット ----
 {
-  const KEY = "block-robot.v1";
+  const KEY = "clean-robot.v1", ORDER = ["line", "corner", "around", "hall", "square", "stairs", "whole", "wall", "any", "winding", "maze", "house"];
   const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
-    await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 2, ...was })]);
+    await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
     if (more.clock) await one.page.clock.install();
     await one.page.goto(`${BASE}#/program/robot`, { waitUntil: "domcontentloaded" });
-    await one.page.waitForSelector("#robo-body .bb-go", { timeout: 30000 });
+    await one.page.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
     return one;
   };
   const saved = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
-  const turn = async p => { const b = p.locator("#robo-body [data-turn]"); if (await b.count()) await b.click(); };
-  const run = async p => { for (let i = 0; i < 260 && !(await p.locator(".bb-res").count()); i += 1) { await turn(p); await p.clock.runFor(500); } };
-  const start = async p => { await p.locator("#robo-body [data-plan]").first().click(); await p.locator("#robo-body [data-go]").click(); };
-  const guide = p => p.locator("#rb-guide").evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach(x => x.remove()); return c.textContent; });
-  /** key の ボタンが 出るまで 進める */
-  const reach = async (p, word) => { for (let i = 0; i < 200 && !(await p.locator("#robo-body [data-turn]").count() && word.test(await guide(p))); i += 1) { await turn(p); await p.clock.runFor(300); } };
+  const words = (p, q = "#cl-guide") => p.locator(q).evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll("rt, rp").forEach(x => x.remove()); return c.textContent; });
+  const press = (p, what) => p.locator(`#clean-body [data-act="${what}"]`).first().click();
+  const add = (p, ...keys) => keys.reduce((was, k) => was.then(() => p.locator(`#clean-body [data-add="${k}"]`).click()), Promise.resolve());
+  const mode = p => p.locator("#clean-body").getAttribute("data-mode");
+  const finish = async p => { for (let i = 0; i < 400 && (await mode(p)) === "run"; i += 1) await p.clock.runFor(1000); };
+  const dust = p => p.locator(".cl-dust:not(.is-gone)").count();
 
   for (const [name, w, h] of [["an upright tablet", 820, 1106], ["a tablet on its side", 1180, 740]]) {
-    const { context, page: p } = await open(w, h);
-    const see = await p.evaluate(() => {
-      const inside = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; };
-      return { rows: [...document.querySelectorAll("#robo-body .bb-row")].filter(inside).length, stage: inside(document.querySelector("#rb-canvas")), go: inside(document.querySelector("#robo-body .bb-go")) };
-    });
-    check(`on ${name}, the robot and all its blocks fit on one screen`, see.rows === 5 && see.stage && see.go, JSON.stringify(see));
+    const { context, page: p } = await open(w, h, { at: 7 });
+    const see = await p.evaluate(() => [".cl-room", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl"].filter(q => { const r = document.querySelector(q).getBoundingClientRect(); return !(r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth); }));
+    const shelf = await p.evaluate(() => [...document.querySelectorAll(".cl-add")].every(e => e.getBoundingClientRect().bottom <= document.querySelector(".cl-ctl").getBoundingClientRect().top || innerWidth > 900));
+    check(`on ${name}, the room, the blocks, the program and the buttons fit on one screen`, see.length === 0 && shelf, see.join());
     await context.close();
   }
 
-  const { context, page: p } = await open(390, 664, {}, { clock: true });
-  const text = await p.evaluate(() => { const c = document.querySelector("#robo-body").cloneNode(true); c.querySelectorAll("rt, rp").forEach(e => e.remove()); return c.textContent.replace(/\s/g, ""); });
-  check("the robot page says the robot does exactly what is built", text.includes("組んだとおりに動く") && text.includes("いつも同じ結果"));
-  await p.locator("#robo-body [data-plan]").click();
-  await p.clock.runFor(8000);
-  const plan = await guide(p);
-  check("the robot gives time to set the blocks, and says what is coming and what is missing",
-    (await p.locator("#robo-body [data-go]").count()) === 1 && plan.includes("この先に穴・敵・箱") && plan.includes("「もし箱」がまだない") && (await p.locator("#robo-body .is-run .bb-add.is-hint").count()) === 1, plan);
-  await p.locator("#robo-body [data-go]").click();
-  // 何かが 見えたら 止まって、前に あるものと 使う ブロックを 言う。押さなければ 進まない
-  await reach(p, /前に/);
-  const ahead = await guide(p);
-  await p.clock.runFor(8000);
-  check("the robot stops at each thing ahead and waits, saying which block it will use",
-    ahead.includes("前に穴") && ahead.includes("もし穴ならジャンプ") && (await guide(p)) === ahead && (await p.locator('[data-row="run-0"].is-next').count()) === 1, ahead);
-  // 前に 見える ものは 舞台の 右がわ（左から 66% より 先）に 出る。ボタンで かくさない
-  const covered = await p.evaluate(() => { const c = document.querySelector("#rb-canvas").getBoundingClientRect(), b = document.querySelector("#robo-body [data-turn]").getBoundingClientRect(); return (b.right - c.left) / c.width; });
-  check("the button does not cover what the robot sees ahead", covered < 0.68, `${Math.round(covered * 100)}%`);
-  let bad = 0, most = 0;
-  for (let i = 0; i < 260 && !(await p.locator(".bb-res").count()); i += 1) {
-    await turn(p);
-    await p.clock.runFor(500);
-    bad += await p.locator("#robo-body .bb-row.is-bad").count();
-    most = Math.max(most, await p.locator("#robo-body .bb-row.is-yes").count());
+  // はじめての 子: 光って いる 所を 押して いくだけで 1 つめの 部屋が きれいに なる
+  const { context, page: p } = await open(390, 740, {}, { clock: true });
+  check("it first asks how to program this room", (await words(p)).includes("この部屋、どう組む？"));
+  let taps = 0, last = "";
+  for (; taps < 20 && last !== "start"; taps += 1) {
+    const at = p.locator("#clean-body .is-hint");
+    if ((await at.count()) !== 1) break;
+    last = (await at.getAttribute("data-act")) || "";
+    await at.click();
   }
-  check("only the row the robot is using lights up", most === 1, `${most} 行 光った`);
-  check("the robot runs a stage to its end, and a bump marks the row to look at", bad > 0 && (await saved(p)).wins === 1 && (await saved(p)).best[0] === 1, JSON.stringify([bad, await saved(p)]));
-  check("winning brings new blocks", (await p.locator(".bb-got span").count()) > 0);
-  // 進み方に「箱」、戦い方に「突進」を 足すと、ぶつからずに 勝てる
-  await p.locator("[data-plan]").last().click();
-  await p.locator('[data-tab="atk"]').click();
-  await p.locator("#robo-body .is-run .bb-add").click();
-  await p.locator('#rb-sheet [data-v="box"]').click();
-  check("after what to look for, it asks what to do", (await p.locator('#rb-sheet [data-v="beam"]').count()) === 1);
-  await p.locator('#rb-sheet [data-v="beam"]').click();
-  await p.locator('[data-tab="def"]').click();
-  await p.locator("#robo-body .is-fight .bb-add").click();
-  await p.locator('#rb-sheet [data-v="rush"]').click();
-  await p.locator('#rb-sheet [data-v="kick"]').click();
-  await p.locator("#robo-body [data-go]").click();
-  await run(p);
-  check("two more blocks fix the bumps and earn all the stars", (await saved(p)).best[0] === 3, JSON.stringify(await saved(p)));
+  await finish(p);
+  check("following the light alone cleans the first room", taps === 4 && (await words(p)).includes("全部きれいになった") && (await dust(p)) === 0 && (await saved(p)).best.line === 2, `${taps} ${await words(p)}`);
+  await press(p, "next");
+
+  // 足りない・ぶつかる・直す
+  await add(p, "fwd", "fwd", "right", "fwd");
+  check("nothing moves while the blocks are being put in", (await mode(p)) === "edit" && (await dust(p)) === 4);
+  await press(p, "start");
+  await finish(p);
+  check("when the program ends too soon it says how much dust is left", (await words(p)).includes("ごみがまだ1個ある"), await words(p));
+  await press(p, "hint");
+  check("the hint comes out after a failed run too", (await words(p)).includes("2マス進む、右を向く"), await words(p));
+  await press(p, "back");
+  check("going back keeps the program and puts the dust back", (await p.locator(".cl-block").count()) === 4 && (await dust(p)) === 4);
+  await press(p, "clear");
+  await add(p, "fwd", "fwd", "fwd");
+  await press(p, "start");
+  await finish(p);
+  const red = await p.locator(".cl-block.is-bad").evaluateAll(l => l.map(e => e.dataset.block).join()), third = await p.locator(".cl-block").nth(2).getAttribute("data-block");
+  check("bumping stops the robot and marks the block that did it", red === third && (await words(p)).includes("赤いブロック"), red);
+  await press(p, "back");
+  await p.locator(".cl-block .cl-main").nth(2).click();
+  await p.locator(".cl-del").click();
+  await add(p, "right", "fwd", "fwd");
+  await press(p, "start");
+  await finish(p);
+  check("fixing the block cleans the room", (await saved(p)).best.corner === 2, await words(p));
+
+  // 1 つずつ: 押した ぶんだけ 動き、使った ブロックが 1 つだけ 光る
+  await press(p, "again");
+  await press(p, "pause");
+  await press(p, "back");
+  await press(p, "step");
+  await p.clock.runFor(5000);
+  const one = [await p.locator(".cl-block.is-on").count(), await dust(p)];
+  await press(p, "step");
+  check("one step at a time moves one block per press and lights only that block", one.join() === "1,3" && (await dust(p)) === 2 && (await p.locator(".cl-block.is-on").count()) === 1, one.join());
+
+  // 途中へ 入れる・戻す・中へ 入れる
+  await press(p, "back");
+  await p.locator(".cl-block .cl-main").first().click();
+  await add(p, "left");
+  const kinds = () => p.locator(".cl-block").evaluateAll(l => l.map(e => e.className.match(/is-(\w+)/)[1]).join());
+  check("a block goes in right after the one you picked", (await kinds()).startsWith("fwd,left,fwd"), await kinds());
+  await press(p, "undo");
+  await p.locator(".cl-block .cl-main").first().click();
+  await p.locator(".cl-prog .cl-slot").first().click();
+  await add(p, "left");
+  check("a block can also go in before the first one", (await kinds()).startsWith("left,fwd,fwd"), await kinds());
+  await press(p, "undo");
+  check("undo takes the last block back", (await kinds()) === "fwd,fwd,right,fwd,fwd", await kinds());
+
+  // どの 部屋も、答えを 入れて 動かすと きれいに なる（画面を 通して 全部）
+  const poor = [];
+  for (let i = 0; i < ORDER.length; i += 1) {
+    await press(p, "rooms");
+    await p.locator(`[data-room="${i}"]`).click();
+    if ((await p.locator('#clean-body [data-act="hint"]').count())) await press(p, "hint");
+    await press(p, "answer");
+    await press(p, "start");
+    await finish(p);
+    if (!(await words(p)).includes("これが答え")) poor.push(ORDER[i] + (await words(p)));
+  }
+  check("every room can be cleaned with the answer it offers, and an answer earns no star", poor.length === 0 && Object.keys((await saved(p)).best).join() === "line,corner", poor.join(" | "));
+
+  // くり返しの 中に 入り、数を 変えられる。長い 組み方でも きれいに なれば 星 1 つ
+  await press(p, "rooms");
+  await p.locator('[data-room="3"]').click();
+  await press(p, "clear");
+  await add(p, "repeat", "fwd");
+  check("a block goes inside the repeat you just put in", (await p.locator(".cl-block.is-repeat > .cl-list > .cl-block.is-fwd").count()) === 1);
+  for (let i = 0; i < 4; i += 1) await p.locator('.cl-num [data-num="1"]').click();
+  await press(p, "step");
+  await press(p, "step");
+  check("a repeat shows which time round it is", (await words(p, ".cl-say")) === "2回目", await words(p, ".cl-say"));
+  await press(p, "back");
+
+  // センサー: はい・いいえが 出る
+  await press(p, "rooms");
+  await p.locator('[data-room="7"]').click();
+  check("opening a “forever” program again puts the next block inside it", (await p.locator(".is-forever .cl-slot.is-here").count()) === 1);
+  await press(p, "step");
+  check("the sensor says what it found", (await words(p)) === "前は壁？ → いいえ" && (await words(p, ".cl-say.is-no")) === "いいえ", await words(p));
+  await press(p, "back");
+  await press(p, "clear");
+  await add(p, "forever");
+  await press(p, "start");
+  await finish(p);
+  check("an empty loop ends by itself and says why", (await words(p)).includes("動かないまま"), await words(p));
+  await press(p, "back");
+  await press(p, "clear");
+  await add(p, "forever", "if-wall", "fwd");
+  await press(p, "start");
+  await finish(p);
+  check("a sensor whose answer leads nowhere is explained, on the block itself", (await words(p)).includes("「ちがうなら」の中が空") && (await p.locator(".cl-block.is-if.is-bad").count()) === 1, await words(p));
+  await press(p, "back");
+  await press(p, "clear");
+  await add(p, "forever", "right");
+  await press(p, "start");
+  await finish(p);
+  check("going round and round is noticed", (await words(p)).includes("ぐるぐる"), await words(p));
+
+  const small = await p.evaluate(() => [...document.querySelectorAll("#clean-body :is(button, a)")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
+  check("everything to press on the robot vacuum page is at least 44px on a phone", small.length === 0, small.join());
+  const kanji = await p.evaluate(() => [...document.querySelectorAll("#clean-body *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY" && !e.closest(".sr-only")).map(n => n.data)));
+  check("every kanji on the robot vacuum page has its reading", kanji.length === 0, kanji.join("/"));
   await context.close();
 
-  // しくじったら 手前で 待つ。組みかえると、同じ 所を もう一度 やって たしかめられる
-  const fix = await open(390, 664, {}, { clock: true }), fp = fix.page;
-  await start(fp);
-  await reach(fp, /ぶつかった/);
-  const bumped = await fp.locator("#robo-body [data-turn]").getAttribute("aria-label") || await fp.locator("#robo-body [data-turn]").textContent();
-  await fp.locator("#robo-body .is-run .bb-add.is-hint").click();
-  check("an “if” that is already there cannot be picked twice", (await fp.locator("#rb-sheet .bb-choices button:disabled").evaluateAll(l => l.map(e => e.dataset.v).join())) === "pit,mob");
-  await fp.locator('#rb-sheet [data-v="box"]').click();
-  await fp.locator('#rb-sheet [data-v="beam"]').click();
-  const again = await guide(fp), button = await fp.locator("#robo-body [data-turn]").textContent();
-  await turn(fp);
-  await fp.clock.runFor(1200);
-  await reach(fp, /前に/);
-  const after = await guide(fp);
-  check("after a bump the child can fix the blocks and try the same spot again", button !== bumped && again.includes("同じ所をもう一度") && after.includes("うまくいった！"), JSON.stringify([again, after]));
-  // 戦いで 当たったら、つぎの 手の 前に 止まって、わけと 直し方を 言う
-  await reach(fp, /当たった/);
-  check("after a hit in the fight it stops to say why and what to add", /突進は、.+「もし突進」の行を増やそう/.test(await guide(fp)) && (await fp.locator("#robo-body .is-fight .bb-add.is-hint").count()) === 1, await guide(fp));
-  await run(fp);
-  check("no row stays red after a win", (await saved(fp)).wins === 1 && (await fp.locator("#robo-body .is-bad").count()) === 0);
-  await fix.context.close();
-
-  // 負けた ときの ひとこと と、組みかえ
-  const lose = await open(390, 664, { wins: 1 }, { clock: true }), lp = lose.page;
-  await start(lp);
-  await run(lp);
-  check("losing says why and which block to add", /もし.+増/.test(await lp.locator(".bb-res p").first().evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll("rt").forEach(x => x.remove()); return c.textContent; })));
-  const before = JSON.stringify((await saved(lp)).prog || {});
-  await lp.locator("#robo-body .bb-add").click();
-  // 光らせて すすめる だけ。選んで いない ものを 選んだ ように 見せない（× で 消えて、わけが 分からなく なる）
-  check("the block to add is pointed out, but not shown as already chosen", (await lp.locator("#rb-sheet .is-hint").getAttribute("data-v")) === "box" && (await lp.locator('#rb-sheet [aria-pressed="true"]').count()) === 0);
-  check("every robot condition has a short explanation", (await lp.locator("#rb-sheet .bb-choices button").count()) === (await lp.locator("#rb-sheet .bb-choices small").count()));
-  await lp.locator('#rb-sheet [data-v="box"]').click();
-  await lp.locator('#rb-sheet [data-m="close"]').click();
-  check("closing halfway leaves the robot's blocks as they were", (await lp.locator("#robo-body .is-run .bb-row").count()) === 3 && JSON.stringify((await saved(lp)).prog) === before);
-  const small = await lp.evaluate(() => [...document.querySelectorAll("#robo-body :is(button, a)")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.className));
-  check("everything to press on the robot page is at least 44px on a phone", small.length === 0, small.join());
-  const kanji = await lp.evaluate(() => [...document.querySelectorAll("#robo-body *")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY").map(n => n.data)));
-  check("every kanji on the robot page has its reading", kanji.length === 0, kanji.join("/"));
-  await lose.context.close();
-
-  // 足して いる 途中で ことばを 変えても、選んで いない 行は 残らない
-  const half = await open(390, 664), hp = half.page;
-  await hp.locator("#robo-body [data-plan]").tap();
-  await hp.locator("#robo-body .bb-add").tap();
-  await hp.locator("#tools-toggle").tap();
-  await hp.locator("select").first().selectOption("en");
-  await hp.waitForTimeout(300);
-  check("changing the language halfway leaves no block nobody chose", (await hp.locator("#robo-body .is-run .bb-row").count()) === 3 && (await saved(hp)).prog.run.length === 3);
-  await half.context.close();
-
-  // 見た 直後に 行を 足しても、赤く なるのは 本当に しくじった 行
-  const late = await open(390, 664, { speed: 1, prog: { run: [{ if: ["pit"], do: "jump" }, { if: ["mob"], do: "jump" }, { do: "run" }], fight: [{ do: "beam" }] } }, { clock: true }), tp = late.page;
-  await start(tp);
-  for (let i = 0; i < 200 && !(await tp.locator('[data-row="run-1"].is-yes').count()); i += 1) { await turn(tp); await tp.clock.runFor(100); }
-  await tp.locator("#robo-body .bb-add").click();
-  await tp.locator('#rb-sheet [data-v="box"]').click();
-  await tp.locator('#rb-sheet [data-v="beam"]').click();
-  for (let i = 0; i < 60 && !(await tp.locator("#robo-body .is-bad").count()); i += 1) await tp.clock.runFor(100);
-  check("the row marked red is the one that went wrong, even after a row is added above it", (await tp.locator("#robo-body .is-bad").getAttribute("data-row")) === "run-2");
-  await late.context.close();
-
-  // 止める・ほかの 画面へ 行って もどる
-  const stop = await open(390, 664), sp = stop.page;
-  await start(sp);
-  await sp.locator("#robo-body [data-turn]").waitFor({ timeout: 20000 });
-  await sp.locator("#robo-body [data-turn]").tap();
-  await sp.locator("#rb-pause").tap();
-  const look = () => sp.evaluate(() => document.querySelector("#rb-canvas").toDataURL());
-  await sp.waitForTimeout(800);
-  const one = await look();
-  await sp.waitForTimeout(700);
-  check("the robot stops when paused", one === await look());
-  await sp.evaluate(() => { location.hash = "#/program/yakyu"; });
-  await sp.waitForSelector("#yakyu-body .bb-go", { timeout: 30000 });
+  // スマホで 動かして いる 間は、部屋と プログラムと ボタンが 1 画面に 入る
+  const phone = await open(390, 664, { at: 9, speed: 1 }), sp = phone.page;
+  await press(sp, "hint");
+  await press(sp, "answer");
+  await sp.evaluate(() => window.scrollTo(0, 400));
+  await press(sp, "start");
+  await sp.waitForTimeout(1500);
+  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on > .cl-head"].filter(q => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
+  check("on a phone the room, the program and the buttons are all in view while it runs", out.length === 0, out.join());
+  // ほかの 画面へ 行って もどると、止まって 待つ
+  await sp.evaluate(() => { location.hash = "#/program"; });
+  await sp.waitForTimeout(300);
   await sp.evaluate(() => { location.hash = "#/program/robot"; });
-  await sp.waitForSelector("#view-robo:not(.is-hidden)");
-  const waits = await drift(sp, "#rb-canvas");
-  check("coming back finds the robot where it was, waiting", waits < 3 && (await sp.locator("#robo-body [data-go]").count()) === 0 && (await sp.locator("#robo-body [data-resume]").isVisible()));
-  await sp.locator("#robo-body [data-resume]").tap();
-  check("pressing go on carries the robot on", await drift(sp, "#rb-canvas") > 5);
-  await stop.context.close();
+  await sp.waitForSelector("#view-clean:not(.is-hidden)");
+  const held = await sp.locator(".cl-bot").getAttribute("style");
+  await sp.waitForTimeout(1500);
+  check("coming back finds the robot vacuum where it was, waiting", (await mode(sp)) === "pause" && held === (await sp.locator(".cl-bot").getAttribute("style")));
+  await press(sp, "go");
+  await sp.waitForTimeout(1500);
+  check("pressing go on carries the robot vacuum on", held !== (await sp.locator(".cl-bot").getAttribute("style")));
+  await sp.locator("#tools-toggle").click();
+  await sp.locator("#lang-select").selectOption("en");
+  check("changing the language halfway keeps the program", (await words(sp, ".cl-prog h3")) === "Program" && (await sp.locator(".cl-block").count()) === 6);
+  await sp.reload({ waitUntil: "domcontentloaded" });
+  await sp.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
+  check("the program is still there after opening the page again", (await sp.locator(".cl-block").count()) === 6 && (await mode(sp)) === "edit");
+  await phone.context.close();
 
-  const broken = await open(390, 664, '{"wins":"x","prog":{"run":[{"do":"zzz"}]},"best":"q","speed":99}');
-  await broken.page.locator("[data-plan]").click();
-  check("a broken robot record starts afresh", (await broken.page.locator("#robo-body .is-run .bb-row").count()) === 3);
+  // キーボードだけで 組んで 動かせる
+  const keys = await open(1180, 740), kp = keys.page;
+  await kp.locator('[data-add="fwd"]').focus();
+  for (let i = 0; i < 3; i += 1) await kp.keyboard.press("Enter");
+  check("the keyboard stays on the block after adding it", (await kp.locator(".cl-block").count()) === 3 && await kp.evaluate(() => document.activeElement.dataset.add === "fwd"));
+  await kp.locator('[data-act="start"]').focus();
+  await kp.keyboard.press("Enter");
+  await kp.waitForSelector('#clean-body[data-mode="end"]', { timeout: 20000 });
+  check("a room can be cleaned with the keyboard alone, and the result is announced", (await kp.locator("#cl-guide").getAttribute("aria-live")) === "polite" && (await words(kp)).includes("全部きれいになった"));
+  check("the room is described in words", /ロボットは左から4番目、上から2番目、右向き。残りのごみ0/.test(await kp.locator(".cl-room").getAttribute("aria-label")), await kp.locator(".cl-room").getAttribute("aria-label"));
+  await keys.context.close();
+
+  const broken = await open(390, 664, '{"at":99,"best":"q","speed":99,"prog":{"line":[{"t":"zzz"}]}}');
+  check("a broken robot vacuum record starts afresh", (await broken.page.locator(".cl-block").count()) === 0 && (await words(broken.page)).includes("この部屋、どう組む？"));
   await broken.context.close();
 }
 

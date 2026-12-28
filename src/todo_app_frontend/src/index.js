@@ -113,7 +113,7 @@ function applyTheme(theme) {
   syncThemeColor();
 }
 
-/** 野球と ロボの 冒険では、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
+/** 野球と 掃除ロボットでは、音・文字・ことばの ボタンを「⋯」に たたむ。外を 押すか Esc か 画面が かわると 閉じる */
 function setupTools() {
   const button = $("tools-toggle"), box = button.parentElement;
   const open = on => { document.body.classList.toggle("tools-open", on); button.setAttribute("aria-expanded", String(on)); };
@@ -295,10 +295,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-robo", "view-yakyu", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-yakyu", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-robo", "view-yakyu"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-yakyu"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -352,11 +352,11 @@ function showView(id) {
   if (id !== "view-asobi") stopAsobi();
   if (id !== "view-rittai") stopSolid();
   if (id !== "view-program") LAZY.program.part?.stopProgram();
-  if (id !== "view-robo") LAZY.robo.part?.stopRobo();
+  if (id !== "view-clean") LAZY.clean.part?.stopClean();
   if (id !== "view-yakyu") LAZY.yakyu.part?.stopBaseball();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
-  document.body.classList.toggle("on-game", id === "view-robo" || id === "view-yakyu");
-  document.body.classList.toggle("on-program", ["view-program", "view-robo", "view-yakyu"].includes(id));
+  document.body.classList.toggle("on-game", id === "view-clean" || id === "view-yakyu");
+  document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-yakyu"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
@@ -369,9 +369,9 @@ const LAZY = {
     load: () => import(/* webpackChunkName: "program" */ "./program"),
     show: part => part.renderProgram(), loading: "pg_loading", part: null,
   },
-  robo: {
-    load: () => import(/* webpackChunkName: "robo" */ "./robo"),
-    show: part => part.renderRobo(), loading: "rb_loading", part: null,
+  clean: {
+    load: () => import(/* webpackChunkName: "clean" */ "./clean"),
+    show: part => part.renderClean(), loading: "cl_loading", part: null,
   },
   yakyu: {
     load: () => import(/* webpackChunkName: "baseball" */ "./baseball"),
@@ -459,8 +459,8 @@ async function route() {
   }
 
   if (hash === "#/program/robot") {
-    showView("view-robo");
-    await openLazy("robo");
+    showView("view-clean");
+    await openLazy("clean");
     return;
   }
 
