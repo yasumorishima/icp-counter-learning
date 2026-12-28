@@ -364,8 +364,9 @@ function showView(id) {
   if (id !== "view-ball") LAZY.ball.part?.stopBall();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
   document.body.classList.toggle("on-game", id === "view-clean" || id === "view-ball");
-  // 支援・ハート・舞う 雪や 花びらは トップだけ。解いて いる 間や 遊んで いる 間は 出さない
+  // 舞う 雪や 花びらは トップだけ、支援・ハートは トップと 支援ページだけ。解いて いる 間や 遊んで いる 間は 出さない
   document.body.classList.toggle("on-pick", id === "view-pick");
+  document.body.classList.toggle("on-support", id === "view-support");
   foldTools();
   document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-ball"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));

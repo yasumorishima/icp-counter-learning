@@ -2399,8 +2399,8 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 /* 右上の「⋯」。スマホと、掃除ロボット・野球ロボットで、音・文字・ことばの ボタンを ここに たたむ（index.js の foldTools） */
 .tools-list { display: contents; }
 .tools-toggle { display: none; }
-/* 舞う 雪や 花びらと、支援・ハートは トップだけ。字や 進みぐあいの 丸と まぎれる */
-body:not(.on-pick) :is(.season-float, .site-footer) { display: none; }
+/* 舞う 雪や 花びらと、支援・ハートは トップと 支援ページだけ。字や 進みぐあいの 丸と まぎれる */
+body:not(.on-pick) .season-float, body:not(.on-pick, .on-support) .site-footer { display: none; }
 body:not(.on-pick) { padding-bottom: 24px; }
 .tools-toggle svg { width: 24px; height: 24px; }
 .fold-tools .site-header { position: relative; z-index: 30; flex-wrap: nowrap; padding-top: 10px; }
