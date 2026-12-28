@@ -207,8 +207,8 @@ function hud(ctx, S, W, H) {
     ctx.font = `900 17px ${FONT}`;
     ctx.fillText(u.score[i], 112, y + 9);
   });
-  rubyText(ctx, tm("bb_inning", u.inning), 141, 31, 15, { align: "center", rt: 0.58 });
-  rubyText(ctx, tm(u.half ? "bb_bottom" : "bb_top"), 141, 49.5, 12, { align: "center", rt: 0.66, fill: "#ffd84a" });
+  rubyText(ctx, tm("bb_inning", u.inning), 141, 29, 13, { align: "center", rt: 0.58 });
+  rubyText(ctx, tm(u.half ? "bb_bottom" : "bb_top"), 141, 53, 11.5, { align: "center", rt: 0.66, fill: "#ffd84a" });
   const dot = (x, n, max, c, l) => {
     ctx.font = `800 10px ${FONT}`;
     ctx.textAlign = "left";

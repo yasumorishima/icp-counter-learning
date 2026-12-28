@@ -10,7 +10,8 @@ import { createScreen, goHtml, gotHtml } from "./block-screen";
 import { AND_LV, NOT_LAST, PROGRAMS, START, wordKey } from "./robo-blocks.mjs";
 import { HEARTS, STAGES } from "./robo-stages.mjs";
 import { together } from "./robo-engine.mjs";
-import { advice } from "./robo-advice.mjs";
+import { decide } from "./baseball-blocks.mjs";
+import { advice, adviceNow } from "./robo-advice.mjs";
 import { createDirector } from "./robo-director";
 import { createSound } from "./robo-sound";
 import { render } from "./robo-view";
@@ -24,6 +25,7 @@ const director = createDirector({
   onMode: prog => screen.turnTo(PAGE[prog]),
   onFail,
   onOver,
+  onAsk: () => screen.ask(turnKey()),
 });
 sound.hold = () => director.paused;
 const game = {
@@ -58,6 +60,18 @@ const o = {
   },
   sync,
   render: (ctx, W, H) => render(ctx, director.S, W, H),
+  turnKey,
+  hint(tuned, playing) {
+    const a = director.ask;
+    if (playing) return a?.fail && !fixed(a) && tipNow(a)?.lines.some(l => l[0] === "rb_t_add") ? `.is-${a.last.prog} .bb-add` : "";
+    return lack() ? ".is-run .bb-add" : tuned ? "" : ".is-run .is-act";
+  },
+  next: () => { director.ask = null; },
+  guide,
+  point() {
+    const a = director.ask;
+    return a?.prog ? { prog: a.prog, row: decide(screen.mine()[a.prog], a.facts).row } : null;
+  },
   beforeIntro() { sound.music(null); director.intro(STAGES[screen.at], team); },
   overCard,
   firstTab: how => (how === "fight" && !screen.wide ? "def" : "atk"),
@@ -82,29 +96,85 @@ function onOver(g) {
   const { win } = g, stars = !win ? 0 : from === "fight" ? 1 : g.hearts === HEARTS ? 3 : g.hearts >= 3 ? 2 : 1;
   const tip = stars === 3 || (win && from === "fight") ? null : tipFor(g.last, g.slips);
   if (tip) screen.want = tip.cond;
-  result = { win, stars, tip, same: play0 === JSON.stringify(screen.mine()), end: win && screen.at === STAGES.length - 1, at: g.at, empty: g.last?.why === "empty", bolts: [g.got, g.total] };
+  result = { win, stars, tip, at0: screen.at, same: play0 === JSON.stringify(screen.mine()), end: win && screen.at === STAGES.length - 1, at: g.at, empty: g.last?.why === "empty", bolts: [g.got, g.total] };
   result.got = screen.over(win, stars);
   // 全部の 面を 出して 5 面だけ 勝った ときは、まだ 全部 クリアでは ない
   result.champ = result.end && screen.save.wins >= STAGES.length;
   screen.say(t(endKey()));
+  // 勝ったのに 赤い 行が 残ると、まちがえたように 見える
+  if (win) screen.mark(null);
   if (!win) screen.mark(rowOf(g.last));
   screen.showOver(!win && g.last && !screen.wide ? PAGE[g.last.prog] : null);
 }
 
+/** 前に 見える もの。広い 穴を「穴と 広い 穴」の ように 2 度 言わない */
+const SAME = { wide: "pit", fly: "mob", tall: "box" };
+const names = (prog, facts) => {
+  const all = [...facts].filter(f => !(prog === "run" && [...facts].some(x => SAME[x] === f)));
+  return all.map(f => tm(wordKey(prog, "conds", f))).join(tm("bb_g_and"));
+};
+
+const tipNow = a => adviceNow(a.last, screen.mine(), screen.level(), screen.at);
+/** しくじった 所の ブロックを 組みかえたか（組みかえて いれば、同じ 所を もう一度 できる） */
+const fixed = a => decide(screen.mine()[a.last.prog], new Set(a.facts)).act.do !== a.last.act.do;
+function turnKey() {
+  const a = director.ask;
+  return a?.fail ? (fixed(a) && a.last.prog === "run" ? "rb_again" : "rb_onward") : "rb_try";
+}
+
+/** この 先に 出て くるのに、まだ「もし」が 無い もの。行を 足せない ときは 言わない */
+const ahead = () => [...new Set(STAGES[screen.at].course.flatMap(kind => kind.split("+")))];
+function lack() {
+  const rows = screen.mine().run, has = id => rows.some(r => r.if?.includes(id));
+  if (rows.length >= PROGRAMS.run.rows[screen.level()]) return null;
+  return ahead().find(id => !has(id) && !has(SAME[id]) && PROGRAMS.run.conds.some(c => c.id === id && c.lv <= screen.level())) || null;
+}
+
+function guide(phase) {
+  if (phase === "plan") {
+    const same = result && !result.win && result.at0 === screen.at && play0 === JSON.stringify(screen.mine());
+    return same && result.tip ? rubyHtml(tipText(result.tip.lines)) + th("rb_g_fix") : plan();
+  }
+  const a = director.ask;
+  if (!a) return "";
+  if (a.fail) {
+    if (fixed(a)) return th(a.last.prog === "run" ? "rb_g_fixed" : "rb_g_fixedFight");
+    const tip = tipNow(a);
+    if (tip) screen.want = tip.cond;
+    return `<b>${rubyHtml(a.fail)}</b> ${tip ? rubyHtml(tipText(tip.lines)) : th("rb_g_fail")}`;
+  }
+  const mine = screen.mine()[a.prog], d = decide(mine, a.facts), row = screen.rowText(a.prog, d.act);
+  // パワー満タンは 敵の 動きでは ない
+  const seen = names(a.prog, [...a.facts].filter(f => f !== "full"));
+  return `${a.note ? `${rubyHtml(a.note)} ` : ""}<b>${th(a.prog === "run" ? "rb_g_see" : "rb_g_foe", seen)}</b> ${th(d.act.if ? "rb_g_use" : "rb_g_else", row)}`;
+}
+
 const endKey = () => (result.champ ? "rb_clear" : result.win ? "rb_win" : result.empty ? "rb_timeup" : "rb_down");
 
-function overCard() {
-  const { win, end, stars, got, tip, at, bolts } = result, en = currentLang() === "en";
+/** 決める 時間の ことば。この 先に 何が あるかを 先に 言う */
+function plan() {
+  const word = id => tm(wordKey("run", "conds", id)), no = lack();
+  if (no) screen.want = no;
+  return `<b>${th("rb_g_ahead", ahead().map(word).join(tm("rb_g_dot")))}</b> ${no ? th("rb_g_lack", word(no)) : th("rb_g_plan")}`;
+}
+
+function tipText(lines) {
+  const en = currentLang() === "en";
   // 英語の 文の 途中では、ブロックの 名前を 小文字で 始める
   const name = key => { const s = tm(key); return en ? s[0].toLowerCase() + s.slice(1) : s; };
+  return lines.map(([key, ...x]) => tm(key, ...x.map(y => (y.key ? name(y.key) : y)))).join(en ? " " : "");
+}
+
+function overCard() {
+  const { win, end, stars, got, tip, at, bolts } = result;
   const lines = [
     ...(win ? [[from === "fight" ? "rb_starFrom" : stars < 3 ? "rb_star3" : "rb_perfect", ...bolts]] : []),
     ...(tip?.lines || (win ? [] : [[result.same ? "rb_t_read" : "rb_t_fixed"]])),
   ];
-  const line = lines.map(([key, ...x]) => tm(key, ...x.map(y => (y.key ? name(y.key) : y)))).join(en ? " " : "");
-  const buttons = win && !end ? goHtml("next", "rb_next") + goHtml("go", "bb_again", true)
-    : !win && at === "fight" ? goHtml("go", "rb_retry", false, "fight") + goHtml("go", "bb_again", true)
-      : goHtml("go", "bb_again") + goHtml("pick", "rb_pick", true);
+  const line = tipText(lines);
+  const buttons = win && !end ? goHtml("next", "rb_next") + goHtml("plan", "bb_again", true)
+    : !win && at === "fight" ? goHtml("plan", "rb_retry", false, "fight") + goHtml("plan", "rb_restart", true)
+      : goHtml("plan", win ? "bb_again" : "bb_fix") + goHtml("pick", "rb_pick", true);
   return `<div class="bb-res"><h3>${th(endKey())}${win ? `<span class="bb-stars" role="img" aria-label="${t("rb_star", stars)}">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>` : ""}</h3>${got.length ? gotHtml(got, o) : `<p>${rubyHtml(line)}</p>`}<div class="bb-btns">${buttons}</div></div>`;
 }
 

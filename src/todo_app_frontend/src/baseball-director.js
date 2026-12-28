@@ -25,7 +25,7 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
   const snd = (n, ...a) => sound2[n]?.(...a);
   const S = { sky: "day", accent: "#e5342b", actors: [], cheer: 0, parts: [], teamNow: {}, flash: 0, shake: 0, speedlines: 0, dim: 0 };
   const D = { S, cam: null, speed: 1, slow: 1, paused: false, time: 0, clock: 0, game: null, live: 0, update, start, intro: intro2, stop };
-  let waits = [], camTo = { ...BATCAM }, camRate = 0, mode = "idle", cur = null, tp = 0, homeTeam, awayTeam, run = 0;
+  let waits = [], camTo = { ...BATCAM }, camRate = 0, mode = "idle", cur = null, tp = 0, homeTeam, awayTeam, run = 0, half = -1;
   const wait = (sec) => new Promise((ok) => waits.push([D.clock + sec, ok, run]));
   const until = (test) => new Promise((ok) => waits.push([test, ok, run]));
   const setCam = (c, rate) => {
@@ -39,6 +39,8 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
   /** まんなかに 出す 大きな 字。key は 辞書の キー（数を 入れる ときは [キー, 数]） */
   const say = (key, o = {}) => {
     const [k, ...args] = [].concat(key);
+    // 1 球の 結果は、はじめに 出る ことば（あとの 点や 回の 知らせでは ない）
+    if (D.note && !D.note.text && k !== "bb_slip") D.note.text = tm(k, ...args);
     S.msg = { t0: D.time, dur: 0.8, ...o, text: tm(k, ...args), sub: o.sub && tm(o.sub) };
     onSay(k, args);
   };
@@ -286,10 +288,13 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
     D.turn = S.turn = false;
     homeTeam = team2;
     awayTeam = me;
+    D.note = null;
+    D.poor = 0;
     const g = D.game = createGame({ away: me, home: team2, seed });
     S.sky = team2.sky;
     S.accent = team2.color;
     S.marks = [];
+    half = -1;
     S.cheerTo = 0.5;
     S.dim = 0;
     S.tag = null;
@@ -323,13 +328,22 @@ export function createDirector({ sound: sound2 = {}, onTrace: onTrace2 = () => {
     await until(() => !D.paused);
     // 1 球ごとに 止まって、押されるのを 待つ。勝手に 投げたり 打ったり しない（持ち主の 指摘。2026-12-28）
     D.turn = S.turn = true;
+    D.fresh = half !== g.half;
+    D.swap = D.fresh && half >= 0;
+    half = g.half;
     onAsk(g.half);
     await until(() => !D.turn && !D.paused);
     S.turn = false;
+    // さっきの 球の 丸を 残すと、つぎに 来る 所に 見える
+    S.zone.marks = [];
     await wait(0.28);
     if (D.paused) await until(() => !D.paused);
     const r = g.pitch();
     cur.res = r;
+    // 「ちがうなら」で うまく いかない 球が 2 回 続いたら、案内が 1 つ すすめる（D.poor）
+    if (r.half === 0) D.poor = r.bat.decision.act.if || (r.kind === "play" ? !r.outs : r.kind === "take") ? 0 : (D.poor || 0) + 1;
+    D.note = r.half === 0 ? { prog: "bat", act: r.bat.decision.act, came: [r.pitch.region, r.pitch.type] } : { prog: "pitch", act: r.pitch.decision.act };
+    D.fresh = false;
     mode = "bat";
     D.live++;
     S.hud.pitch = null;

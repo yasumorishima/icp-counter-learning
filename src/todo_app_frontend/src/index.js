@@ -562,7 +562,7 @@ async function checkBuild() {
     const now = (await (await fetch("/build.txt", { cache: "no-store" })).text()).trim();
     outdated = /^\d+$/.test(now) && now !== process.env.BUILD_ID;
   } catch { return; } // つながらない ときは いまの まま
-  const waiting = [...document.querySelectorAll(".bb-go[data-go]")].some(b => b.offsetParent);
+  const waiting = [...document.querySelectorAll(".bb-go:is([data-go], [data-plan])")].some(b => b.offsetParent);
   if (outdated && (waiting || ["", "#/", "#/program"].includes(location.hash))) location.reload();
 }
 
