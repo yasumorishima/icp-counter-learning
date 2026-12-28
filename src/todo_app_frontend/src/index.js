@@ -402,8 +402,12 @@ async function openLazy(name) {
   if (location.hash === here) one.show(one.part);
 }
 
+/** いまの 画面と、その 前の 画面（ことばを 変えて 描き直しただけ では 変わらない） */
+let here = "", cameFrom = "";
+
 async function route() {
   const hash = location.hash;
+  if (hash !== here) { cameFrom = here; here = hash; }
 
   if (hash === "#/kiroku") {
     showView("view-kiroku");
@@ -442,6 +446,8 @@ async function route() {
   }
 
   if (hash === "#/rittai") {
+    // 入口は 2 つ（トップと 算数ドリルの 中）。来た 所へ もどす
+    $("solid-back").setAttribute("href", cameFrom === "#/drill" ? "#/drill" : "#/");
     showView("view-rittai");
     renderSolid();
     return;

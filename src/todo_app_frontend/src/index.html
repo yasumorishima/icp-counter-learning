@@ -95,10 +95,20 @@
                         <span class="pick-note" data-t="c_pickDrillNote">1〜6年　計算と文章題</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
+                    <a class="pick-card pick-solid" href="#/rittai">
+                        <span class="pick-face" aria-hidden="true">
+                            <svg viewBox="0 0 72 72" width="66" height="66" stroke="#2c2a44" stroke-width="2.6" stroke-linejoin="round">
+                                <path d="M36 6L64 20L36 34L8 20z" fill="#f7bd2d"/><path d="M8 20L36 34V66L8 52z" fill="#2f9be8"/><path d="M64 20L36 34V66L64 52z" fill="#c0598f"/>
+                            </svg>
+                        </span>
+                        <b class="pick-name" data-t="so_title">立体</b>
+                        <span class="pick-note" data-t="c_pickSolidNote">回して、開く</span>
+                        <span class="pick-go" data-t="c_look">見る</span>
+                    </a>
                     <a class="pick-card pick-program" href="#/program">
                         <span class="pick-face pick-blocks" aria-hidden="true"><i></i><i></i><i></i></span>
                         <b class="pick-name" data-t="c_pickProgram">プログラミング</b>
-                        <span class="pick-note" data-t="c_pickProgramNote">ブロックをつないで動かす</span>
+                        <span class="pick-note" data-t="c_pickProgramNote">ブロックで動かす</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                     <a class="pick-card pick-shogi" href="#/shogi">
@@ -116,7 +126,7 @@
                     <a class="pick-card pick-asobi" href="#/asobi">
                         <span class="pick-face pick-toy" aria-hidden="true"></span>
                         <b class="pick-name" data-t="c_pickAsobi">遊び</b>
-                        <span class="pick-note" data-t="c_pickAsobiNote">3才から　指でさわるだけ</span>
+                        <span class="pick-note" data-t="c_pickAsobiNote">3才から　さわるだけ</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                 </div>
@@ -516,7 +526,7 @@
                 <div class="panel solid-panel">
                     <div class="solid-top">
                         <h2 class="panel-title" data-t="so_title">立体</h2>
-                        <a class="btn-ghost" href="#/drill" data-t="c_back">もどる</a>
+                        <a class="btn-ghost" id="solid-back" href="#/" data-t="c_back">もどる</a>
                     </div>
                     <div class="sky-seg solid-seg" role="group" data-t-aria="so_modes">
                         <button type="button" class="seg-btn" data-mode="shape" data-t="so_modeShape"></button>

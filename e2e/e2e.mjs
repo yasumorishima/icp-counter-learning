@@ -64,8 +64,8 @@ await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("home loads", true);
 check("the top page asks which one to play", await page.locator("#view-pick").isVisible());
-check("the drill, the shogi, the sky and the play are each one tap away",
-  (await page.locator("#view-pick .pick-card").count()) === 5);
+check("the drill, the 3D shapes, programming, the shogi, the sky and the play are each one tap away",
+  (await page.locator("#view-pick .pick-card").evaluateAll(l => l.map(e => e.getAttribute("href")).join())) === "#/drill,#/rittai,#/program,#/shogi,#/sky,#/asobi");
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
     .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
@@ -1296,7 +1296,7 @@ for (const [file, want, ends] of [
   const sky = await newPage(430, 940, { timezoneId: "Asia/Tokyo" });
   const sp = sky.page;
   await sp.goto(BASE, { waitUntil: "networkidle" });
-  check("the top screen offers five things", (await sp.locator("#view-pick .pick-card").count()) === 5);
+  check("the top screen offers six things", (await sp.locator("#view-pick .pick-card").count()) === 6);
   check("one of them goes to the sky", (await sp.locator('a[href="#/sky"]').count()) === 1);
 
   // えらぶ画面にも コントラストの 総なめを かける
@@ -2605,14 +2605,31 @@ async function topOn(width, height) {
 }
 
 const phone = await topOn(390, 844);
-check("all five things to do fit on one phone screen",
-  phone.枚数 === 5 && phone.見え.every(v => v === 100), phone.見え.join("/") + "%");
+check("all six things to do fit on one phone screen",
+  phone.枚数 === 6 && phone.見え.every(v => v === 100), phone.見え.join("/") + "%");
 check("the cards are laid out two by two",
   phone.列 === 2, `${phone.列} 列`);
 check("the buttons line up with the one next to them",
   phone.ずれ === 0, `${phone.ずれ}px`);
 check("even on a phone every button is big enough to tap",
   phone.ボタン最小 >= 44, `${phone.ボタン最小}px`);
+
+// 立体は トップから 1 回で 入れて、来た 所へ もどる（算数ドリルの 奥に しか 入口が 無く、持ち主も 見つけられなかった。2026-12-28）
+{
+  const one = await newPage(390, 844), sp = one.page;
+  await sp.goto(BASE, { waitUntil: "domcontentloaded" });
+  await sp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  await sp.locator('#view-pick a[href="#/rittai"]').click();
+  await sp.waitForSelector("#view-rittai:not(.is-hidden)");
+  await sp.locator("#solid-back").click();
+  await sp.waitForSelector("#view-pick:not(.is-hidden)");
+  await sp.evaluate(() => { location.hash = "#/drill"; });
+  await sp.waitForSelector("#view-pick.is-hidden", { state: "attached" });
+  await sp.evaluate(() => { location.hash = "#/rittai"; });
+  await sp.waitForSelector("#view-rittai:not(.is-hidden)");
+  check("the 3D shapes open from the top screen, and going back returns to where you came from", (await sp.locator("#solid-back").getAttribute("href")) === "#/drill");
+  await one.context.close();
+}
 
 // 広い 画面でも 同じ 並びで、ボタンは そろう
 const wide = await topOn(1280, 900);
@@ -2908,7 +2925,7 @@ check("opening the same season again lays it out the same way",
   await sp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   await sp.fill("#who-input", "ゆうた");
   await sp.click("#who-add");
-  await sp.click('a[href="#/rittai"]');
+  await sp.click('a.solid-card[href="#/rittai"]');
   await sp.waitForSelector("#view-rittai:not(.is-hidden)", { timeout: 30000 });
   await settle();
   check("the 3D shapes open from the drill and something is drawn", (await inks()) >= 3, String(await inks()));

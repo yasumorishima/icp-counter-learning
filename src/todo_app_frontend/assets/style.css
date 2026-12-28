@@ -1164,6 +1164,7 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .pick-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); }
 .pick-card:focus-visible { outline: 3px solid var(--grape); outline-offset: 3px; }
 .pick-drill { background: linear-gradient(160deg, var(--tint-1), var(--card) 70%); }
+.pick-solid { background: linear-gradient(160deg, var(--tint-2), var(--card) 70%); }
 .pick-shogi { background: linear-gradient(160deg, var(--tint-3), var(--card) 70%); }
 
 .pick-face {
@@ -2376,19 +2377,10 @@ body.pg-big-on { overflow: hidden; }
 .pg-credit { margin-top: 18px; }
 .pg-credit a { display: inline-block; min-height: 44px; padding: 10px 4px; color: inherit; font-weight: 700; }
 
-/* トップは 5 枚。いちばん 使う 算数を 横長に して、残り 4 枚を 2 列に する
-  （2 列の まま 5 枚だと 最後の 1 枚が スマホの 1 画面目から はみ出る。390x844 で 実測） */
-.pick-card.pick-drill { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 18px; row-gap: 2px; align-items: center; min-height: 0; padding-block: 14px; }
-.pick-drill .pick-face, .pick-drill .pick-go { grid-row: 1 / 3; margin: 0; }
-.pick-drill .pick-go { grid-column: 3; }
-.pick-drill .pick-name { align-self: end; }
-.pick-drill .pick-note { align-self: start; min-height: 0; text-align: start; }
+/* トップは 6 枚。同じ 大きさの カードを 2 列に 3 段。スマホの 1 画面に 全部 入れる（390x844 で 実測） */
 @media (max-width: 560px) {
-  .pick-card.pick-drill { padding: 8px 14px; column-gap: 12px; }
-  .pick-drill .pick-note { font-size: 0.78rem; }
-  .pick-card:not(.pick-drill) { padding: 10px 8px; }
+  .pick-card { padding: 10px 8px; }
   .pick-card .pick-note { min-height: 2.8em; }
-  .pick-drill .pick-note { min-height: 0; }
   /* 「プログラミング」は 切れ目が 無い。大きい 文字の 320px でも 1 行に 入れる */
   .pick-program .pick-name { font-size: min(1rem, 5vw); }
 }
@@ -2578,10 +2570,16 @@ input.blocklyHtmlInput:not([type="checkbox"]):not([type="radio"]) { min-height: 
 
 /* ふりがなが 上の 行に かぶらない ように、行の 間を 空ける（端末の 字の 大きさや 書体で 詰まる。持ち主の 指摘。2026-12-28） */
 :root[lang="ja"]:not([data-ruby="off"]) .pick-card .pick-note { line-height: 2.2; min-height: 4.4em; }
-:root[lang="ja"]:not([data-ruby="off"]) .pick-card.pick-drill .pick-note { min-height: 0; }
 /* スマホでは 5 枚を 1 画面に おさめる。読みの ための 行間は けずらず、カードの 余白を けずる */
 @media (max-width: 560px) {
   :root[lang="ja"]:not([data-ruby="off"]) .pick-card .pick-note { min-height: 0; }
   :root[lang="ja"] .pick-grid { gap: 8px; }
-  :root[lang="ja"] .pick-card:not(.pick-drill) { padding: 6px 8px 7px; }
+  :root[lang="ja"] .pick-card { padding: 6px 8px 7px; }
+}
+@media (max-width: 560px) {
+  #view-pick .pick-face { height: 46px; }
+  #view-pick .pick-face svg { width: 46px; height: 46px; }
+  #view-pick .pick-koma { width: 44px; height: 46px; font-size: 1.25rem; padding-top: 6px; }
+  #view-pick .pick-card { gap: 2px; }
+  #view-pick .season-scene-box { max-width: 250px; }
 }
