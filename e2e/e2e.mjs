@@ -2925,7 +2925,7 @@ check("opening the same season again lays it out the same way",
   await sp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   await sp.fill("#who-input", "ゆうた");
   await sp.click("#who-add");
-  await sp.click('a[href="#/rittai"]');
+  await sp.click('a.solid-card[href="#/rittai"]');
   await sp.waitForSelector("#view-rittai:not(.is-hidden)", { timeout: 30000 });
   await settle();
   check("the 3D shapes open from the drill and something is drawn", (await inks()) >= 3, String(await inks()));
