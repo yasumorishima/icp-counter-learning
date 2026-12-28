@@ -3226,7 +3226,8 @@ async function drift(page, id, gap = 700) {
       hits.push(...(await p.evaluate(over)).map(x => `${w} ${hash} ${x}`));
     }
     // 見張りが 本当に 見つけられるか: 前の つまった 行間に もどすと、かならず 見つかる
-    await p.addStyleTag({ content: ":root .pick-card .pick-note { line-height: 1.5 !important; }" });
+    // （広い 画面では 説明が 1 行に 入って 重なりようが 無いので、2 行に 折って から 見る）
+    await p.addStyleTag({ content: ":root .pick-card .pick-note { line-height: 1.5 !important; max-width: 8em !important; }" });
     before += (await p.evaluate(over)).length > 0 ? 1 : 0;
     await context.close();
   }
