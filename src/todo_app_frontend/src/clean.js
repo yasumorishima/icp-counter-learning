@@ -257,7 +257,7 @@ function guideHtml(now, go) {
   return goal + (go ? `<b class="cl-lead">${go.text}</b>` : "");
 }
 
-const button = (what, key, more = "", on = true) => `<button type="button" class="cl-btn ${more}" data-act="${what}"${on ? "" : " disabled"}>${th(key)}</button>`;
+const button = (what, key, more = "", no = "") => `<button type="button" class="cl-btn ${more}" data-act="${what}">${no && `<i>${no}</i>`}${th(key)}</button>`;
 
 function controls(go) {
   const speed = `<button type="button" class="cl-btn is-speed" data-act="speed" aria-label="${t("cl_speed", save.speed)}">×${save.speed}</button>`;
@@ -266,7 +266,7 @@ function controls(go) {
   if (mode === "end") return plan.end.why === "clean"
     ? (ROOMS[save.at + 1] ? button("next", "cl_nextRoom", "is-main") : "") + button("again", "cl_again")
     : button("back", "cl_fix", "is-main") + button("again", "cl_again");
-  return button("start", "cl_start", "is-main" + glow(go?.what === "start")).replace(">", "><i>3</i>") + button("step", "cl_step") + speed;
+  return button("start", "cl_start", "is-main" + glow(go?.what === "start"), "3") + button("step", "cl_step") + speed;
 }
 
 function sheetHtml() {

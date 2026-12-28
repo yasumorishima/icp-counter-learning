@@ -60,6 +60,9 @@ async function newPage(width = 1280, height = 900, extra = {}) {
 // ---- 1. トップ（ドリル） ---------------------------------------------------
 
 const { context, page } = await newPage();
+// 手元の 版でも 本番の 裏側に つながる ビルド（DFX_NETWORK=ic）なら、押すと 本番の 数が ふえる。押す 前に ことわる
+const real = [];
+page.on("request", r => { if (/^https:\/\/([\w-]+\.)?(ic0\.app|icp0\.io|icp-api\.io)\//.test(r.url())) real.push(r.url()); });
 await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("home loads", true);
@@ -203,6 +206,7 @@ check("the gauge is filled", fillWidth !== "" && fillWidth !== "0", fillWidth);
 check("the folded part is closed by default", !(await page.locator(".support-more").evaluate(el => el.open)));
 
 const before = await page.locator("#legacy-count").textContent();
+if (real.length) throw new Error("本番の 裏側に つながって いる。replica の ビルドで 回す: " + real[0]);
 await page.click("#legacy-counter");
 await page.waitForFunction(
   previous => document.getElementById("legacy-count").textContent !== previous,
