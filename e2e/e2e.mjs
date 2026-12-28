@@ -64,8 +64,8 @@ await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
 check("home loads", true);
 check("the top page asks which one to play", await page.locator("#view-pick").isVisible());
-check("the drill, the shogi, the sky and the play are each one tap away",
-  (await page.locator("#view-pick .pick-card").count()) === 5);
+check("the drill, the 3D shapes, programming, the shogi, the sky and the play are each one tap away",
+  (await page.locator("#view-pick .pick-card").evaluateAll(l => l.map(e => e.getAttribute("href")).join())) === "#/drill,#/rittai,#/program,#/shogi,#/sky,#/asobi");
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
     .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
