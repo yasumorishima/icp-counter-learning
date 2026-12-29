@@ -15,9 +15,10 @@ import { asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
 import { programJa } from "../src/todo_app_frontend/src/i18n-program.js";
 import { ballJa } from "../src/todo_app_frontend/src/i18n-ball.js";
+import { craftJa } from "../src/todo_app_frontend/src/i18n-craft.js";
 import { cleanJa } from "../src/todo_app_frontend/src/i18n-clean.js";
 
-const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...ballJa, ...cleanJa };
+const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...ballJa, ...craftJa, ...cleanJa };
 const bad = [];
 let marks = 0;
 

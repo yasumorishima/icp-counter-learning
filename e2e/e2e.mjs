@@ -82,7 +82,7 @@ check("the drill, the 3D shapes, programming, the shogi, the sky and the play ar
   (await page.locator("#view-pick .pick-card").evaluateAll(l => l.map(e => e.getAttribute("href")).join())) === "#/drill,#/rittai,#/program,#/shogi,#/sky,#/asobi");
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
-    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
+    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
 check("no developer wording in the footer", !(await page.locator(".site-footer").textContent()).includes("Internet Computer"));
 await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
 
@@ -2005,7 +2005,7 @@ for (const [file, want, ends] of [
   // 名前が 付いて いるかを 画面ごとに 総なめする（1 つでも 無ければ そこで 詰む）。
   const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi",
     "#/asobi/mogura", "#/asobi/fuusen", "#/asobi/kotoba", "#/asobi/sakana",
-    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/shien"];
+    "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/shien"];
   let namedTotal = 0;
   const unnamed = [];
   for (const hash of NAME_SCREENS) {
@@ -2108,7 +2108,7 @@ for (const [file, want, ends] of [
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
     ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
-    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot vacuum", "#/program/robot"], ["making your own", "#/program/free"], ["baseball", "#/program/yakyu"], ["support", "#/support"]]) {
+    ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot vacuum", "#/program/robot"], ["making your own", "#/program/free"], ["baseball", "#/program/yakyu"], ["contraptions", "#/program/craft"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
@@ -2199,11 +2199,11 @@ for (const [file, want, ends] of [
 
   // ことばは 2 つ、どの 画面からでも 選べる
   check("both languages are offered", (await ep.locator("#lang-select option").count()) === 2);
-  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     // スマホの 幅と、掃除ロボット・野球ロボットでは「⋯」の 中。1 回 押せば 出る
-    if (["#/program/robot", "#/program/yakyu"].includes(hash)) {
+    if (["#/program/robot", "#/program/yakyu", "#/program/craft"].includes(hash)) {
       check(`the language box is folded away on ${hash}`, !(await ep.locator("#lang-select").isVisible()));
     }
     if (await ep.locator("#tools-toggle").isVisible()) await ep.locator("#tools-toggle").click();
@@ -2232,7 +2232,7 @@ for (const [file, want, ends] of [
 async function lineStarts(width) {
   const one = await newPage(width, 844);
   const out = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (hash === "#/drill" && (await one.page.locator("#who-input").count())) {
@@ -2322,7 +2322,7 @@ for (const width of [320, 390]) {
   await noEmoji.page.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
   const seen = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/kiroku", "#/shoujou"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou"]) {
     await noEmoji.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await noEmoji.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     const found = await noEmoji.page.evaluate(() => {
@@ -2432,7 +2432,7 @@ for (const width of [320, 390]) {
     if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
     if (got.shown === 0) few.push(name);
   };
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/kiroku", "#/shoujou", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou", "#/support"]) {
     await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
@@ -3216,11 +3216,12 @@ check("opening the same season again lays it out the same way",
         }));
       if (out.length) wide.push(`${lang} ${size} ${width}px ${name} ${out[0]}`);
     };
-    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
+    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
       await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
       // この 2 つは 開いた ときに 読む 別ファイル。出る 前に 測ると、はみ出しを 見のがす（2026-12-29 に 見のがした）
       if (/robot|yakyu/.test(hash)) await p.waitForSelector(".view:not(.is-hidden) .cl-ctl button", { timeout: 30000 });
+      if (/craft/.test(hash)) await p.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
       await see(hash);
     }
     await p.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
@@ -3260,15 +3261,15 @@ check("opening the same season again lays it out the same way",
   check("the canister ids are readable, with the copy button beside them on a wide screen", idRows.every(x => !x), idRows.filter(Boolean).join(" | "));
 }
 
-// ---- プログラミングの 入口は 2 つ、ロボットと 野球 ----
+// ---- プログラミングの 入口は 3 つ、ロボットと 野球と しかけ作り ----
 {
   const { context, page: p } = await newPage(820, 1106, { hasTouch: true });
   await p.goto(BASE, { waitUntil: "domcontentloaded" });
   await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   await p.locator('#view-pick a[href="#/program"]').tap();
   const doors = p.locator("#view-program-pick .pick-card");
-  check("programming opens into two doors, the robot and baseball",
-    (await doors.allTextContents()).map(x => /掃除ロボット|野球/.exec(x)?.[0]).join() === "掃除ロボット,野球");
+  check("programming opens into three doors, the robot, baseball and contraptions",
+    (await doors.allTextContents()).map(x => /掃除ロボット|野球|しかけ作り/.exec(x)?.[0]).join() === "掃除ロボット,野球,しかけ作り");
   await doors.nth(0).tap();
   await p.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
   check("the robot door leads to the robot vacuum", await p.locator(".cl-room").isVisible());
@@ -3346,7 +3347,7 @@ check("opening the same season again lays it out the same way",
     await p.goto(BASE, { waitUntil: "domcontentloaded" });
     await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (big) await tool(p, "#size-toggle");
-    for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/kiroku", "#/support", "#/program"]) {
+    for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/support", "#/program"]) {
       await p.evaluate(h => { location.hash = h; }, hash);
       // 掃除ロボット: いちばん 混む 部屋に 答えを 入れて、部屋の 一覧も 開いて 見る
       if (/robot/.test(hash)) {
@@ -3386,6 +3387,98 @@ check("opening the same season again lays it out the same way",
   }
   check("no reading overlaps the line above it on any screen", hits.length === 0, hits.slice(0, 6).join(" | "));
   check("the overlap check does find the old, tight lines", before === 4, `${before} / 4`);
+}
+
+// ---- しかけ作り（マイクラ） ----
+{
+  const { context, page: p } = await newPage(1024, 768, { hasTouch: true });
+  await p.goto(`${BASE}#/program/craft`, { waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
+  const said = () => p.locator("#craft-body").evaluate(e => e.textContent);
+  const pic = () => p.locator("#cr-pic").innerHTML();
+  const next = () => p.locator("#craft-body .cr-nav .is-main").tap();
+  const kanji = [], tall = [], small = [];
+  const see = async where => {
+    const got = await p.evaluate(() => {
+      const root = document.getElementById("craft-body"), main = root.querySelector(".cr-nav").getBoundingClientRect(), text = root.querySelector(".cr-card :is(.cr-text, h3)").getBoundingClientRect();
+      return {
+        kanji: [...root.querySelectorAll("*")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY" && !e.closest(".sr-only")).map(n => n.data)),
+        fits: text.top >= 0 && text.bottom <= main.top + 1 && main.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+        small: [...root.querySelectorAll("button, summary")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.textContent),
+      };
+    });
+    kanji.push(...got.kanji);
+    if (!got.fits) tall.push(where);
+    small.push(...got.small);
+  };
+  const names = ["prep", "door", "lamp", "fire", "word", "block"], count = [4, 4, 4, 5, 6, 7], ran = [];
+  for (let i = 0; i < names.length; i += 1) {
+    if (i) {
+      // 見る 画面: 押すまで 動かない。押すと 動く
+      await see(names[i] + " 見る");
+      const still = await pic();
+      await p.waitForTimeout(700);
+      const waits = still === (await pic());
+      await p.locator("#craft-body [data-play]").tap();
+      await p.waitForTimeout(500);
+      ran.push(waits && still !== (await pic()));
+      await next();
+    }
+    const seen = new Set();
+    for (let n = 1; n <= count[i]; n += 1) {
+      await see(`${names[i]} ${n}`);
+      seen.add(await p.locator(".cr-text").textContent());
+      if (n === count[i]) check(`every step of ${names[i]} says something new and the last one ends it`, seen.size === count[i] && (await p.locator('.cr-dots [aria-current="step"]').textContent()) === String(n));
+      await next();
+    }
+    await see(names[i] + " できた");
+    check(`${names[i]} is marked as done`, (await p.locator(".cr-tick").count()) === i + 1);
+    if (i < 5) await next();
+  }
+  check("each contraption waits until you press, then moves", ran.length === 5 && ran.every(Boolean), ran.join());
+  check("on a tablet the picture, the step and the next button are on one screen at every step", tall.length === 0, tall.join());
+  check("every kanji on the contraptions page has its reading", kanji.length === 0, kanji.join("/"));
+  check("everything to press on the contraptions page is at least 44px", small.length === 0, small.join());
+
+  // 命令は 1 文字も ちがっては いけない（スペースの しるしが 本物の スペースに なって いるか）
+  await p.locator('#craft-body [data-set="5"]').tap();
+  await next();
+  const cmds = [];
+  for (let n = 1; n <= 7; n += 1) { cmds.push(...await p.locator(".cr-cmd").allTextContents()); if (n < 7) await next(); }
+  check("the commands are written exactly as they must be typed", cmds.join("|") === "/give @s command_block|summon fireworks_rocket ~ ~1 ~", cmds.join("|"));
+  await p.reload({ waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
+  check("the step is still there after opening the page again", (await p.locator('.cr-dots [aria-current="step"]').textContent()) === "7" && (await said()).includes("ロケットが飛び上がる"));
+  await p.evaluate(() => localStorage.setItem("craft.v1", '{"at":99,"steps":"x"}'));
+  await p.reload({ waitUntil: "domcontentloaded" });
+  await p.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
+  check("a broken contraptions record starts afresh", (await p.locator('.cr-tabs [aria-current="true"]').textContent()) === "準備");
+  await context.close();
+
+  // スマホでは「次へ」が いつも 見え、手順の 文の はじまりが かくれない
+  for (const [w, h] of [[390, 664], [320, 568]]) {
+    const one = await newPage(w, h, { hasTouch: true }), sp = one.page, out = [];
+    await sp.goto(`${BASE}#/program/craft`, { waitUntil: "domcontentloaded" });
+    await sp.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
+    for (let i = 0; i < 6; i += 1) {
+      await sp.locator(`#craft-body [data-set="${i}"]`).first().click();
+      for (let n = i ? 0 : 1; n <= count[i]; n += 1) {
+        const ok = await sp.evaluate(() => {
+          const nav = document.querySelector(".cr-nav").getBoundingClientRect(), text = document.querySelector(".cr-card :is(.cr-text, h3)").getBoundingClientRect();
+          const cmd = document.querySelector(".cr-card .cr-cmd")?.getBoundingClientRect(), long = document.querySelector(".cr-help");
+          if (long) long.open = true;
+          const wide = document.documentElement.scrollWidth > innerWidth;
+          if (long) long.open = false;
+          return !wide && (!cmd || cmd.bottom <= nav.top) && scrollY === 0 && nav.bottom <= innerHeight + 1 && text.top + 30 <= nav.top && document.documentElement.scrollWidth <= innerWidth;
+        });
+        if (!ok) out.push(`${names[i]} ${n}`);
+        await sp.locator("#craft-body .cr-nav .is-main").tap();
+      }
+      if (await sp.evaluate(() => document.documentElement.scrollWidth > innerWidth)) out.push(`${names[i]} できた`);
+    }
+    check(`on a ${w}px phone the next button, the command and the start of the step are in view at every step`, out.length === 0, out.join());
+    await one.context.close();
+  }
 }
 
 // ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----

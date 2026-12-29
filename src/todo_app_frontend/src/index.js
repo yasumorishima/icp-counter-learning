@@ -303,10 +303,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-support"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball"];
+  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -362,13 +362,14 @@ function showView(id) {
   if (id !== "view-program") LAZY.program.part?.stopProgram();
   if (id !== "view-clean") LAZY.clean.part?.stopClean();
   if (id !== "view-ball") LAZY.ball.part?.stopBall();
+  if (id !== "view-craft") LAZY.craft.part?.stopCraft();
   // 舞台と ブロックを 並べる 画面は、横に 広く 使う
-  document.body.classList.toggle("on-game", id === "view-clean" || id === "view-ball");
+  document.body.classList.toggle("on-game", id === "view-clean" || id === "view-ball" || id === "view-craft");
   // 舞う 雪や 花びらは トップだけ、支援・ハートは トップと 支援ページだけ。解いて いる 間や 遊んで いる 間は 出さない
   document.body.classList.toggle("on-pick", id === "view-pick");
   document.body.classList.toggle("on-support", id === "view-support");
   foldTools();
-  document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-ball"].includes(id));
+  document.body.classList.toggle("on-program", ["view-program", "view-clean", "view-ball", "view-craft"].includes(id));
   VIEWS.forEach(view => $(view).classList.toggle("is-hidden", view !== id));
   document.body.classList.toggle("on-drill", KIDS_VIEWS.indexOf(id) >= 0);
   window.scrollTo(0, 0);
@@ -388,6 +389,10 @@ const LAZY = {
   ball: {
     load: () => import(/* webpackChunkName: "ball" */ "./ball"),
     show: (part, code) => part.renderBall(code), loading: "ba_loading", part: null,
+  },
+  craft: {
+    load: () => import(/* webpackChunkName: "craft" */ "./craft"),
+    show: part => part.renderCraft(), loading: "cr_loading", part: null,
   },
 };
 
@@ -489,6 +494,12 @@ async function route() {
   if (hash === "#/program/yakyu") {
     showView("view-ball");
     await openLazy("ball", code);
+    return;
+  }
+
+  if (hash === "#/program/craft") {
+    showView("view-craft");
+    await openLazy("craft");
     return;
   }
 
