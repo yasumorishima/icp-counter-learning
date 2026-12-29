@@ -45,6 +45,17 @@ async function tool(page, selector, value) {
   if (folded) await page.keyboard.press("Escape");
 }
 
+/**
+ * 絵の 動き（transition）が 終わってから、いまの 位置を 読む。
+ * 「0.6 秒 待って 測る」では、混んだ 機械で 動き出しが 遅れると「動いて いない」に なった（2026-12-29 に CI が 落ちた）
+ */
+const settled = locator => locator.evaluate(async e => {
+  getComputedStyle(e).transform;
+  await Promise.all(e.getAnimations().map(a => a.finished.catch(() => {})));
+  const m = new DOMMatrix(getComputedStyle(e).transform);
+  return [m.e, m.f];
+});
+
 async function openDrill(page) {
   await page.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -3420,8 +3431,7 @@ check("opening the same season again lays it out the same way",
       await p.waitForTimeout(700);
       const waits = still === (await pic());
       await p.locator("#craft-body [data-play]").tap();
-      await p.waitForTimeout(500);
-      ran.push(waits && still !== (await pic()));
+      ran.push(waits && await p.waitForFunction(was => document.getElementById("cr-pic").innerHTML !== was, still, { timeout: 10000 }).then(() => true, () => false));
       await next();
     }
     const seen = new Set();
@@ -3505,14 +3515,12 @@ check("opening the same season again lays it out the same way",
     const names = { up: ["上へ", 0, -1], down: ["下へ", 0, 1], right: ["右へ", 1, 0], left: ["左へ", -1, 0], higher: ["上", 0, -1], lower: ["下", 0, 1] }, wrong = [];
     for (const [stage, who, keys] of [[5, "me", ["up", "down", "right", "left"]], [7, "bat", ["higher", "lower"]]]) {
       const { context, page: p } = await open(1180, 820, { at: stage, speed: 1 });
-      const spot = () => p.locator(`#ball-body [data-w="${who}"]`).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [m.e, m.f]; });
+      const spot = () => settled(p.locator(`#ball-body [data-w="${who}"]`));
       for (const k of keys) {
         if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear");
-        await p.waitForTimeout(450);
         const label = await words(p, `#ball-body [data-add="${k}"]`), was = await spot();
         await add(p, k);
         await press(p, "step");
-        await p.waitForTimeout(600);
         const now = await spot(), way = [Math.sign(Math.round(now[0] - was[0])), Math.sign(Math.round(now[1] - was[1]))];
         if (!label.includes(names[k][0]) || way[0] !== names[k][1] || way[1] !== names[k][2]) wrong.push(`${k} ${label} ${way}`);
       }
@@ -3771,7 +3779,7 @@ check("opening the same season again lays it out the same way",
   {
     const { context: ac, page: ap } = await open(1180, 820, { at: 2 }, { clock: true });
     const tip = q => ap.locator(q).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.c) * -1 + 0, Math.round(m.d) * -1 + 0].join(); });
-    const spot = () => ap.locator("#clean-body .cl-bot").evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [m.e, m.f]; });
+    const spot = () => settled(ap.locator("#clean-body .cl-bot"));
     const plan = ["fwd", "left", "fwd", "fwd", "right", "fwd", "fwd", "right", "fwd", "fwd"], shelf = [], told = [], moved = [];
     for (const k of plan) { shelf.push(await tip(`#clean-body [data-add="${k}"] svg`)); await add(ap, k); }
     for (let i = 0; i < plan.length; i += 1) told.push(await tip(`#clean-body .cl-block >> nth=${i} >> svg`));
@@ -3779,7 +3787,6 @@ check("opening the same season again lays it out the same way",
       const was = await spot();
       await press(ap, "step");
       await ap.clock.runFor(900);
-      await ap.waitForTimeout(450);
       const now = await spot();
       moved.push([Math.sign(Math.round(now[0] - was[0])), Math.sign(Math.round(now[1] - was[1]))].join());
     }
