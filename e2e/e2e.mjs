@@ -3489,6 +3489,21 @@ check("opening the same season again lays it out the same way",
     check(`on a ${w}px phone the next button, the command and the start of the step are in view at every step`, out.length === 0, out.join());
     await one.context.close();
   }
+  // 縦の タブレットで、使う 物・注意・命令が 下に 止まる「作り始める」「次へ」に かくれない（2026-12-29 に 4 つ目の 使う 物が かくれて いた）
+  {
+    const { context, page: p } = await newPage(768, 1024, { hasTouch: true }), out = [];
+    for (const [at, n] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 7], [5, 2], [5, 5]]) {
+      await p.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" });
+      await p.evaluate(([i, k]) => { const steps = [0, 0, 0, 0, 0, 0]; steps[i] = k; localStorage.setItem("craft.v1", JSON.stringify({ at: i, steps, done: [] })); }, [at, n]);
+      await p.goto(`${BASE}?c=${at}${n}#/program/craft`, { waitUntil: "domcontentloaded" });
+      await p.waitForSelector("#cr-pic svg", { timeout: 30000 });
+      const under = () => p.evaluate(() => { const nav = document.querySelector(".cr-nav"), top = getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().top : Infinity; return [...document.querySelectorAll(".cr-card :is(h3, .cr-text, .cr-cmd, .cr-adult, .cr-items li, .cr-use)")].filter(e => e.getBoundingClientRect().bottom > top + 4).length; });
+      await p.waitForFunction(() => document.fonts.status === "loaded");
+      if (await under()) out.push(`${at}-${n}`);
+    }
+    check("on an upright tablet nothing to read hides behind the button that goes on", out.length === 0, out.join());
+    await context.close();
+  }
 }
 
 // ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----

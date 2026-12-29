@@ -110,7 +110,7 @@ export function drawScene(set, step, now = {}) {
 
 /** 使う ものの 小さな 絵 */
 export function itemIcon(kind) {
-  const view = { door: "-54 -106 108 160", plate: "-54 -14 108 70", dust: "-54 -14 108 70", lever: "-54 -44 108 100", button: "-34 -8 68 48", rocket: "-34 -42 68 90" }[kind] || "-54 -56 108 110";
+  const view = { door: "-30 -92 88 150", plate: "-48 -4 96 64", dust: "-38 4 76 46", lever: "-54 -44 108 100", button: "-24 4 48 38", rocket: "-34 -42 68 90" }[kind] || "-54 -56 108 110";
   return `<svg viewBox="${view}" aria-hidden="true">${DRAW[kind]([0, 0, 0], false, {})}</svg>`;
 }
 
