@@ -383,16 +383,16 @@ const LAZY = {
   },
   clean: {
     load: () => import(/* webpackChunkName: "clean" */ "./clean"),
-    show: part => part.renderClean(), loading: "cl_loading", part: null,
+    show: (part, code) => part.renderClean(code), loading: "cl_loading", part: null,
   },
   ball: {
     load: () => import(/* webpackChunkName: "ball" */ "./ball"),
-    show: part => part.renderBall(), loading: "ba_loading", part: null,
+    show: (part, code) => part.renderBall(code), loading: "ba_loading", part: null,
   },
 };
 
 /** name は 画面の 中の id（#name-wait など）、hash は この 画面の 場所 */
-async function openLazy(name) {
+async function openLazy(name, code) {
   const here = location.hash;
   const one = LAZY[name];
   if (!one.part) {
@@ -411,14 +411,17 @@ async function openLazy(name) {
     $(name + "-wait").classList.add("is-hidden");
   }
   // 待って いる あいだに ほかの 画面へ 移って いたら、何も しない
-  if (location.hash === here) one.show(one.part);
+  if (location.hash === here) one.show(one.part, code);
 }
 
 /** いまの 画面と、その 前の 画面（ことばを 変えて 描き直しただけ では 変わらない） */
 let here = "", cameFrom = "";
 
 async function route() {
-  const hash = location.hash;
+  let hash = location.hash, code = "";
+  // 友だちが 作った 問題の リンク（#/program/robot?q=…）。中身を 取り出したら すぐ 場所から 消す（解析にも、開き直した ときにも のこさない）
+  const gift = /^(#\/program\/(?:robot|yakyu))\?q=(.*)$/.exec(hash);
+  if (gift) { [, hash, code] = gift; history.replaceState(null, "", hash); }
   if (hash !== here) { cameFrom = here; here = hash; }
 
   if (hash === "#/kiroku") {
@@ -472,7 +475,7 @@ async function route() {
 
   if (hash === "#/program/robot") {
     showView("view-clean");
-    await openLazy("clean");
+    await openLazy("clean", code);
     return;
   }
 
@@ -485,7 +488,7 @@ async function route() {
 
   if (hash === "#/program/yakyu") {
     showView("view-ball");
-    await openLazy("ball");
+    await openLazy("ball", code);
     return;
   }
 
@@ -581,7 +584,7 @@ async function checkBuild() {
     outdated = /^\d+$/.test(now) && now !== process.env.BUILD_ID;
   } catch { return; } // つながらない ときは いまの まま
   // ロボットの 画面は、まだ 何も 並べて いなければ 読み直して よい
-  const waiting = [...document.querySelectorAll('.cl[data-mode="edit"]')].some(b => b.offsetParent && !b.querySelector("[data-block], .cl-sheet"));
+  const waiting = [...document.querySelectorAll('.cl[data-mode="edit"]:not([data-make])')].some(b => b.offsetParent && !b.querySelector("[data-block], .cl-sheet"));
   if (outdated && (waiting || ["", "#/", "#/program"].includes(location.hash))) location.reload();
 }
 

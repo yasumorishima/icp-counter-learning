@@ -62,7 +62,7 @@ export function drawRoom(rows) {
   </svg>`;
 }
 
-const SEE = { wall: 0, right: 90, left: -90 };
+const SEE = { wall: 0, dirt: 0, right: 90, left: -90 };
 
 /** p = 今の 手順（無ければ 始まり）、steps = この 部屋で ここまでの 手順、ms = 動く 時間（0 = すぐ） */
 export function place(svg, rows, p, steps, ms) {
@@ -79,11 +79,14 @@ export function place(svg, rows, p, steps, ms) {
   const see = svg.querySelector(".cl-see"), check = p?.kind === "check";
   see.toggleAttribute("hidden", !check);
   if (check) {
-    // センサーが 見て いる 向きの 光。壁なら 赤、空いて いれば 青
+    // センサーが 見て いる 向きの 光。壁なら 赤、空いて いれば 青、ごみが あれば 黄色
     const blocked = p.c === "wall" ? p.yes : !p.yes;
-    see.innerHTML = `<path d="M-14 -36L-38 -112H38L14 -36Z" fill="${blocked ? "#ff5a4a" : "#35b6ff"}" opacity="0.6" transform="rotate(${SEE[p.c]})"/>`;
+    see.innerHTML = `<path d="M-14 -36L-38 -112H38L14 -36Z" fill="${p.c === "dirt" ? (p.yes ? "#ffb300" : "#8d99b5") : blocked ? "#ff5a4a" : "#35b6ff"}" opacity="0.6" transform="rotate(${SEE[p.c]})"/>`;
   }
   const hit = svg.querySelector(".cl-hit"), bump = p?.kind === "bump";
   hit.toggleAttribute("hidden", !bump);
   if (bump) hit.setAttribute("transform", `translate(${at.x * 100 + 50 + [0, 46, 0, -46][p.d]} ${at.y * 100 + 50 + [-46, 0, 46, 0][p.d]})`);
 }
+
+/** 部屋を 作る ときの 道具の 絵。部屋の 中と 同じ 形に する */
+export const toolIcon = id => `<svg viewBox="${id === "bot" ? "-46 -46 92 92" : "0 0 100 100"}" class="cl-pick" aria-hidden="true">${id === "bot" ? ROBOT : id === "." ? DUST[0] : id === " " ? '<rect x="8" y="8" width="84" height="84" rx="12" fill="#ecd0a8" stroke="#a98455" stroke-width="5" stroke-dasharray="14 9"/>' : DRAW[id](1, 1)}</svg>`;

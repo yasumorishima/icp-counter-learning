@@ -4,7 +4,7 @@
  */
 import { FIELD, run } from "../src/todo_app_frontend/src/ball-engine.mjs";
 import { PLAYS } from "../src/todo_app_frontend/src/ball-plays.mjs";
-import { build, count, keyOf, lead } from "../src/todo_app_frontend/src/code-engine.mjs";
+import { HOLDS, build, count, keyOf, lead } from "../src/todo_app_frontend/src/code-engine.mjs";
 
 let n = 0, bad = 0;
 const check = (name, ok, more = "") => { n += 1; if (!ok) { bad += 1; console.log("FAIL  " + name + "  " + more); } };
@@ -30,8 +30,8 @@ for (const s of PLAYS) {
 }
 
 // センサーの 場面は、数を 決め打ちした プログラムでは できない（どの 1 つに 合わせても、ほかで しくじる）
-for (const id of ["which", "home", "every", "speed", "aim", "eye"]) {
-  const s = play(id), acts = s.use.filter(k => !/^(if-|repeat|forever)/.test(k));
+for (const id of ["which", "home", "every", "speed", "aim", "eye", "reach", "column", "both", "around", "choose", "three", "touchfirst", "doubles", "wide", "master", "arrive", "ready", "chase", "leave", "empty", "fields", "spot", "change", "pick", "bfull", "bmaster"]) {
+  const s = play(id), acts = s.use.filter(k => !/^(if-|repeat|forever|until|make|call)/.test(k));
   let won = 0, seed = 11;
   const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
   for (let i = 0; i < 4000; i += 1) if (why(Array.from({ length: 2 + rnd(8) }, () => acts[rnd(acts.length)]), s.sets) === "clean") won += 1;
@@ -47,7 +47,12 @@ check("ちょうどの 時間なら 間に 合う", why(["left", "right", "right
 check("1 歩ごとに 捕ろうと したら、歩数では なく 場所が ちがうと 言う", why([["repeat", 5, ["right", "catch"]]], [{ at: [0, 2], ball: [4, 2], to: "1", time: 9 }]) === "tooSoon");
 check("はしから 出ない", why([["repeat", 5, ["up"]]], f) === "edge");
 check("投げずに 終わると のこる", why(["right", "catch"], f) === "left");
-const b = [{ pitch: "222" }];
+const d = [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 9 }];
+check("場面は 守備 25・バッティング 25、名前は 1 つずつ", PLAYS.filter(s => s.group === "field").length === 25 && PLAYS.length === 50 && new Set(PLAYS.map(s => s.id)).size === 50);
+check("ダブルプレーは、二塁を ふんでから 一塁へ", why(["left", "catch", "right", "right", "touch", "to1"], d) === "clean" && why(["left", "catch", "to1"], d) === "needtwo" && why(["left", "catch", "touch"], d) === "nobase");
+check("ベースを ふんでも アウトに なる", why(["right", "catch", "right", "down", "touch"], [{ at: [3, 2], ball: [4, 2], to: "1", time: 9 }]) === "clean" && why(["touch"], d) === "noball");
+const b = [{ pitch: "222" }], g = [{ pitch: "222", gap: "R" }];
+check("守る 人の いる 所へ 打つと 捕られる", why(["wait", "wait", "swingR"], g) === "clean" && why(["wait", "wait", "swing"], g) === "caught" && why(["wait", "wait", "swingL"], g) === "caught" && why(["wait", "wait", "swingL"], b) === "clean");
 check("早く 振ると 当たらない", why(["wait", "swing"], b) === "early");
 check("振らずに いると 見のがす", why(["wait", "wait", "wait"], b) === "look");
 check("高さが ちがうと 当たらない", why(["higher", "wait", "swing"], b) === "height");
@@ -74,8 +79,8 @@ for (const s of PLAYS.filter(x => x.lead)) {
     const [t, c] = go.key.split("-"), one = { id: next += 1, t };
     if (t === "repeat") one.n = 2;
     if (c) one.c = c;
-    if (t === "repeat" || t === "forever" || c) one.a = [];
-    if (c) one.b = [];
+    if (HOLDS.includes(t)) one.a = [];
+    if (t === "if") one.b = [];
     (go.at.p ? seek(prog, go.at.p)[0][go.at.k] : prog).splice(go.at.i, 0, one);
   }
   check(s.id + ": 案内の とおりに 押すと できる", run(prog, s.sets).end.why === "clean");
@@ -85,8 +90,8 @@ let seed = 5, most = 0;
 const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
 const junk = (s, d) => Array.from({ length: rnd(4) }, () => {
   const k = s.use[rnd(s.use.length)];
-  if (d > 3 && /^(if-|repeat|forever)/.test(k)) return s.use[0];
-  return k === "repeat" ? [k, 2 + rnd(8), junk(s, d + 1)] : k === "forever" ? [k, junk(s, d + 1)] : k.startsWith("if-") ? ["if", k.slice(3), junk(s, d + 1), junk(s, d + 1)] : k;
+  if (d > 3 && /^(if-|repeat|forever|until|make)/.test(k)) return s.use[0];
+  return k === "repeat" ? [k, 2 + rnd(8), junk(s, d + 1)] : k === "forever" || k === "make" ? [k, junk(s, d + 1)] : k.startsWith("until-") ? ["until", k.slice(6), junk(s, d + 1)] : k.startsWith("if-") ? ["if", k.slice(3), junk(s, d + 1), junk(s, d + 1)] : k;
 });
 for (let i = 0; i < 3000; i += 1) { const s = PLAYS[i % PLAYS.length]; most = Math.max(most, run(build(junk(s, 0)), s.sets).steps.length); }
 check("でたらめな 3,000 本も 全部 終わる", most < 3000, String(most));
