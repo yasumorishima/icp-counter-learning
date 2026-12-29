@@ -3414,7 +3414,7 @@ check("opening the same season again lays it out the same way",
       const root = document.getElementById("craft-body"), main = root.querySelector(".cr-nav").getBoundingClientRect(), text = root.querySelector(".cr-card :is(.cr-text, h3)").getBoundingClientRect();
       return {
         kanji: [...root.querySelectorAll("*")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY" && !e.closest(".sr-only")).map(n => n.data)),
-        fits: text.top >= 0 && text.bottom <= main.top + 1 && main.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+        fits: text.top >= 0 && text.bottom <= main.top + 1 && main.bottom <= innerHeight && (root.querySelector("[data-play]")?.getBoundingClientRect().bottom ?? 0) <= innerHeight - 8 && document.documentElement.scrollWidth <= innerWidth,
         small: [...root.querySelectorAll("button, summary")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.textContent),
       };
     });
@@ -3422,8 +3422,9 @@ check("opening the same season again lays it out the same way",
     if (!got.fits) tall.push(where);
     small.push(...got.small);
   };
-  const names = ["prep", "door", "lamp", "fire", "word", "block"], count = [4, 4, 4, 5, 6, 7], ran = [];
-  for (let i = 0; i < names.length; i += 1) {
+  const { SETS, GROUPS, ORDER } = await import("../src/todo_app_frontend/src/craft-sets.mjs");
+  const names = SETS.map(s => s.id), count = SETS.map(s => s.steps.length), ran = [], last = ORDER.at(-1), short = [];
+  for (const i of ORDER) {
     if (i) {
       // 見る 画面: 押すまで 動かない。押すと 動く
       await see(names[i] + " 見る");
@@ -3438,14 +3439,21 @@ check("opening the same season again lays it out the same way",
     for (let n = 1; n <= count[i]; n += 1) {
       await see(`${names[i]} ${n}`);
       seen.add(await p.locator(".cr-text").textContent());
-      if (n === count[i]) check(`every step of ${names[i]} says something new and the last one ends it`, seen.size === count[i] && (await p.locator('.cr-dots [aria-current="step"]').textContent()) === String(n));
+      if (n === count[i] && !(seen.size === count[i] && (await p.locator('.cr-dots [aria-current="step"]').textContent()) === String(n))) short.push(names[i]);
       await next();
     }
     await see(names[i] + " できた");
-    check(`${names[i]} is marked as done`, (await p.locator(".cr-tick").count()) === i + 1);
-    if (i < 5) await next();
+    // いまの しかけに「できた」の しるしが 付き、「次の しかけへ」で まとまりを またいで すすむ
+    if (!(await p.locator(`.cr-tabs [data-set="${i}"][aria-current="true"] .cr-tick`).count())) short.push(names[i] + " しるし");
+    if (i !== last) await next();
   }
-  check("each contraption waits until you press, then moves", ran.length === 5 && ran.every(Boolean), ran.join());
+  check("every step of every contraption says something new, the last one ends it, and it is marked as done", short.length === 0, short.join());
+  check("every contraption is reached by pressing on, and each group shows how many are done", ran.length === SETS.length - 1 && (await p.locator(".cr-groups small").allTextContents()).join() === GROUPS.map(g => `${g.sets.length}/${g.sets.length}`).join());
+  check("each contraption waits until you press, then moves", ran.every(Boolean), ORDER.slice(1).filter((_, k) => !ran[k]).map(i => names[i]).join());
+  // まとまりを 選ぶと、その 中の しかけに 入れかわる
+  await p.locator('#craft-body [data-group="1"]').tap();
+  check("choosing a group shows the contraptions in it", (await p.locator(".cr-tabs button").count()) === GROUPS[1].sets.length && (await p.locator(`.cr-tabs [data-set="${GROUPS[1].sets[0]}"][aria-current="true"]`).count()) === 1);
+  await p.locator(`#craft-body [data-group="${GROUPS.length - 1}"]`).tap();
   check("on a tablet the picture, the step and the next button are on one screen at every step", tall.length === 0, tall.join());
   check("every kanji on the contraptions page has its reading", kanji.length === 0, kanji.join("/"));
   check("everything to press on the contraptions page is at least 44px", small.length === 0, small.join());
@@ -3470,7 +3478,8 @@ check("opening the same season again lays it out the same way",
     const one = await newPage(w, h, { hasTouch: true }), sp = one.page, out = [];
     await sp.goto(`${BASE}#/program/craft`, { waitUntil: "domcontentloaded" });
     await sp.waitForSelector("#craft-body .cr-nav button", { timeout: 30000 });
-    for (let i = 0; i < 6; i += 1) {
+    for (const i of ORDER) {
+      if (!(await sp.locator(`#craft-body [data-set="${i}"]`).count())) await sp.locator(`#craft-body [data-group="${GROUPS.findIndex(g => g.sets.includes(i))}"]`).click();
       await sp.locator(`#craft-body [data-set="${i}"]`).first().click();
       for (let n = i ? 0 : 1; n <= count[i]; n += 1) {
         const ok = await sp.evaluate(() => {
@@ -3492,9 +3501,9 @@ check("opening the same season again lays it out the same way",
   // 縦の タブレットで、使う 物・注意・命令が 下に 止まる「作り始める」「次へ」に かくれない（2026-12-29 に 4 つ目の 使う 物が かくれて いた）
   {
     const { context, page: p } = await newPage(768, 1024, { hasTouch: true }), out = [];
-    for (const [at, n] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 7], [5, 2], [5, 5]]) {
+    for (const [at, n] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 7], [5, 2], [5, 5], [10, 0], [20, 0], [17, 7], [21, 2], [24, 5]]) {
       await p.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" });
-      await p.evaluate(([i, k]) => { const steps = [0, 0, 0, 0, 0, 0]; steps[i] = k; localStorage.setItem("craft.v1", JSON.stringify({ at: i, steps, done: [] })); }, [at, n]);
+      await p.evaluate(([i, k]) => { const steps = []; steps[i] = k; localStorage.setItem("craft.v1", JSON.stringify({ at: i, steps, done: [] })); }, [at, n]);
       await p.goto(`${BASE}?c=${at}${n}#/program/craft`, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("#cr-pic svg", { timeout: 30000 });
       const under = () => p.evaluate(() => { const nav = document.querySelector(".cr-nav"), top = getComputedStyle(nav).position === "sticky" ? nav.getBoundingClientRect().top : Infinity; return [...document.querySelectorAll(".cr-card :is(h3, .cr-text, .cr-cmd, .cr-adult, .cr-items li, .cr-use)")].filter(e => e.getBoundingClientRect().bottom > top + 4).length; });
