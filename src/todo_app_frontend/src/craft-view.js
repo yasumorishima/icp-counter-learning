@@ -195,7 +195,8 @@ export function drawScene(set, step, now = {}) {
     const at = p.moves ? [p.at[0] + (now.ext || 0), p.at[1], p.at[2]] : p.at;
     const mine = p.n ? { ...now, on: now.lit ? now.lit.includes(p.n) : p.k === "torch" } : now;
     // 開いた 戸は 奥へ よけて いるので、歩く 子より 先に 描く
-    return { deep: p.k === "door" && now.open ? 2.05 : p.flat ? -1 : at[0] + at[1] + at[2] * 0.5 + (p.on ? 0.1 + (now.go || 0) : 0), svg: p.k === "door" && step === 3 ? `<g opacity="0.35">${DRAW.door(p.at, on, now)}</g>` : DRAW[p.k](at, on, mine, p) };
+    const clear = set.steps[step - 1]?.clear && p.s < step && p.at[2] + p.at[0] > 0 && (p.k === "sticky" || p.moves);
+    return { deep: p.k === "door" && now.open ? 2.05 : p.flat ? -1 : at[0] + at[1] + at[2] * 0.5 + (p.on ? 0.1 + (now.go || 0) : 0), svg: p.k === "door" && step === 3 ? `<g opacity="0.35">${DRAW.door(p.at, on, now)}</g>` : clear ? `<g opacity="0.3">${DRAW[p.k](at, on, mine, p)}</g>` : DRAW[p.k](at, on, mine, p) };
   });
   if (now.who !== undefined) items.push({ deep: now.who + 1 + 0.3 + (now.hop || 0), svg: who(now.who, 1, now.hop || 0) });
   // 隠し扉を 通る 子は、手前から 奥へ すすむ
@@ -204,6 +205,7 @@ export function drawScene(set, step, now = {}) {
   if (now.drop !== undefined) items.push({ deep: 9, svg: DRAW[set.id === "cook" ? "meat" : "coal"]([set.id === "cook" ? 1 : 2, 1, now.drop], false) });
   if (now.fall !== undefined) items.push({ deep: 3.4, svg: [[1.9, 2.1], [2.5, 2.35]].map(([x, y]) => [["#3f8b33", 14], ["#8bd46a", 9]].map(([c, w]) => line([[x, y, now.fall + 0.1], [x + 0.7, y - 0.15, now.fall + 0.1]], c, w)).join("")).join("") });
   if (now.hue !== undefined) items.push({ deep: 3, svg: sheep(now.hue) });
+  if (now.floor) items.push({ deep: 0, svg: poly([[1, 0.5, 0], [4, 0.5, 0], [4, 3.1, 0], [1, 3.1, 0]], "#e0b778", ' stroke="#b0854a" stroke-width="2"') });
   if (now.house) items.push({ deep: 3, svg: house(now.gate) });
   if (now.bloom) for (let x = Math.ceil(now.who); x <= 5; x += 1) items.push({ deep: x + 1.1, svg: flower(x, 1) });
   out += items.sort((a, b) => a.deep - b.deep).map(i => i.svg).join("");

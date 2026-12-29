@@ -21,6 +21,9 @@
  *  - パワードレールは、とまって いる トロッコを、すぐ 後ろの かたい ブロックと 反対へ 走らせる
  *  - サトウキビに 骨粉を 使うと 一気に 3 段に なるのは 統合版だけ。ピストンに 押された 段から 上が 落ちる
  *  つながりは tests/craft.test.mjs の 小さな 計算（この きまりだけで 書いた もの）が、動く ところまで 確かめる
+ *  - ふつうの ピストンは、押した ものを 引きもどさない。何度も 動く しかけは 粘着ピストンに する
+ *  - 命令の ~ は 足もとの 高さ。目じるしの 石の 上に 立って 打つので、~-2 が 地面の 高さ（家の 床）
+ *  - 音符ブロックは さわるたびに 音が 上がる。となりに 置く ものを 先に 置き、音を 合わせるのは 最後
  *  - コマンドで 出した 花火は 上がるだけで、模様が 出るとは 言えない。色の 模様は 発射装置に 色つきの 花火を 入れて 出す
  */
 export const SETS = [
@@ -68,10 +71,10 @@ export const SETS = [
     steps: [{ use: "lamp" }, { use: "trap" }, { go: true }],
   },
   {
-    id: "jump", size: [4, 3], top: [3, 5.6], act: "film", rest: { who: 1, hop: 2 }, restAt: 5, items: [["stone", 1], ["piston", 1], ["slime", 1], ["button", 1]],
+    id: "jump", size: [4, 3], top: [3, 5.6], act: "film", rest: { who: 1, hop: 2 }, restAt: 5, items: [["stone", 1], ["sticky", 1], ["slime", 1], ["button", 1]],
     film: [[5, { who: 1, hop: 2, lit: ["b"] }], [8, { who: 1, hop: [3, 4.3], ext: 1, lit: ["b"] }], [9, { who: 1, hop: [4.3, 2] }]],
-    parts: [{ k: "stone", at: [2, 1, 0], s: 1 }, { k: "piston", at: [1, 1, 0], s: 2, n: "p", dir: "up" }, { k: "slime", at: [1, 1, 1], s: 3 }, { k: "button", at: [1, 2, 0], s: 4, n: "b" }],
-    steps: [{ use: "stone" }, { use: "piston" }, { use: "slime" }, { use: "button" }, { go: true }],
+    parts: [{ k: "stone", at: [2, 1, 0], s: 1 }, { k: "sticky", at: [1, 1, 0], s: 2, dir: "up" }, { k: "slime", at: [1, 1, 1], s: 3 }, { k: "button", at: [1, 2, 0], s: 4, n: "b" }],
+    steps: [{ use: "stone" }, { use: "sticky" }, { use: "slime" }, { use: "button" }, { go: true }],
   },
   {
     id: "train", size: [7, 3], act: "film", items: [["stone", 1], ["gold", 1], ["rail", 5], ["cart", 1], ["button", 1]],
@@ -83,19 +86,19 @@ export const SETS = [
     id: "hide", size: [5, 3], act: "film", rest: { ext: 1, lit: ["v"] }, restAt: 5, items: [["stone", 3], ["sticky", 2], ["lever", 1]],
     film: [[5, { ext: 1 }], [6, { ext: [1, 0] }], [24, { ext: 0, pass: [2.4, -0.4] }], [6, { ext: [0, 1], lit: ["v"] }]],
     parts: [{ k: "stone", at: [0, 1, 0], s: 1 }, { k: "sticky", at: [1, 1, 0], s: 2, dir: "x" }, { k: "sticky", at: [1, 1, 1], s: 2, dir: "x" }, { k: "stone", at: [2, 1, 0], s: 3, moves: true }, { k: "stone", at: [2, 1, 1], s: 3, moves: true }, { k: "lever", at: [0, 1, 1], s: 4, n: "v" }],
-    steps: [{ use: "stone" }, { use: "sticky" }, { use: "stone" }, { use: "lever" }, { go: true }],
+    steps: [{ use: "stone" }, { use: "sticky" }, { use: "stone" }, { use: "lever", clear: true }, { go: true }],
   },
   {
     id: "chime", size: [4, 3], act: "film", items: [["note", 1], ["button", 1]],
     film: [[18, { lit: ["b", "n"], ring: [659] }]],
-    parts: [{ k: "note", at: [1, 1, 0], s: 1, n: "n" }, { k: "button", at: [2, 1, 0], s: 3, n: "b" }],
-    steps: [{ use: "note" }, { mark: "note" }, { use: "button" }, { go: true }],
+    parts: [{ k: "note", at: [1, 1, 0], s: 1, n: "n" }, { k: "button", at: [2, 1, 0], s: 2, n: "b" }],
+    steps: [{ use: "note" }, { use: "button" }, { mark: "note" }, { go: true }],
   },
   {
     id: "song", size: [7, 3], act: "film", items: [["note", 3], ["rep", 3], ["button", 1]],
     film: [[7, { lit: ["b"] }], [7, { lit: ["b", "r1", "n1"], ring: [523] }], [7, { lit: ["r1", "r2", "n2"], ring: [587] }], [10, { lit: ["r2", "r3", "n3"], ring: [659] }]],
-    parts: [2, 4, 6].map((x, i) => ({ k: "note", at: [x, 1, 0], s: 1, n: "n" + (i + 1) })).concat([1, 3, 5].map((x, i) => ({ k: "rep", at: [x, 1, 0], s: 2, dir: "x", n: "r" + (i + 1) })), { k: "button", at: [0, 1, 0], s: 5, n: "b" }),
-    steps: [{ use: "note" }, { use: "rep" }, { mark: "note" }, { mark: "rep" }, { use: "button" }, { go: true }],
+    parts: [2, 4, 6].map((x, i) => ({ k: "note", at: [x, 1, 0], s: 1, n: "n" + (i + 1) })).concat([1, 3, 5].map((x, i) => ({ k: "rep", at: [x, 1, 0], s: 2, dir: "x", n: "r" + (i + 1) })), { k: "button", at: [0, 1, 0], s: 4, n: "b" }),
+    steps: [{ use: "note" }, { use: "rep" }, { mark: "rep" }, { use: "button" }, { mark: "note" }, { go: true }],
   },
   {
     id: "not", size: [5, 3], act: "flip", rest: { lit: ["t", "l"] }, flip: { lit: ["v"] }, items: [["stone", 1], ["torch", 1], ["lamp", 1], ["lever", 1]],
@@ -142,8 +145,9 @@ export const SETS = [
     steps: [{ use: "stone" }, { use: "piston" }, { use: "button" }, { use: "water" }, { use: "cane" }, { use: "bone", now: { grow: 3 } }, { go: true }],
   },
   {
-    id: "house", size: [5, 4], top: [3.1, 3.1], cheat: true, act: "flip", flip: { house: true }, more: "/fill ~2 ~ ~2 ~8 ~5 ~8 glass hollow",
-    steps: [{ adult: true }, {}, { cmd: "/fill ~2 ~ ~2 ~8 ~5 ~8 oak_planks hollow", now: { house: true } }, { now: { house: true, gate: true } }, { cmd: "/fill ~2 ~ ~2 ~8 ~5 ~8 air" }],
+    id: "house", size: [5, 4], top: [3.1, 3.1], cheat: true, act: "flip", flip: { house: true }, items: [["stone", 1]], more: "/fill ~2 ~-2 ~2 ~8 ~3 ~8 glass hollow",
+    parts: [{ k: "stone", at: [0, 3, 0], s: 2 }],
+    steps: [{ adult: true }, { use: "stone" }, { cmd: "/fill ~2 ~-2 ~2 ~8 ~3 ~8 oak_planks hollow", now: { house: true } }, { now: { house: true, gate: true } }, { cmd: "/fill ~2 ~-1 ~2 ~8 ~3 ~8 air", now: { floor: true } }],
   },
   {
     id: "leap", size: [4, 3], top: [4.8, 4.8], cheat: true, act: "film", rest: { who: 1.5 }, more: "/effect @s speed 30 5",
@@ -157,10 +161,10 @@ export const SETS = [
     steps: [{ adult: true }, { cmd: "/summon sheep jeb_", now: { hue: 0 } }, { now: { hue: 3 } }],
   },
   {
-    id: "bloom", size: [6, 3], cheat: true, act: "film", rest: { who: 5 }, restAt: 6, items: [["cmd", 1]],
+    id: "bloom", size: [6, 3], cheat: true, act: "film", rest: { who: 5 }, restAt: 7, items: [["cmd", 1]],
     film: [[40, { who: [5, 0], bloom: true }], [16, { who: 0, bloom: true }]],
-    parts: [{ k: "cmd", at: [0, 0, 0], s: 3 }],
-    steps: [{ adult: true }, { cmd: "/give @s repeating_command_block" }, { use: "cmd" }, { cmd: "execute at @a run setblock ~ ~ ~ poppy keep", mark: "cmd" }, { mark: "cmd" }, { go: true }, { mark: "cmd", now: { who: 1, bloom: true } }],
+    parts: [{ k: "cmd", at: [0, 0, 0], s: 4 }],
+    steps: [{ adult: true }, { cmd: "/gamerule commandblockoutput false" }, { cmd: "/give @s repeating_command_block" }, { use: "cmd" }, { cmd: "execute at @a run setblock ~ ~ ~ poppy keep", mark: "cmd" }, { mark: "cmd" }, { go: true }, { mark: "cmd", now: { who: 1, bloom: true } }],
   },
 ];
 
