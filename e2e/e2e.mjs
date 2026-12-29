@@ -3275,6 +3275,7 @@ check("opening the same season again lays it out the same way",
   const before = await pose();
   await p.waitForTimeout(2500);
   check("the robot vacuum waits until you press start", before === (await pose()));
+  await p.locator('#clean-body [data-act="rooms"]').tap();
   await p.locator('#clean-body a[href="#/program/free"]').tap();
   await p.waitForSelector("#pg-guide:not(.is-hidden)", { timeout: 30000 });
   check("making your own with the robot is one press away", (await p.locator("#pg-canvas").isVisible()) && !(await p.locator(".cl-room").isVisible()));
@@ -3387,7 +3388,7 @@ check("opening the same season again lays it out the same way",
 
 // ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----
 {
-  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye"];
+  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye", "second", "third", "slant", "deep", "reach", "column", "both", "around", "choose", "three", "touch", "touchfirst", "double", "doubles", "name", "myself", "doublemix", "wide", "master", "low", "drop", "rise", "arrive", "ready", "chase", "leave", "toright", "toleft", "empty", "fields", "spot", "bname", "bfollow", "bmyself", "change", "pick", "bfull", "bmaster"];
   const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
     await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
@@ -3423,6 +3424,43 @@ check("opening the same season again lays it out the same way",
       await context.close();
     }
     check("every direction button moves the fielder and the bat the way it says", !wrong.length, wrong.join(" / "));
+  }
+  // 投げる 塁と、打ち分ける 方も、ことばの とおりの 所へ 球が 飛ぶ（場面の お手本を 最後まで 動かし、球の 止まった 所を 見る）
+  {
+    const { PLAYS: ALL } = await import("../src/todo_app_frontend/src/ball-plays.mjs");
+    const flat = k => ALL.findIndex(s => s.best.at(-1) === k && s.best.every(x => typeof x === "string"));
+    const { page: p, context } = await open(1180, 820, { speed: 4 });
+    const end = {}, wrong = [];
+    for (const [k, word, which] of [["to1", "一塁"], ["to2", "二塁"], ["to3", "三塁"], ["toH", "ホーム"], ["swingL", "左へ"], ["swingR", "右へ"]]) {
+      // 本塁だけの 場面は 無いので、ランナーが 一塁へ 行く 場面で わざと 本塁へ 投げて みる
+      const at = k === "toH" ? ALL.findIndex(s => s.id === "home") : flat(k), best = k === "toH" ? ["right", "right", "right", "catch", "toH"] : ALL[at].best;
+      await p.evaluate(([key, at]) => localStorage.setItem(key, JSON.stringify({ at, speed: 4 })), [KEY, at]);
+      await p.reload();
+      await p.waitForSelector("#ball-body .cl-ctl button");
+      if (!(await words(p, `#ball-body [data-add="${k}"]`)).includes(word)) wrong.push(`${k} is not ${word}`);
+      if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear");
+      await add(p, ...best);
+      for (let i = 0; i < best.length; i += 1) await press(p, "step");
+      await p.waitForTimeout(900);
+      end[k] = await p.locator(`#ball-body [data-w="${k.startsWith("to") ? "ball" : "map"}"]`).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.e), Math.round(m.f)]; });
+    }
+    const { to1, to2, to3, toH, swingL, swingR } = end;
+    if (!(to1[0] > to2[0] && to3[0] < to2[0] && to2[1] < to1[1] && toH[1] > to1[1])) wrong.push("bases " + JSON.stringify(end));
+    if (!(swingL[0] < swingR[0])) wrong.push("swing " + JSON.stringify(end));
+    check("the ball flies to the base or the side that the block names", !wrong.length, wrong.join(" / "));
+    await context.close();
+  }
+  // 場面の 名前が 折れて、絵を つぶさない（タブレットの 縦。2026-12-29。1 文字ずつ 縦に 折れて いた）
+  {
+    const { context, page: p } = await open(768, 1024, { at: 0 });
+    const tall = [];
+    for (let i = 0; i < 50; i += 1) {
+      const [name, pic] = await p.evaluate(() => [".cl-name", ".cl-pic"].map(x => document.querySelector("#ball-body " + x).offsetHeight));
+      if (name > 60 || pic < 200) tall.push(`${i}: ${name} ${pic}`);
+      if (await p.locator('#ball-body [data-act="next"]').isEnabled()) await press(p, "next");
+    }
+    check("on an upright tablet no play name folds and squeezes the picture", !tall.length, tall.join(" / "));
+    await context.close();
   }
   const byLight = async p => {
     let taps = 0, last = "";
@@ -3572,6 +3610,22 @@ check("opening the same season again lays it out the same way",
   check("a play can be done with the keyboard alone, and the result is announced", (await kp.locator("#ba-guide").getAttribute("role")) === "status" && (await words(kp)).includes("できた！"));
   await keys.context.close();
 
+  // 自分で 打球と 投球を 作って 解く
+  for (const [tab, keys] of [["field", ["down", "down", "right", "catch", "to2"]], ["bat", ["wait", "wait", "wait", "wait", "swingR"]]]) {
+    const { context: mc, page: mp } = await open(820, 1106);
+    if (tab === "bat") await mp.locator('#ball-body [data-tab="bat"]').click();
+    await press(mp, "make");
+    await mp.locator(`#ball-body [data-opt="${tab === "field" ? "0,1" : "1,3"}"]`).click();
+    await press(mp, "done");
+    await add(mp, ...keys);
+    await press(mp, "start");
+    await mp.waitForSelector('#ball-body[data-mode="end"]', { timeout: 20000 });
+    await press(mp, "give");
+    const link = await mp.locator("#ball-body .cl-link").inputValue();
+    check(`a ${tab === "field" ? "fielding" : "batting"} play can be made, solved and given away`, link.endsWith(tab === "field" ? "?q=1f5.32442" : "?q=1b5.22222R"), link);
+    await mc.close();
+  }
+
   const broken = await open(390, 664, '{"at":99,"best":"q","speed":99,"prog":{"front":[{"t":"zzz"}]}}');
   check("a broken baseball record starts afresh", (await broken.page.locator("#ball-body .cl-block").count()) === 0 && (await words(broken.page)).includes("この場面、どう組む？"));
   await broken.context.close();
@@ -3579,7 +3633,7 @@ check("opening the same season again lays it out the same way",
 
 // ---- 掃除ロボット ----
 {
-  const KEY = "clean-robot.v1", ORDER = ["line", "corner", "around", "hall", "square", "stairs", "whole", "wall", "any", "winding", "maze", "house"];
+  const KEY = "clean-robot.v1", ORDER = ["line", "corner", "around", "hall", "square", "stairs", "whole", "wall", "any", "winding", "maze", "house", "zig", "back", "cross", "comb", "ring", "hill", "eight", "flower", "tillwall", "edge", "either", "swirl", "turnback", "sidedoor", "bigstep", "rows", "trail", "trail2", "swirl2", "gap", "three", "name", "detour", "nook", "teeth", "teeth2", "self", "sweep", "lefty", "garden", "library", "inn", "school", "museum", "ship", "station", "castle", "town"];
   const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
     await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
@@ -3789,6 +3843,58 @@ check("opening the same season again lays it out the same way",
   check("a room can be cleaned with the keyboard alone, and the result is announced", (await kp.locator("#cl-guide").getAttribute("aria-live")) === "polite" && (await words(kp)).includes("全部きれいになった"));
   check("the room is described in words", /ロボットは左から4番目、上から2番目、右向き。残りのごみ0/.test(await kp.locator(".cl-room").getAttribute("aria-label")), await kp.locator(".cl-room").getAttribute("aria-label"));
   await keys.context.close();
+
+  // 自分で 作る → 解く → リンクで 友だちに 出す。中身は サーバーへ 送らない（2026-12-29）
+  {
+    const { context: mc, page: mp } = await open(1180, 820);
+    const sent = [];
+    mp.on("request", r => sent.push(r.url() + (r.postData() || "")));
+    const spot = (x, y) => mp.locator("#clean-body .cl-pic svg").evaluate((e, [x, y]) => { const q = new DOMPoint(x * 100 + 50, y * 100 + 50).matrixTransform(e.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
+    const tiles = () => mp.locator("#clean-body .cl-pic .cl-dust").count();
+    await press(mp, "make");
+    await press(mp, "rooms");
+    check("a room with nothing in it is not kept", (await mp.evaluate(k => JSON.parse(localStorage.getItem(k)).mine.length, KEY)) === 0);
+    await mp.locator('#clean-body [data-act="close"]').first().click();
+    await press(mp, "make");
+    check("making a room explains the three steps", (await words(mp)).includes("自分で解く → 友だちに出す"));
+    await press(mp, "done");
+    check("a room with no dust cannot be handed on, and it says why", (await words(mp)).includes("ごみを1つは置こう") && (await mp.locator("#clean-body[data-make]").count()) === 1, await words(mp));
+    await mp.mouse.move(...await spot(1, 2));
+    await mp.mouse.down();
+    await mp.mouse.move(...await spot(6, 2), { steps: 20 });
+    await mp.mouse.up();
+    check("dragging across the room puts dust along the way", (await tiles()) === 6, String(await tiles()));
+    await mp.mouse.click(...await spot(6, 2));
+    check("tapping the same thing again takes it away", (await tiles()) === 5);
+    await mp.locator('#clean-body .cl-pic').focus();
+    await mp.keyboard.press("ArrowUp");
+    await mp.keyboard.press("Enter");
+    check("a room can be drawn with the keyboard, and the cell is described", (await tiles()) === 6 && /左から7番目、上から2番目はごみ/.test(await mp.locator("#clean-body .cl-pic").getAttribute("aria-label")), await mp.locator("#clean-body .cl-pic").getAttribute("aria-label"));
+    await press(mp, "done");
+    check("a room must be solved before it can be given away", (await mp.locator('#clean-body [data-act="give"]').count()) === 0);
+    await add(mp, "until-wall", "fwd");
+    await mp.locator("#clean-body .cl-prog .cl-slot").last().click();
+    await add(mp, "left", "fwd");
+    await press(mp, "start");
+    await mp.waitForSelector('#clean-body[data-mode="end"]', { timeout: 20000 });
+    check("solving your own room lets you give it to a friend", (await words(mp)).includes("友だちに出せる"), await words(mp));
+    await press(mp, "give");
+    const link = await mp.locator("#clean-body .cl-link").inputValue();
+    check("the link holds only the puzzle", /#\/program\/robot\?q=1c4\.7x5[-orudlTSBPC0-9]+$/.test(link) && (await mp.locator("#clean-body .cl-qr path").getAttribute("d")).length > 1000, link);
+    check("nothing about the puzzle is sent anywhere", !sent.some(u => /1c4|7x5/.test(u)), sent.join().slice(0, 200));
+    await mc.close();
+    const { context: fc, page: fp } = await newPage(820, 1106, { hasTouch: true });
+    await fp.goto(BASE + link.slice(link.indexOf("#")), { waitUntil: "domcontentloaded" });
+    await fp.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
+    check("the friend sees the same room, and the link is gone from the address", (await fp.locator("#clean-body .cl-pic .cl-dust").count()) === 6 && (await words(fp)).includes("作った人は4個で解いた") && !fp.url().includes("q="), fp.url());
+    await fp.reload({ waitUntil: "domcontentloaded" });
+    await fp.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
+    check("the friend's room is still there after opening the page again", (await words(fp, "#clean-body .cl-name")).includes("友だちの部屋"));
+    await fp.evaluate(() => { location.hash = "#/program/robot?q=1c4.<img src=x>"; });
+    await fp.waitForTimeout(400);
+    check("a broken link is refused", (await words(fp)).includes("リンクがこわれていて") && !fp.url().includes("q="), await words(fp));
+    await fc.close();
+  }
 
   const broken = await open(390, 664, '{"at":99,"best":"q","speed":99,"prog":{"line":[{"t":"zzz"}]}}');
   check("a broken robot vacuum record starts afresh", (await broken.page.locator(".cl-block").count()) === 0 && (await words(broken.page)).includes("この部屋、どう組む？"));
