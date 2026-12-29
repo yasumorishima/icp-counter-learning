@@ -21,8 +21,8 @@ function store() {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (error) { /* 使えない 端末も ある */ }
 }
 
-/** 文の 中の [ZL] を ボタンの 形に する */
-const keys = html => html.replace(/\[(ZL|ZR|L|R|X|B|→)\]/g, '<kbd>$1</kbd>');
+/** 文の 中の [ZL] を ボタンの 形に する。すぐ 後ろの「で」などと はなれて 折れない ように くっつける */
+const keys = html => html.replace(/\[(ZL|ZR|L|R|X|B|→)\]([ぁ-ん]?)/g, '<span class="cr-key"><kbd>$1</kbd>$2</span>');
 const text = key => keys(th(key));
 /** 打つ 命令。スペースを 見える しるしに する（読み上げと 写しは ふつうの スペース） */
 const command = cmd => {
@@ -45,7 +45,7 @@ function rest() {
 function look() {
   const one = set(), n = Math.max(step(), first(one)), at = one.steps[n - 1] || {};
   const whole = n === 0 || n > one.steps.length;
-  const night = now.night ?? (at.sky ? at.sky === "night" : one.act === "burst" || one.act === "rise");
+  const night = !at.keys && (now.night ?? (at.sky ? at.sky === "night" : one.act === "burst" || one.act === "rise"));
   return { one, n, at, whole, night };
 }
 
@@ -90,8 +90,7 @@ function card() {
   const { one, n, at } = look(), id = one.id, last = one.steps.length;
   const items = () => `<ul class="cr-items">${one.items.map(([k, count]) => `<li>${itemIcon(k)}<b>${th("cr_i_" + k)}</b><span>${th("cr_count", count)}</span></li>`).join("")}</ul>`;
   if (n === 0) {
-    return `<h3>${text("cr_" + id + "_what")}</h3>${one.items ? `<p class="cr-sub">${th("cr_need")}</p>${items()}` : ""}
-      ${one.cheat ? `<p class="cr-adult">${th("cr_adult")}</p>` : ""}
+    return `<h3>${text("cr_" + id + "_what")}</h3>${one.cheat ? `<p class="cr-adult">${th("cr_adult")}</p>` : ""}${one.items ? `<p class="cr-sub">${th("cr_need")}</p>${items()}` : ""}
       <div class="cr-nav"><button type="button" class="cr-btn is-main" data-go="1">${th("cr_begin")}</button></div>`;
   }
   if (n > last) {
@@ -109,6 +108,31 @@ function card() {
     <button type="button" class="cr-btn is-main" data-go="${n + 1}">${th(n < last ? "cr_ok" : hasDemo(one) ? "cr_done" : "cr_madeIt")}</button></div>${tips}`;
 }
 
+/**
+ * スマホと 縦の タブレットで、読む 文が 下に 止まる「次へ」に かくれない ように する。
+ * かくれる ぶんだけ 絵を 低く して、それでも 文が ほとんど 見えない ときは、ボタンを 文の 後ろに もどす
+ */
+const LOW = 84, wide = matchMedia("(min-width: 900px)");
+function fit() {
+  const pic = $("cr-pic"), nav = document.querySelector("#craft-body .cr-nav"), svg = pic?.querySelector("svg");
+  if (!svg || !nav.getClientRects().length) return;
+  pic.removeAttribute("style");
+  nav.classList.remove("is-loose");
+  if (wide.matches || !nav.querySelector(".is-main")) return;
+  const top = window.innerHeight - nav.offsetHeight, y = el => el.getBoundingClientRect().top + window.scrollY;
+  const rest = nav.previousElementSibling, end = y(rest) + rest.offsetHeight, tall = svg.getBoundingClientRect().height;
+  if (end <= top) return;
+  const low = Math.max(LOW, tall - (end - top));
+  pic.style.setProperty("--cr-h", `${Math.floor(low)}px`);
+  if (end - (tall - low) <= top + 1) return;
+  // 「できた」は 読む 画面なので、ボタンは いつも 文の 後ろ
+  const words = document.querySelector("#craft-body .cr-card :is(.cr-text, h3)"), made = nav.querySelector(".is-main[data-set]");
+  if (made) pic.removeAttribute("style");
+  if (made || top - y(words) < 60) nav.classList.add("is-loose");
+}
+// 画面の 向き・文字の 大きさ・ふりがなが 変わった ときも
+const watch = new ResizeObserver(fit);
+
 function draw(focus) {
   const { one, n, at, whole } = look(), body = $("craft-body");
   const canPlay = hasDemo(one) && (whole || at.go);
@@ -123,6 +147,9 @@ function draw(focus) {
     <p class="cr-legal">${rubyHtml(tm("cr_legal"))}</p>`;
   paint();
   body.querySelector('.cr-tabs [aria-current="true"]').scrollIntoView({ block: "nearest", inline: "center" });
+  fit();
+  watch.disconnect();
+  watch.observe(body.querySelector(".cr-card"));
   if (focus) body.querySelector(".cr-card").focus({ preventScroll: true });
 }
 
