@@ -18,6 +18,7 @@ import { asobiEn, asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidEn, solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
 import { programEn, programJa } from "../src/todo_app_frontend/src/i18n-program.js";
 import { ballEn, ballJa } from "../src/todo_app_frontend/src/i18n-ball.js";
+import { craftEn, craftJa } from "../src/todo_app_frontend/src/i18n-craft.js";
 import { cleanEn, cleanJa } from "../src/todo_app_frontend/src/i18n-clean.js";
 
 const PARTS = [
@@ -30,6 +31,7 @@ const PARTS = [
   ["solid", solidEn, solidJa],
   ["program", programEn, programJa],
   ["ball", ballEn, ballJa],
+  ["craft", craftEn, craftJa],
   ["clean", cleanEn, cleanJa],
 ];
 

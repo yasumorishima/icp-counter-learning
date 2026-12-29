@@ -149,10 +149,10 @@
                 <div id="asobi-body"></div>
             </section>
 
-            <!-- ============ プログラミングの 入口（ロボット・野球） ============ -->
+            <!-- ============ プログラミングの 入口（掃除ロボット・野球ロボット・しかけ作り） ============ -->
             <section id="view-program-pick" class="view is-hidden">
                 <div class="pick-lede">
-                    <h2 class="pick-title" data-t="c_programPickTitle">どっちを動かす？</h2>
+                    <h2 class="pick-title" data-t="c_programPickTitle">どれをやる？</h2>
                 </div>
                 <div class="pick-grid">
                     <a class="pick-card pick-robot-card" href="#/program/robot">
@@ -177,6 +177,17 @@
                         </span>
                         <b class="pick-name" data-t="c_pickYakyu">野球ロボット</b>
                         <span class="pick-note" data-t="c_pickYakyuNote">守備とバッティングの動きを組む</span>
+                        <span class="pick-go" data-t="c_go">やる</span>
+                    </a>
+                    <a class="pick-card pick-craft" href="#/program/craft">
+                        <span class="pick-face" aria-hidden="true">
+                            <svg viewBox="0 0 72 72" width="66" height="66" stroke="#38344f" stroke-width="2.500" stroke-linejoin="round">
+                                <path d="M36 27l29 14.500L36 56 7 41.500z" fill="#8ed36f"/><path d="M7 41.500v9L36 65v-9z" fill="#a5764c"/><path d="M65 41.500v9L36 65v-9z" fill="#8d623d"/>
+                                <path d="M36 5l16 8-16 8-16-8z" fill="#fff3b0"/><path d="M20 13v18l16 8V21z" fill="#ffd84a"/><path d="M52 13v18l-16 8V21z" fill="#ffc21f"/>
+                            </svg>
+                        </span>
+                        <b class="pick-name" data-t="c_pickCraft">しかけ作り（マイクラ）</b>
+                        <span class="pick-note" data-t="c_pickCraftNote">Switchで、1つずつまねして作る</span>
                         <span class="pick-go" data-t="c_go">やる</span>
                     </a>
                 </div>
@@ -212,6 +223,16 @@
                     <button type="button" id="ball-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
                 </div>
                 <div id="ball-body" class="cl"></div>
+            </section>
+
+            <!-- ============ プログラミング（しかけ作り・マイクラ） ============ -->
+            <section id="view-craft" class="view is-hidden">
+                <h2 class="sr-only" data-t="cr_title">しかけ作り（マイクラ）</h2>
+                <div id="craft-wait" class="panel panel-center is-hidden" role="status">
+                    <p id="craft-wait-text"></p>
+                    <button type="button" id="craft-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
+                </div>
+                <div id="craft-body" class="cr"></div>
             </section>
 
             <!-- ============ しょうぎ ============ -->

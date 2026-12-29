@@ -1,0 +1,160 @@
+/**
+ * しかけ作り（マイクラ Switch版）の 画面。ゲームは 手元の Switch、手順は この 画面で 見る。
+ * ① できあがりを 見る（押すと 絵が 動く）→ ② 1 つずつ 置く → ③ ためす。押すまで 何も 動かない。
+ * 開いた ときだけ 読み込む（index.js の import()）。記録は この 端末の 中だけ。
+ */
+import { t, th, tm } from "./i18n";
+import { plain, rubyHtml } from "./ruby";
+import { FIND, SETS, hasDemo, readSave } from "./craft-sets.mjs";
+import { drawPad, drawScene, itemIcon } from "./craft-view";
+
+const KEY = "craft.v1";
+const $ = id => document.getElementById(id);
+let save = null, now = {}, timer = 0;
+
+function load() {
+  let text = "";
+  try { text = localStorage.getItem(KEY) || ""; } catch (error) { /* 使えない 端末も ある */ }
+  return readSave(text);
+}
+function store() {
+  try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (error) { /* 使えない 端末も ある */ }
+}
+
+/** 文の 中の [ZL] を ボタンの 形に する */
+const keys = html => html.replace(/\[(ZL|ZR|L|R|X|B|→)\]/g, '<kbd>$1</kbd>');
+const text = key => keys(th(key));
+/** 打つ 命令。スペースを 見える しるしに する（読み上げと 写しは ふつうの スペース） */
+const command = cmd => {
+  const words = cmd.startsWith("cr_") ? t(cmd) : cmd;
+  return `<code class="cr-cmd">${words.split(" ").map(w => `<span>${w}</span>`).join('<i class="cr-gap"> </i>')}</code>`;
+};
+
+const set = () => SETS[save.at];
+const step = () => save.steps[save.at];
+/** 準備は 1 番目の 手順から。ほかは 0 が「見る」、最後の 1 つ 先が「できた」 */
+const first = one => (hasDemo(one) ? 0 : 1);
+
+function rest() {
+  clearInterval(timer);
+  timer = 0;
+  now = {};
+}
+
+/** いまの 絵。空は 夜に 花火、昼に ほか */
+function look() {
+  const one = set(), n = Math.max(step(), first(one)), at = one.steps[n - 1] || {};
+  const whole = n === 0 || n > one.steps.length;
+  const night = now.night ?? (at.sky ? at.sky === "night" : one.act === "burst" || one.act === "rise");
+  return { one, n, at, whole, night };
+}
+
+function paint() {
+  const { one, n, at, whole, night } = look(), pic = $("cr-pic");
+  pic.classList.toggle("is-night", night);
+  const sky = one.act === "night" || at.sky ? { night } : {};
+  pic.innerHTML = at.keys ? drawPad(at.keys) : drawScene(one, whole ? 99 : n, { wide: whole || at.go, ...sky, ...now })
+    + (at.say ? `<p class="cr-said">${th(at.say)}</p>` : "");
+}
+
+/** 押した あとの 動き。frame(i) が ようすを 返し、無く なったら 止まった 絵に もどす */
+function play() {
+  const act = set().act;
+  if (act === "lever") {
+    now = now.on ? {} : { on: true };
+  } else if (act === "night") {
+    now = { night: !look().night };
+  } else {
+    if (timer) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, by = calm ? 5 : 1;
+    const frame = act === "walk"
+      ? i => (i <= 40 ? { who: 4 - i / 10, open: i >= 6 && i <= 35 } : null)
+      : i => (i <= 6 ? { push: true } : i <= 26 ? { push: i < 14, up: (i - 6) / 20 } : act === "burst" && i <= 50 ? { up: 1, boom: Math.min(1, (i - 26) / 14) } : null);
+    let i = 0;
+    now = frame(0);
+    timer = setInterval(() => {
+      i += by;
+      const next = frame(i);
+      if (next) now = next;
+      else rest();
+      paint();
+      if (!next) told("cr_" + act + "End");
+    }, calm ? 300 : 60);
+  }
+  paint();
+  told("cr_" + act + (act === "lever" && !now.on || act === "night" && !now.night ? "Off" : "Go"));
+}
+const told = key => { $("cr-told").textContent = t(key); };
+
+function card() {
+  const { one, n, at } = look(), id = one.id, last = one.steps.length;
+  const items = () => `<ul class="cr-items">${one.items.map(([k, count]) => `<li>${itemIcon(k)}<b>${th("cr_i_" + k)}</b><span>${th("cr_count", count)}</span></li>`).join("")}</ul>`;
+  if (n === 0) {
+    return `<h3>${text("cr_" + id + "_what")}</h3>${one.items ? `<p class="cr-sub">${th("cr_need")}</p>${items()}` : ""}
+      ${one.cheat ? `<p class="cr-adult">${th("cr_adult")}</p>` : ""}
+      <div class="cr-nav"><button type="button" class="cr-btn is-main" data-go="1">${th("cr_begin")}</button></div>`;
+  }
+  if (n > last) {
+    const next = SETS[save.at + 1];
+    return `<h3>${th(hasDemo(one) ? "cr_madeIt" : "cr_ready")}</h3>
+      ${hasDemo(one) ? `<p class="cr-sub">${th("cr_think")}</p><p class="cr-text is-small">${text("cr_" + id + "_think")}</p><p class="cr-sub">${th("cr_more")}</p><p class="cr-text is-small">${text("cr_" + id + "_more")}</p>${id === "word" ? command("/weather rain") : id === "block" ? command("time set night") : ""}` : ""}
+      <div class="cr-nav"><button type="button" class="cr-btn" data-go="${first(one)}">${th("cr_again")}</button>
+      ${next ? `<button type="button" class="cr-btn is-main" data-set="${save.at + 1}">${th("cr_next")}</button>` : ""}</div>`;
+  }
+  const use = at.use ? `<p class="cr-use">${itemIcon(at.use)}<span><b>${th("cr_i_" + at.use)}</b>${FIND.includes(at.use) ? `<small>${th("cr_find", tm("cr_f_" + at.use))}</small>` : at.use === "stone" ? `<small>${th("cr_anyStone")}</small>` : ""}</span></p>` : "";
+  const tips = hasDemo(one) ? `<details class="cr-help"><summary>${th("cr_stuck")}</summary><ul>${[1, 2, 3, 4].filter(i => t(`cr_${id}_q${i}`) !== `cr_${id}_q${i}`).map(i => `<li>${text(`cr_${id}_q${i}`)}</li>`).join("")}</ul></details>` : "";
+  return `<ol class="cr-dots">${one.steps.map((_, i) => `<li><button type="button" data-go="${i + 1}"${i + 1 === n ? ' aria-current="step"' : i + 1 < n ? ' class="is-past"' : ""} aria-label="${t("cr_stepOf", i + 1, last)}">${i + 1}</button></li>`).join("")}</ol>
+    <div class="cr-step${at.cmd ? " has-cmd" : ""}">${use}<p class="cr-text">${text(`cr_${id}_${n}`)}</p>${at.cmd ? command(at.cmd) + `<p class="cr-note">${th("cr_gap")}</p>` : ""}</div>
+    <div class="cr-nav">${n > first(one) ? `<button type="button" class="cr-btn" data-go="${n - 1}">${th("cr_back")}</button>` : ""}
+    <button type="button" class="cr-btn is-main" data-go="${n + 1}">${th(n < last ? "cr_ok" : hasDemo(one) ? "cr_done" : "cr_madeIt")}</button></div>${tips}`;
+}
+
+function draw(focus) {
+  const { one, n, at, whole } = look(), body = $("craft-body");
+  const canPlay = hasDemo(one) && (whole || at.go);
+  body.innerHTML = `<nav class="cr-tabs" aria-label="${t("cr_tabs")}">${SETS.map((s, i) => `<button type="button" data-set="${i}"${i === save.at ? ' aria-current="true"' : ""}>${save.done[i] ? `<svg viewBox="0 0 24 24" class="cr-tick" role="img" aria-label="${t("cr_finished")}"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4 7-8.500"/></svg>` : ""}<span>${th("cr_" + s.id)}</span></button>`).join("")}</nav>
+    <div class="cr-left">
+      ${hasDemo(one) ? `<p class="cr-rule"><span class="is-if">${th(`cr_${one.id}_if`)}</span><i aria-hidden="true"></i><span class="is-then">${th(`cr_${one.id}_then`)}</span></p>` : ""}
+      <div class="cr-pic" id="cr-pic" role="img" aria-label="${plain(tm(n === 0 ? `cr_${one.id}_what` : whole ? "cr_madeIt" : `cr_${one.id}_${n}`))}"></div>
+      ${canPlay ? `<button type="button" class="cr-btn cr-play" data-play>${th("cr_" + one.act)}</button>` : ""}
+    </div>
+    <section class="cr-card" tabindex="-1" aria-label="${t("cr_" + one.id)}">${card()}</section>
+    <p class="sr-only" id="cr-told" role="status"></p>
+    <p class="cr-legal">${rubyHtml(tm("cr_legal"))}</p>`;
+  paint();
+  body.querySelector('.cr-tabs [aria-current="true"]').scrollIntoView({ block: "nearest", inline: "center" });
+  if (focus) body.querySelector(".cr-card").focus({ preventScroll: true });
+}
+
+function press(event) {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { play: go, go: to, set: pick } = button.dataset;
+  if (go !== undefined) { play(); return; }
+  if (pick !== undefined) {
+    save.at = Number(pick);
+    // 終えた しかけを 開き直したら、はじめの 絵から
+    if (step() > set().steps.length) save.steps[save.at] = 0;
+  } else if (to !== undefined) {
+    save.steps[save.at] = Number(to);
+    if (Number(to) > set().steps.length) save.done[save.at] = true;
+  } else return;
+  rest();
+  store();
+  draw(true);
+  // スマホで 下の ボタンを 押した あとも、絵と 手順が 見える 所から
+  window.scrollTo(0, 0);
+}
+
+export function renderCraft() {
+  if (!save) {
+    save = load();
+    $("craft-body").addEventListener("click", press);
+  }
+  rest();
+  draw(false);
+}
+
+export function stopCraft() {
+  if (timer) rest();
+}
