@@ -2,14 +2,16 @@
 
 [![CI](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml/badge.svg)](https://github.com/yasumorishima/icp-counter-learning/actions/workflows/ci.yml)
 
-小学 1〜6年の 算数ドリルと、ブロックを つなぐ プログラミングと、掃除ロボットと 野球ロボットの プログラミングと、回して ひらける 立体と、ひとりで あそべる しょうぎと、いまの 星空を そのまま 出す そら。
+小学 1〜6年の 算数ドリルと、ブロックを つなぐ プログラミングと、掃除ロボットと 野球ロボットの プログラミングと、マイクラの しかけ作りの 手順書と、回して ひらける 立体と、ひとりで あそべる しょうぎと、いまの 星空を そのまま 出す そら。
 その場で解いて すぐ丸がつき、しょうぎの 相手も 星の 位置の 計算も この端末の 中で 動いています。
 **広告なし、登録なし、記録は端末の中だけ。** 電波が無くても つかえます。
 
 Free arithmetic practice for Japanese elementary school (grades 1–6), with 3D shapes to turn, unfold and fill with cubes,
 and block programming with step-by-step lessons for three age levels.
-A robot vacuum cleans twelve rooms by running the program you build: commands in order, then loops, then sensors.
+A robot vacuum cleans fifty rooms by running the program you build: commands in order, then loops, then sensors.
 You also program how a baseball robot fields and bats, and it moves exactly as you built it.
+Make your own rooms and plays, and share them with a friend by QR code.
+An unofficial guide shows how to build contraptions in Minecraft, one step at a time.
 Plus a shogi opponent and a planetarium that computes the real sky, both running entirely in the browser.
 No ads, no sign-up, and every record stays on the child's own device.
 
@@ -17,7 +19,9 @@ No ads, no sign-up, and every record stays on the child's own device.
 
 <a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、ねこが りんごを 取る プログラム、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
 
-<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は 掃除ロボット。並べた ブロックの とおりに 部屋を 進み、壁に 気づいて 曲がり、ごみを 全部 取る。右は 野球ロボット。ボールを 追いかけて 捕り、一塁へ 投げる。どちらも 使われた ブロックが 光る"></a>
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は 掃除ロボット。自分で 部屋を 作り、ブロックを 並べて ごみを 全部 取り、友だちに 出す QR コードが 出る。右は 野球ロボットの ダブルプレー。どちらも 使われた ブロックが 光る"></a>
+
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program/craft"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/craft.gif" width="600" alt="しかけ作り。つぎに 置く 所が 光り、感圧板を ふむと ドアが 開く。ボタンを 押すと 花火が 上がる"></a>
 
 ---
 
