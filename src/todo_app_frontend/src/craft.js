@@ -123,7 +123,8 @@ const told = key => { $("cr-told").textContent = t(key); };
 
 function card() {
   const { one, n, at } = look(), id = one.id, last = one.steps.length;
-  const items = () => `<ul class="cr-items${one.items.length > 4 ? " is-many" : ""}">${one.items.map(([k, count]) => `<li>${itemIcon(k)}<b>${th("cr_i_" + k)}</b><span>${th("cr_count", count)}</span></li>`).join("")}</ul>`;
+  const itemName = (k) => th("cr_i_" + k).replace(/^(レッドストーン|トラップ)(?=.)/, "$1<wbr>").replace("（", "<wbr>（"); // 長い 名前は ことばの 切れ目で 折る
+  const items = () => `<ul class="cr-items${one.items.length > 4 ? " is-many" : ""}">${one.items.map(([k, count]) => `<li>${itemIcon(k)}<b>${itemName(k)}</b><span>${th("cr_count", count)}</span></li>`).join("")}</ul>`;
   if (n === 0) {
     return `<h3>${text("cr_" + id + "_what")}</h3>${one.cheat ? `<p class="cr-adult">${th("cr_adult")}</p>` : ""}${one.items ? `<p class="cr-sub">${th("cr_need")}</p>${items()}` : ""}
       <div class="cr-nav"><button type="button" class="cr-btn is-main" data-go="1">${th("cr_begin")}</button></div>`;

@@ -3414,7 +3414,7 @@ check("opening the same season again lays it out the same way",
       const root = document.getElementById("craft-body"), main = root.querySelector(".cr-nav").getBoundingClientRect(), text = root.querySelector(".cr-card :is(.cr-text, h3)").getBoundingClientRect();
       return {
         kanji: [...root.querySelectorAll("*")].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3 && /[一-龥]/.test(n.data) && e.tagName !== "RUBY" && !e.closest(".sr-only")).map(n => n.data)),
-        fits: text.top >= 0 && text.bottom <= main.top + 1 && main.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth,
+        fits: text.top >= 0 && text.bottom <= main.top + 1 && main.bottom <= innerHeight && (root.querySelector("[data-play]")?.getBoundingClientRect().bottom ?? 0) <= innerHeight - 8 && document.documentElement.scrollWidth <= innerWidth,
         small: [...root.querySelectorAll("button, summary")].filter(e => e.offsetWidth && (e.offsetWidth < 44 || e.offsetHeight < 44)).map(e => e.textContent),
       };
     });

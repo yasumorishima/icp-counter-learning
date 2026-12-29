@@ -2825,6 +2825,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cr-items li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 4px 14px 4px 8px; border-radius: 14px; background: var(--cr-quiet); font-size: 1.1rem; }
 .cr-items.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cr-items.is-many li { gap: 8px; padding-inline-end: 10px; font-size: 1rem; line-height: 1.7; }
+.cr-items b { word-break: keep-all; overflow-wrap: anywhere; }
 .cr :is(.cr-items, .cr-use) svg { width: 56px; height: 52px; padding: 5px; border-radius: 12px; background: #a9dcf7; }
 .cr .cr-adult { padding: 8px 14px; border-radius: 14px; background: var(--cr-mark); }
 .cr .cr-at { display: none; color: var(--cr-soft); font-size: 0.95rem; line-height: 1.3; }
@@ -2864,8 +2865,10 @@ body:not(.on-pick) { padding-bottom: 24px; }
 }
 /* タブレットの 横・パソコン。絵と 手順を 横に ならべて 1 画面に */
 @media (min-width: 900px) {
-  .cr { grid-template: "tabs tabs" auto "left card" minmax(min(620px, calc(100svh - 292px)), auto) "legal legal" auto / minmax(0, 1.1fr) minmax(0, 1fr); }
-  .cr-pic svg { max-height: 62svh; }
+  .cr { grid-template: "tabs tabs" auto "left card" minmax(min(620px, calc(100svh - 306px)), auto) "legal legal" auto / minmax(0, 1.1fr) minmax(0, 1fr); }
+  .cr-pic svg { max-height: min(62svh, calc(100svh - 400px)); }
+  .cr-items.is-many li { grid-template-columns: 40px minmax(0, 1fr) auto; font-size: 0.92rem; line-height: 1.5; }
+  .cr .cr-items.is-many svg { width: 40px; height: 38px; padding: 3px; }
   .cr-step { justify-content: flex-start; padding-top: 6px; }
   .cr .cr-text:not(.is-small) { font-size: 1.7rem; }
   .cr .cr-use { font-size: 1.3rem; padding: 12px 18px; }
@@ -2876,8 +2879,9 @@ body:not(.on-pick) { padding-bottom: 24px; }
 }
 @media (max-width: 560px) {
   .cr-items:not(:has(li:only-child)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .cr-items li { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 6px; padding: 2px 8px 2px 4px; font-size: 0.86rem; line-height: 1.6; }
-  .cr .cr-items svg { width: 38px; height: 36px; padding: 2px; }
+  .cr-items li { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px; padding: 4px 6px 4px 4px; font-size: 0.8rem; line-height: 1.6; }
+  .cr .cr-items svg { width: 28px; height: 28px; padding: 1px; border-radius: 8px; }
+  .cr-items.is-many li { gap: 4px; padding-inline-end: 6px; font-size: 0.8rem; line-height: 1.6; }
   .cr-choose .cr-tabs button { min-height: 44px; }
   .cr-dots { display: none; }
   .cr .cr-at { display: block; }
