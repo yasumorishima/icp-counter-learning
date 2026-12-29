@@ -21,7 +21,8 @@ concurrency:
 jobs:
   build-and-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # ふだんは 13 分ほど。ブラウザの 準備（apt）が 配布元の 混雑で 11 分 かかり、25 分では 時間切れに なった（2026-12-29）
+    timeout-minutes: 40
 
     steps:
       - uses: actions/checkout@v7

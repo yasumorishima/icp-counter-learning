@@ -72,6 +72,7 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 
 - **main に 入れる ＝ 本番に 出る。** CI が 緑に なると、RPi5 の cron（`scripts/auto-deploy.sh`）が 5 分ほどで 画面を 出す（持ち主の 決まり。2026-12-27）。
   マージした あとは `https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/version.txt` が その コミットに なったかを 見て、本番の 画面も 確かめる
+  - main の CI が 時間切れ・中止に なると、その コミットは 本番に 出ない（`auto-deploy.sh` は 中止も 赤と 見る）。クラウドからは CI を 回し直せない（403）ので、わけを 直した 新しい PR で 出す
   - **クラウドからは 配備しない。** 配備鍵は RPi5 の 外に 出さない。`--network ic` の dfx コマンドも 打たない
   - バックエンド・`dfx.json`・`canister_ids.json` を 変えた ときは 自動では 出ない。RPi5 で 人が 出す
   - ローカルの Claude Code に 渡す 依頼文には、**必ず 依頼元の セッション id と URL を 書いて 名乗る**（持ち主の 決まり。2026-12-22）
