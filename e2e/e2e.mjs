@@ -3425,6 +3425,43 @@ check("opening the same season again lays it out the same way",
     }
     check("every direction button moves the fielder and the bat the way it says", !wrong.length, wrong.join(" / "));
   }
+  // 投げる 塁と、打ち分ける 方も、ことばの とおりの 所へ 球が 飛ぶ（場面の お手本を 最後まで 動かし、球の 止まった 所を 見る）
+  {
+    const { PLAYS: ALL } = await import("../src/todo_app_frontend/src/ball-plays.mjs");
+    const flat = k => ALL.findIndex(s => s.best.at(-1) === k && s.best.every(x => typeof x === "string"));
+    const { page: p, context } = await open(1180, 820, { speed: 4 });
+    const end = {}, wrong = [];
+    for (const [k, word, which] of [["to1", "一塁"], ["to2", "二塁"], ["to3", "三塁"], ["toH", "ホーム"], ["swingL", "左へ"], ["swingR", "右へ"]]) {
+      // 本塁だけの 場面は 無いので、ランナーが 一塁へ 行く 場面で わざと 本塁へ 投げて みる
+      const at = k === "toH" ? ALL.findIndex(s => s.id === "home") : flat(k), best = k === "toH" ? ["right", "right", "right", "catch", "toH"] : ALL[at].best;
+      await p.evaluate(([key, at]) => localStorage.setItem(key, JSON.stringify({ at, speed: 4 })), [KEY, at]);
+      await p.reload();
+      await p.waitForSelector("#ball-body .cl-ctl button");
+      if (!(await words(p, `#ball-body [data-add="${k}"]`)).includes(word)) wrong.push(`${k} is not ${word}`);
+      if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear");
+      await add(p, ...best);
+      for (let i = 0; i < best.length; i += 1) await press(p, "step");
+      await p.waitForTimeout(900);
+      end[k] = await p.locator(`#ball-body [data-w="${k.startsWith("to") ? "ball" : "map"}"]`).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.e), Math.round(m.f)]; });
+    }
+    const { to1, to2, to3, toH, swingL, swingR } = end;
+    if (!(to1[0] > to2[0] && to3[0] < to2[0] && to2[1] < to1[1] && toH[1] > to1[1])) wrong.push("bases " + JSON.stringify(end));
+    if (!(swingL[0] < swingR[0])) wrong.push("swing " + JSON.stringify(end));
+    check("the ball flies to the base or the side that the block names", !wrong.length, wrong.join(" / "));
+    await context.close();
+  }
+  // 場面の 名前が 折れて、絵を つぶさない（タブレットの 縦。2026-12-29。1 文字ずつ 縦に 折れて いた）
+  {
+    const { context, page: p } = await open(768, 1024, { at: 0 });
+    const tall = [];
+    for (let i = 0; i < 50; i += 1) {
+      const [name, pic] = await p.evaluate(() => [".cl-name", ".cl-pic"].map(x => document.querySelector("#ball-body " + x).offsetHeight));
+      if (name > 60 || pic < 200) tall.push(`${i}: ${name} ${pic}`);
+      if (await p.locator('#ball-body [data-act="next"]').isEnabled()) await press(p, "next");
+    }
+    check("on an upright tablet no play name folds and squeezes the picture", !tall.length, tall.join(" / "));
+    await context.close();
+  }
   const byLight = async p => {
     let taps = 0, last = "";
     for (; taps < 20 && last !== "start"; taps += 1) {
@@ -3814,6 +3851,10 @@ check("opening the same season again lays it out the same way",
     mp.on("request", r => sent.push(r.url() + (r.postData() || "")));
     const spot = (x, y) => mp.locator("#clean-body .cl-pic svg").evaluate((e, [x, y]) => { const q = new DOMPoint(x * 100 + 50, y * 100 + 50).matrixTransform(e.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
     const tiles = () => mp.locator("#clean-body .cl-pic .cl-dust").count();
+    await press(mp, "make");
+    await press(mp, "rooms");
+    check("a room with nothing in it is not kept", (await mp.evaluate(k => JSON.parse(localStorage.getItem(k)).mine.length, KEY)) === 0);
+    await mp.locator('#clean-body [data-act="close"]').first().click();
     await press(mp, "make");
     check("making a room explains the three steps", (await words(mp)).includes("自分で解く → 友だちに出す"));
     await press(mp, "done");

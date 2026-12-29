@@ -45,6 +45,8 @@ const screen = createCode({
     toggle: (k, set, x, y, tool) => tool,
     paint: (k, set, x, y, tool) => (k === "b" ? paintBat(set, x, y) : tool === "me" ? makeField([x, y], set.ball, goalOf(set)) : makeField(set.at, [x, y], goalOf(set))),
     drags: () => true,
+    // 球の 通り道だけを 大きく 見せて、丸を 押しやすく する
+    view: (k, set) => (k === "f" ? "" : `${batSpot(set, set.pitch.length - 1, 0)[0] - 75} 235 ${(set.pitch.length - 1) * 60 + 115} 300`),
     guide: (k, set) => (k === "f" ? "" : [...set.pitch].map((_, i) => [0, 1, 2, 3, 4].map(h => { const [x, y] = batSpot(set, i, h); return `<circle cx="${x}" cy="${y}" r="7" fill="#1f3a68" opacity="0.35"/>`; }).join("")).join("")),
     options: (k, set) => (k === "f"
       ? [{ title: "goal", items: ["1", "2", "3", "H", "D"].map(g => ({ name: "t_" + g, on: goalOf(set) === g, to: () => makeField(set.at, set.ball, g) })) }]

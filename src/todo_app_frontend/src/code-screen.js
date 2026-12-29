@@ -74,6 +74,8 @@ export function createCode(game) {
   let hint = 0, sheet = "", note = "";
   /** 作って いる ところ { i: 自分の 何番目, kind, sets, cur: いま 描いて いる 部屋, tool, spot: キーボードの 位置, sure } */
   let making = null, stroke = null, copied = false;
+  /** 組んで いる 間に 見て いる 部屋・球（1 つの プログラムで いくつも 解く とき、はじめに くらべられる ように） */
+  let peek = 0;
 
   function load() {
     let got = {};
@@ -126,7 +128,7 @@ export function createCode(game) {
 
   /** 開いた ばかりの 様子に する */
   function opened() {
-    picked = 0; past = []; hint = 0; sheet = ""; note = ""; making = null;
+    picked = 0; past = []; hint = 0; sheet = ""; note = ""; making = null; peek = 0;
     rewind();
     store();
   }
@@ -171,6 +173,21 @@ export function createCode(game) {
     keepMade();
   }
   function keepMade() { save.mine[making.i].code = pack(making.kind, making.sets, 0); note = ""; making.sure = false; store(); }
+
+  /** しまう。何も 描いて いない ものは のこさない（空の 部屋が たまって いっぱいに なって いた） */
+  function putAway() {
+    if (making && !prog.length && making.sets.length === 1 && JSON.stringify(making.sets[0]) === JSON.stringify(game.maker.blank(making.kind))) {
+      save.mine.splice(making.i, 1);
+      openRoom(save.at);
+    }
+    making = null;
+  }
+
+  /** 一覧を 閉じる。まだ 問題に なって いない 部屋（ごみが 無いなど）は、作る 画面に もどす */
+  function close() {
+    sheet = "";
+    if (save.now?.[0] === "mine" && flaw()) openMaker(save.now[1]);
+  }
 
   /** リンクから 来た 問題を 開く。同じ ものを もって いたら それを 開く */
   function take(code) {
@@ -319,9 +336,9 @@ export function createCode(game) {
     speed() { save.speed = SPEEDS[(SPEEDS.indexOf(save.speed) + 1) % SPEEDS.length]; store(); },
     prev() { openRoom(beside(-1)); },
     next() { openRoom(beside(1)); },
-    rooms() { making = null; sheet = "rooms"; },
+    rooms() { putAway(); sheet = "rooms"; },
     tab(g) { if (stage().group !== g || save.now) openRoom(ROOMS.findIndex(s => s.group === g && !save.best[s.id]) + 1 ? ROOMS.findIndex(s => s.group === g && !save.best[s.id]) : ROOMS.findIndex(s => s.group === g)); },
-    close() { sheet = ""; },
+    close,
     make() { if (mode === "run") act.pause(); makeNew(); },
     change() { openMaker(save.now[1]); },
     done() { const bad = flaw(); if (bad) { note = w("f_" + bad); making.cur = Math.max(0, making.sets.findIndex(s => game.maker.flaw([s]))); return; } making = null; at = tail(); note = ""; },
@@ -329,7 +346,7 @@ export function createCode(game) {
     dropset() { making.sets = making.sets.filter((_, i) => i !== making.cur); making.cur = Math.max(0, making.cur - 1); keepMade(); },
     remove() { if (!making.sure) { making.sure = true; return; } save.mine.splice(making.i, 1); prog = null; openRoom(save.at); sheet = "rooms"; },
     give() { copied = false; sheet = "give"; },
-    copy() { navigator.clipboard?.writeText(linkOf()).then(() => { copied = true; paint(); }, () => q(".cl-link")?.select()); q(".cl-link")?.select(); },
+    copy() { navigator.clipboard?.writeText(linkOf()).then(() => { copied = true; paint(); }, () => { q(".cl-link")?.select(); copied = document.execCommand("copy"); paint(); }); q(".cl-link")?.select(); },
     send() { navigator.share?.({ url: linkOf() }).catch(() => { /* やめた とき */ }); },
     hint() { hint += 1; note = ""; },
     answer() { edit(); prog = build(stage().best); nextId = 1 + Math.max(...ids(prog)); at = tail(); save.seen[stage().id] = true; picked = 0; hint = 0; },
@@ -391,7 +408,7 @@ export function createCode(game) {
 
   function guideHtml(now, go) {
     if (note === "mineFull") return th("cl_mineFull", KEEP);
-    if (making) return note ? th(note) : `<b class="cl-ask">${th("cl_makeSteps")}</b> ${th(w(making.kind === "b" ? "makeSayBat" : "makeSay"))}`;
+    if (making) return note ? th(note) : `<b class="cl-ask cl-steps">${th("cl_makeSteps")}</b>${th(w(making.kind === "b" ? "makeSayBat" : "makeSay"))}`;
     if (hint && (mode === "edit" || mode === "end")) return th(w((hint < HINTS ? "k_" : "h_") + stage().id));
     if (note) return th(note);
     if (mode === "end") {
@@ -496,7 +513,7 @@ export function createCode(game) {
     paint();
   }
   function onKey(event) {
-    if (event.key === "Escape" && sheet) { sheet = ""; paint(); q(".cl-name").focus(); return; }
+    if (event.key === "Escape" && sheet) { close(); paint(); q(".cl-name").focus(); return; }
     if (!making || !event.target.closest(".cl-pic")) return;
     const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[event.key], set = making.sets[making.cur], [x, y] = making.spot;
     if (d) making.spot = game.maker.step(making.kind, set, x, y, ...d);
@@ -515,7 +532,9 @@ export function createCode(game) {
     const image = pic.querySelector("svg"), [cx, cy, size] = m.center(making.kind, set, ...making.spot);
     game.place(image, set, null, [], 0);
     image.insertAdjacentHTML("beforeend", `${m.guide(making.kind, set)}<rect class="cl-cur" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" rx="10"/>`);
+    if (m.view(making.kind, set)) image.setAttribute("viewBox", m.view(making.kind, set));
     image.setAttribute("aria-hidden", "true");
+    fill(q(".cl-peek"), "");
     pic.tabIndex = 0;
     pic.setAttribute("role", "application");
     pic.setAttribute("aria-label", t(game.p + "_cursor", making.spot[0] + 1, making.spot[1] + 1, tm(w(m.at(making.kind, set, ...making.spot)))));
@@ -527,11 +546,11 @@ export function createCode(game) {
   function paint() {
     if (!active) return;
     const s = stage(), now = plan && step ? plan.steps[step - 1] : null, go = leading(), held = keep();
-    const roomNo = now ? now.room : 0, sets = game.sets(s), size = count(prog);
+    const roomNo = now ? now.room : plan ? 0 : Math.min(peek, game.sets(s).length - 1), sets = game.sets(s), size = count(prog);
     if (game.facing) dirs = game.facing(prog, sets[roomNo], at);
     root.dataset.mode = mode;
     root.toggleAttribute("data-make", !!making);
-    if (!root.childElementCount) root.innerHTML = `${game.tabs ? `<div class="cl-tabs" role="group"></div>` : ""}<div class="cl-top"></div><div class="cl-stage"><div class="cl-pic"></div><div class="cl-info"></div></div>
+    if (!root.childElementCount) root.innerHTML = `${game.tabs ? `<div class="cl-tabs" role="group"></div>` : ""}<div class="cl-top"></div><div class="cl-stage"><div class="cl-pic"></div><div class="cl-peek" role="group"></div><div class="cl-info"></div></div>
       <p class="cl-guide" id="${game.p}-guide" role="status"></p><div class="cl-ctl"></div><div class="cl-shelf"></div><div class="cl-prog"></div><div class="cl-over"></div>`;
     fill(q(".cl-top"), `<button type="button" class="cl-btn is-ico" data-act="prev" aria-label="${t(w("prev"))}"${beside(-1) === undefined ? " disabled" : ""}>${svg("prev")}</button>
       <button type="button" class="cl-btn cl-name" data-act="rooms" aria-haspopup="dialog"><b>${save.now ? save.now[1] + 1 : noOf(save.at)}</b><span>${th(w("r_" + (save.now ? save.now[0] : s.id)))}</span>${save.now?.[0] === "mine" ? "" : starHtml(starsOf())}${svg("down")}</button>
@@ -548,7 +567,9 @@ export function createCode(game) {
     game.place(image, sets[roomNo], now, inRoom, shown < 0 || !inRoom.length || calm ? 0 : 380 / save.speed);
     shown = step;
     image.setAttribute("aria-label", game.label(sets[roomNo], now));
-    q(".cl-info").innerHTML = (sets.length > 1 ? [th(w("roomOf"), roomNo + 1, sets.length)] : []).concat(game.info(sets[roomNo], now)).map(x => `<span>${x}</span>`).join("");
+    const peeks = sets.length > 1 && mode === "edit";
+    fill(q(".cl-peek"), peeks ? sets.map((_, i) => `<button type="button" class="cl-btn" data-peek="${i}" aria-pressed="${i === roomNo}">${th(w("roomNo"), i + 1)}</button>`).join("") : "");
+    q(".cl-info").innerHTML = (sets.length > 1 && !peeks ? [th(w("roomOf"), roomNo + 1, sets.length)] : []).concat(game.info(sets[roomNo], now)).map(x => `<span>${x}</span>`).join("");
     }
     const guide = q(".cl-guide");
     // 走って いる 間は 1 マスごとに 読み上げない（1つずつ・終わりは 読む）
@@ -628,6 +649,7 @@ export function createCode(game) {
     else if (d.room) openRoom(Number(d.room));
     else if (d.own) { const [k, i] = d.own.split(","); openOwn(k, Number(i)); }
     else if (d.tool) making.tool = d.tool;
+    else if (d.peek) peek = Number(d.peek);
     else if (d.cur) making.cur = Number(d.cur);
     else if (d.opt) { const [i, j] = d.opt.split(","), set = making.sets[making.cur]; change(game.maker.options(making.kind, set)[i].items[j].to()); }
     else if (d.del) remove(Number(d.del));
@@ -643,7 +665,7 @@ export function createCode(game) {
     if (mode !== "run") store();
     paint();
     // スマホで 下の ほうを 見て いても、動かす ときは 部屋が 見える 所へ もどす
-    if (["start", "step", "go", "again", "next", "prev", "rooms", "make", "change", "done"].includes(d.act) || d.room || d.own || d.tab) window.scrollTo(0, 0);
+    if (["start", "step", "go", "again", "next", "prev", "rooms", "make", "change", "done", "addset", "dropset"].includes(d.act) || d.cur || d.room || d.own || d.tab) window.scrollTo(0, 0);
     // スマホで ブロックを 入れたら、入った 所が 下の ボタンに かくれない 所まで 動かす
     else if (mode === "edit" && !making && (d.add || d.slot || d.pick)) {
       const spot = q(".cl-slot.is-here"), low = spot ? spot.getBoundingClientRect().bottom + 14 - q(".cl-ctl").getBoundingClientRect().top : 0;

@@ -36,6 +36,7 @@ function drawField(set) {
     <circle cx="${bx}" cy="${by}" r="30" fill="#fff" fill-opacity="0.35"/>
     <g transform="translate(${CATCHER[set.two ? 1 : set.to]}) scale(0.72)">${robot("#8a93b8", "#2f5fb0", GLOVE)}</g>
     <g class="ba-move" data-w="run"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>
+    ${set.two ? `<g class="ba-move" data-w="run2"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>` : ""}
     <g class="ba-move" data-w="me"><circle r="47" fill="#48c6ff" opacity="0.35"/>${robot("#2f7fe0", "#1b4a9c", GLOVE)}</g>
     <g class="ba-move" data-w="ball">${BALL}</g>
   </svg>`;
@@ -50,6 +51,13 @@ function placeField(svg, set, p, steps, ms) {
   move(g("me"), x, y, ms);
   const [a, b, [sx, sy]] = lane(set), far = Math.min(1, at.time / (set.time + 1));
   move(g("run"), a[0] + (b[0] - a[0]) * far + sx, a[1] + (b[1] - a[1]) * far + sy, ms);
+  // ダブルプレー: もう 1 人は ホームから 一塁へ。二塁を ふんだら、二塁の ランナーは アウト（うすく して 止める）
+  if (set.two) {
+    const [h, f] = [mid(BASE.H), mid(BASE[1])], out = steps.find(q => q.on);
+    move(g("run2"), h[0] + (f[0] - h[0]) * far + 34, h[1] + (f[1] - h[1]) * far, ms);
+    g("run").style.opacity = out ? 0.3 : 1;
+    if (out) { const stop = Math.min(1, out.time / (set.time + 1)); move(g("run"), a[0] + (b[0] - a[0]) * stop + sx, a[1] + (b[1] - a[1]) * stop + sy, ms); }
+  }
   const thrown = p?.to && at.held ? mid(BASE[p.to]) : null, ball = thrown || (at.held ? [x + 34, y + 4] : mid(set.ball));
   move(g("ball"), ...ball, ms);
 }

@@ -35,7 +35,7 @@ const screen = createCode({
     toggle: (_, rows, x, y, tool) => (rows[y][x] === tool ? " " : tool),
     paint: (_, rows, x, y, tool) => paintRoom(rows, x, y, tool),
     drags: (_, tool) => tool !== "bot",
-    guide: () => "",
+    guide: () => "", view: () => "",
     options: (_, rows) => [{ title: "size", items: SIZES.map((s, i) => ({ name: "size" + i, on: rows[0].length === s[0], to: () => resizeRoom(rows, s) })) }],
     flaw: sets => sets.map(flawOfRoom).find(Boolean) || "",
   },

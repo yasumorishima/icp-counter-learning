@@ -2563,7 +2563,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cl-mini > .cl-room { width: 64px; height: 52px; }
 .cl-mini > svg:not(.cl-room) { width: 30px; height: 30px; }
 .cl .cl-rooms .is-new { background: var(--cl-mark); box-shadow: inset 0 0 0 2px var(--cl-gold); }
-.cl .cl-extra { background: none; padding: 4px 8px; font-size: 0.88rem; box-shadow: inset 0 0 0 2px var(--cl-line); }
+.cl .cl-extra { background: none; padding: 4px 8px; font-size: 0.88rem; box-shadow: inset 0 0 0 2px var(--cl-line); white-space: nowrap; }
 .cl[data-make] .cl-pic { cursor: crosshair; touch-action: none; }
 .cl-cur { fill: none; stroke: transparent; stroke-width: 7; }
 .cl-pic:focus-visible { outline: none; }
@@ -2573,6 +2573,13 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cl .cl-row { display: flex; flex-flow: row wrap; gap: 6px; }
 .cl .cl-btn.is-sure { background: #a81f16; color: #fff; }
 .cl-setup { padding: 4px 0; }
+.cl[data-make] :is(.cl-setup, .cl-shelf) h3:not(:first-child) { margin-top: 12px; }
+.cl-steps { display: block; }
+.cl-peek:empty { display: none; }
+.cl-peek { position: absolute; top: 6px; left: 8px; z-index: 1; display: flex; gap: 6px; }
+.cl .cl-peek .cl-btn { min-height: 44px; padding: 2px 10px; background: var(--cl-paper); font-size: 0.88rem; box-shadow: inset 0 0 0 2px var(--cl-line); }
+.cl .cl-peek .cl-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--cl-ink); }
+.cl-stage:has(.cl-peek > button) .cl-pic { top: 56px; }
 .cl-qr { display: block; width: min(300px, 70vw, 46dvh); margin: 4px auto; border-radius: 12px; }
 .cl-give p { margin: 6px 0 10px; line-height: 1.95; }
 .cl .cl-link { width: 100%; min-height: 44px; margin-bottom: 10px; padding: 4px 10px; border: 2px solid var(--cl-line); border-radius: 12px; background: var(--cl-quiet); color: var(--cl-ink); font-size: 0.85rem; }
@@ -2591,9 +2598,8 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl .cl-add { min-height: 45px; }
 }
 @media (min-width: 760px) and (orientation: portrait) {
-  /* 守備・バッティングと 場面の 名前を 1 段に まとめて、絵を 大きく */
-  .cl:has(.cl-tabs) { grid-template: "tabs tabs top" auto "stage stage stage" minmax(200px, 1.15fr) "guide guide guide" auto "shelf prog prog" minmax(240px, 1fr) "ctl ctl ctl" auto / fit-content(46%) 100px minmax(0, 1fr); }
-  .cl-tabs { min-width: 310px; }
+  /* 場面の 名前が 折れない ように、守備・バッティングとは 段を 分ける（まとめたら、名前が 縦に 折れて 絵が つぶれた。2026-12-29） */
+  .cl:has(.cl-tabs) { grid-template-rows: auto auto minmax(200px, 1.15fr) auto minmax(240px, 1fr) auto; }
 }
 @media (min-width: 900px) and (orientation: landscape) {
   .cl { grid-template: "tabs shelf prog" auto "top shelf prog" auto "stage shelf prog" minmax(180px, 1fr) "guide shelf prog" auto "guide ctl ctl" auto / minmax(0, 1.15fr) fit-content(30%) minmax(0, 1fr); min-height: 420px; }
@@ -2607,8 +2613,10 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl[data-make] { grid-template-rows: auto auto minmax(250px, 44dvh) auto auto auto auto; }
   .cl:not([data-mode="edit"]) .cl-prog { max-height: none; }
   .cl-ctl .cl-btn { padding: 4px 6px; font-size: 0.88rem; }
-  .cl-name .cl-stars, .cl-prog h3 { display: none; }
-  .cl .cl-name { padding: 4px 8px; font-size: 0.98rem; }
+  .cl-name .cl-stars, .cl-prog header h3 { display: none; }
+  .cl .cl-name { padding: 4px 6px; gap: 6px; font-size: 0.9rem; }
+  /* 部屋を 切りかえる ボタンの 分、絵の 高さを 足す */
+  .cl[data-mode="edit"]:has(.cl-peek > button) { grid-template-rows: auto auto minmax(250px, 34dvh) auto auto minmax(170px, 1fr) auto; }
   .cl .cl-guide { font-size: 0.93rem; padding: 4px 10px; }
   .cl .cl-hint { max-width: 5.5em; padding: 4px 8px; }
   .cl-ctl { position: sticky; bottom: 0; z-index: 3; padding: 10px 0 6px; background: linear-gradient(transparent, var(--bg) 10px); }

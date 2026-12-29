@@ -73,7 +73,7 @@ export const ROOMS = [
     rooms: [["P SS B C", ">.......", "C B  P  "]] },
   { id: "edge", group: "until", use: ["fwd", "right", "left", "repeat", "until-wall"], par: 4,
     best: [["repeat", 4, [["until", "wall", ["fwd"]], "right"]]],
-    rooms: [[">......", ".TTTTT.", "......."]] },
+    rooms: [[">......", ".SSSSS.", "......."]] },
   { id: "either", group: "until", use: ["fwd", "right", "left", "repeat", "until-wall"], par: 5,
     best: [["until", "wall", ["fwd"]], "right", ["until", "wall", ["fwd"]]],
     rooms: [[">...P", "TTT.B", "TTT.C"], [">.....", "BPCSS.", "TT CP.", "TT B ."]] },
