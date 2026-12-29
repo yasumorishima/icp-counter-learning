@@ -45,4 +45,37 @@ function world(rows) {
   };
 }
 
+/**
+ * どの ブロックが、画面の どちら向きに 動くか（0 上 1 右 2 下 3 左）。ボタンの 矢印を、ほんとうに 動く 向きに する ため。
+ * 「前へ 1 マス」に いつも 上向きの 矢印を 付けて いたら、右を 向いた ロボットが 横へ 進んで 話が ちがった（持ち主の 指摘。2026-12-29）。
+ * 返す もの { of: { ブロックの 番号: 向き }, at: 次に 入る 所の 向き }。くり返しは 1 回目の 向き。
+ * 向きが 回ごとに 変わる くり返しの 中の「もし」は、何回目に 通るか 分からないので null（うその 向きを 言わない）
+ */
+export function facing(prog, rows, slot) {
+  const of = {};
+  let at = null;
+  const turn = (d, n) => (d === null || n === null ? null : (((d + n) % 4) + 4) % 4);
+  /** list を 通ると 向きが いくつ 変わるか */
+  function walk(list, p, k, from, loose = false) {
+    let d = from, sum = 0;
+    const see = i => { if (slot && slot.p === p && slot.k === k && slot.i === i) at = d; };
+    list.forEach((b, i) => {
+      see(i);
+      of[b.id] = d;
+      let n = b.t === "right" ? 1 : b.t === "left" ? 3 : 0;
+      if (b.a) {
+        const go = b.b && loose ? null : d, a = walk(b.a, b.id, "a", go, loose), c = b.b ? walk(b.b, b.id, "b", go, loose) : a;
+        if (!b.b && a !== 0 && !loose) walk(b.a, b.id, "a", d, true);
+        n = b.t === "repeat" ? (a === null ? null : a * b.n) : a === c ? a : null;
+      }
+      d = turn(d, n);
+      sum = turn(sum, n);
+    });
+    see(list.length);
+    return sum;
+  }
+  walk(prog, 0, "a", readRoom(rows).start.d);
+  return { of, at };
+}
+
 export const run = (prog, rooms) => runAll(prog, rooms, world);
