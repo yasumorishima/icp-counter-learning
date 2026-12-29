@@ -2624,8 +2624,8 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl:not([data-mode="edit"]) .cl-shelf { display: none; }
   .cl:not([data-mode="edit"]) { height: calc(100dvh - var(--cl-top, 80px) - 10px); min-height: 440px; grid-template: "tabs" auto "top" auto "stage" minmax(150px, 1fr) "guide" auto "prog" minmax(130px, 1fr) "ctl" auto / minmax(0, 1fr); }
 }
-/* 320px で 文字を 特大に すると、折らない ままでは 横に はみ出す */
-@media (max-width: 359px) { .cl .cl-extra { white-space: normal; } }
+/* 320px で 文字を 特大に すると、英語は 折らない ままでは 横に はみ出す。日本語は 入るので 折らない（折ると ふりがなが 重なる） */
+@media (max-width: 359px) { :root[lang="en"] .cl .cl-extra { white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .cl .is-hint { animation: none; } .cl :is(.cl-bot, .cl-turn, .cl-dust, .cl-tile, .ba-move, .ba-swing) { transition: none; } }
 
 /* ==========================================================================
