@@ -3219,6 +3219,8 @@ check("opening the same season again lays it out the same way",
     for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
       await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+      // この 2 つは 開いた ときに 読む 別ファイル。出る 前に 測ると、はみ出しを 見のがす（2026-12-29 に 見のがした）
+      if (/robot|yakyu/.test(hash)) await p.waitForSelector(".view:not(.is-hidden) .cl-ctl button", { timeout: 30000 });
       await see(hash);
     }
     await p.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
