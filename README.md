@@ -11,7 +11,7 @@ and block programming with step-by-step lessons for three age levels.
 A robot vacuum cleans fifty rooms by running the program you build: commands in order, then loops, then sensors.
 You also program how a baseball robot fields and bats, and it moves exactly as you built it.
 Make your own rooms and plays, and share them with a friend by QR code.
-An unofficial guide shows how to build contraptions in Minecraft, one step at a time.
+An unofficial guide shows how to build 24 contraptions in Minecraft, one step at a time.
 Plus a shogi opponent and a planetarium that computes the real sky, both running entirely in the browser.
 No ads, no sign-up, and every record stays on the child's own device.
 
@@ -21,7 +21,7 @@ No ads, no sign-up, and every record stays on the child's own device.
 
 <a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は 掃除ロボット。自分で 部屋を 作り、ブロックを 並べて ごみを 全部 取り、友だちに 出す QR コードが 出る。右は 野球ロボットの ダブルプレー。どちらも 使われた ブロックが 光る"></a>
 
-<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program/craft"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/craft.gif" width="600" alt="しかけ作り。つぎに 置く 所が 光り、感圧板を ふむと ドアが 開く。ボタンを 押すと 花火が 上がる"></a>
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program/craft"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/craft.gif" width="600" alt="しかけ作り。自動ドアを 通る 子ども・かべが 動く 隠し扉・ボタンで 刈り取る サトウキビ・1 行の 命令で 建つ 家・色が 変わる ヒツジ・花火が、順に 動く"></a>
 
 ---
 
