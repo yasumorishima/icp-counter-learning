@@ -11,6 +11,7 @@
  *   stages … 場面。{ id, group, lead, use, par, best } と、sets(stage) が 返す 1 つずつの 場面
  *   run(prog, sets) … 計算、icon … ブロックの 絵、sets / draw / place / info / label … 場面・絵・絵の 下の 数・読み上げの 説明
  *   think … ヒントを 2 段に するか（1 つめは 考え方だけ）、stages の start … はじめから 入れて おく 形
+ *   facing / turned … 矢印を 動く 向きに 回す 遊び（掃除ロボット）で、組んだ ブロックの 向きと、いま 見せた 手順の 動く 前の 向き
  *   groups … 場面の 分け方、tabs … 分け方を ボタンで 出すか、link … となりの 画面への リンク
  */
 import { currentLang, t, th, tm } from "./i18n";
@@ -42,6 +43,10 @@ export function createCode(game) {
   const w = k => `${game.p}_${k}`;
   const wordKey = key => (COMMON.includes(key) ? "cl_b_" + key : w("b_" + key));
   const iconOf = key => (key.startsWith("if-") ? svg("eye") : COMMON.includes(key) ? svg("repeat") : line(game.icon[key]));
+  /** 矢印を、ほんとうに 動く 向きに 回した 絵。向きが 決まらない ときは plain の 絵（うその 向きを 見せない） */
+  const arrow = (key, d) => (!game.facing || !game.icon[key] ? iconOf(key)
+    : d === null || d === undefined ? line(game.plain[key])
+      : iconOf(key).replace("<svg", `<svg data-dir="${d}" style="transform:rotate(${d * 90}deg)"`));
   const nameOf = b => tm(wordKey(keyOf(b)));
 
   let root = null, active = false;
@@ -244,12 +249,15 @@ export function createCode(game) {
 
   const glow = on => (on ? " is-hint" : "");
 
+  /** いまの 向き（組んで いる 間は 計算、動いて いる ブロックは ほんとうの 向き） */
+  let dirs = { of: {}, at: null };
+
   function blockHtml(b, go, now) {
     const key = keyOf(b), loop = now?.loops.find(l => l.id === b.id), red = mode === "end" && plan.end.id && plan.end.why !== "clean" && plan.end.id === b.id;
     const lit = !red && now?.id === b.id, name = `<span class="cl-word">${rubyHtml(nameOf(b))}</span>`;
     const num = b.n ? `<span class="cl-num"><button type="button" data-num="-1" data-id="${b.id}" class="${glow(go?.what === "less" && go.id === b.id)}" aria-label="${t("cl_less")}"${b.n <= REPEAT[0] ? " disabled" : ""}>−</button><b>${b.n}</b><button type="button" data-num="1" data-id="${b.id}" class="${glow(go?.what === "more" && go.id === b.id)}" aria-label="${t("cl_more")}"${b.n >= REPEAT[1] ? " disabled" : ""}>＋</button><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
     const says = loop ? `<i class="cl-say">${th("cl_turnNo", loop.i)}</i>` : lit && now.kind === "check" ? `<i class="cl-say${now.yes ? "" : " is-no"}">${th(now.yes ? "cl_yes" : "cl_no")}</i>` : "";
-    const head = `<div class="cl-head">${num}<button type="button" class="cl-main" data-pick="${b.id}" aria-pressed="${picked === b.id}">${iconOf(key)}${name}</button>${says}${picked === b.id ? `<button type="button" class="cl-del" data-del="${b.id}">${svg("del")}<span>${th("cl_del")}</span></button>` : ""}</div>`;
+    const head = `<div class="cl-head">${num}<button type="button" class="cl-main" data-pick="${b.id}" aria-pressed="${picked === b.id}">${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}${name}</button>${says}${picked === b.id ? `<button type="button" class="cl-del" data-del="${b.id}">${svg("del")}<span>${th("cl_del")}</span></button>` : ""}</div>`;
     const cls = `cl-block is-${b.t}${b.a ? "" : " is-act"}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
     const mid = b.b ? `<div class="cl-else">${th("cl_b_else")}</div>${listHtml(b.b, b.id, "b", go, now, nameOf({ t: "else" }))}` : "";
     return `<li class="${cls}" data-block="${b.id}">${head}${b.a ? listHtml(b.a, b.id, "a", go, now, nameOf(b)) + mid : ""}</li>`;
@@ -316,6 +324,7 @@ export function createCode(game) {
     if (!active) return;
     const s = stage(), now = plan && step ? plan.steps[step - 1] : null, go = leading(), held = keep();
     const roomNo = now ? now.room : 0, sets = game.sets(s), size = count(prog);
+    if (game.facing) dirs = game.facing(prog, sets[roomNo], at);
     root.dataset.mode = mode;
     if (!root.childElementCount) root.innerHTML = `${game.tabs ? `<div class="cl-tabs" role="group"></div>` : ""}<div class="cl-top"></div><div class="cl-stage"><div class="cl-pic"></div><div class="cl-info"></div></div>
       <p class="cl-guide" id="${game.p}-guide" role="status"></p><div class="cl-ctl"></div><div class="cl-shelf"></div><div class="cl-prog"></div><div class="cl-over"></div>`;
@@ -344,7 +353,7 @@ export function createCode(game) {
     else if (innerWidth >= 760) guide.style.minHeight = tall + "px";
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
     fill(q(".cl-ctl"), controls(go));
-    fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${/^(if|repeat|forever)/.exec(k)?.[0] || "act"}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${iconOf(k)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
+    fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${/^(if|repeat|forever)/.exec(k)?.[0] || "act"}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
     const view = q(".cl-prog"), top = view.scrollTop;
     view.innerHTML = `<header><h3>${th("cl_prog")}</h3><span class="cl-size">${th("cl_count", size, s.par)}</span>
       <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>

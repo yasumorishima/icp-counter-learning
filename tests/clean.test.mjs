@@ -2,7 +2,7 @@
  * 掃除ロボット（clean-engine・clean-rooms）の 検算。画面は 使わない。
  * どの 部屋も お手本で きれいに なる・同じ プログラムなら 同じ 動き・終わらない ことが 無い・家具を すりぬけない、を 見る。
  */
-import { BATTERY, readRoom, run } from "../src/todo_app_frontend/src/clean-engine.mjs";
+import { BATTERY, facing, readRoom, run } from "../src/todo_app_frontend/src/clean-engine.mjs";
 import { ROOMS } from "../src/todo_app_frontend/src/clean-rooms.mjs";
 import { build, count, keyOf, lead, safe as reread } from "../src/todo_app_frontend/src/code-engine.mjs";
 
@@ -98,6 +98,41 @@ const junk = d => Array.from({ length: rnd(4) }, () => { const k = rnd(d > 3 ? 3
 let most = 0;
 for (let i = 0; i < 3000; i += 1) most = Math.max(most, run(build(junk(0)), ROOMS[i % ROOMS.length].rooms).steps.length);
 check("でたらめな 3,000 本も 全部 終わる", most < 12000, String(most));
+
+// ボタンの 矢印は、ほんとうに 動く 向きと 同じ（2026-12-29。上向きの 矢印で 横へ 進んで いた）
+const MOVED = { "0,-1": 0, "1,0": 1, "0,1": 2, "-1,0": 3 };
+const arrows = (prog, rows) => {
+  const { of } = facing(prog, rows), first = new Set(), wrong = [];
+  let was = readRoom(rows).start, seen = 0, blank = 0;
+  for (const p of run(prog, [rows]).steps) {
+    if (["fwd", "right", "left"].includes(p.kind) && !first.has(p.id)) {
+      first.add(p.id);
+      if (of[p.id] === null) blank += 1;
+      else { seen += 1; if ((p.kind === "fwd" ? MOVED[(p.x - was.x) + "," + (p.y - was.y)] : was.d) !== of[p.id]) wrong.push(p.id + " " + p.kind); }
+    }
+    was = p;
+  }
+  return { wrong, seen, blank };
+};
+for (const s of ROOMS) for (const rows of s.rooms) {
+  const got = arrows(build(s.best), rows);
+  check(s.id + ": お手本の 矢印は 動く 向きと 同じ", !got.wrong.length && (s.group === "sensor" || (got.seen > 0 && !got.blank)), JSON.stringify(got));
+}
+// 「もし」や「ずっと」が 入った でたらめな 並びでも、うその 向きは 1 つも 見せない
+for (let i = 0; i < 3000; i += 1) {
+  const short = junk(1), got = arrows(build(short), ROOMS[i % ROOMS.length].rooms[0]);
+  if (got.wrong.length) { check("うその 矢印は 出さない", false, JSON.stringify(short) + got.wrong); break; }
+}
+// まっすぐな プログラムと 数の くり返しは、どんな 並びでも 向きが 決まる
+let lines = 0;
+for (let i = 0; i < 2000; i += 1) {
+  const prog = Array.from({ length: 1 + rnd(8) }, () => { const k = rnd(4); return k < 3 ? ["fwd", "right", "left"][k] : ["repeat", 2 + rnd(3), ["fwd", "right", "left"].slice(rnd(3))]; });
+  const got = arrows(build(prog), ROOMS[i % ROOMS.length].rooms[0]);
+  if (got.wrong.length || got.blank) { check("でたらめな 並びでも 矢印は 動く 向き", false, JSON.stringify(prog)); break; }
+  lines += got.seen;
+}
+check("でたらめな 並びでも 矢印を たくさん くらべた", lines > 5000, String(lines));
+check("次に 入る 所の 矢印は、そこまでの 動きの 後の 向き", facing(build(["fwd", "right", "fwd"]), box[0], { p: 0, k: "a", i: 3 }).at === 2 && facing([], box[0], { p: 0, k: "a", i: 0 }).at === 1);
 
 console.log(`${n - bad}/${n} checks passed`);
 process.exit(bad ? 1 : 0);

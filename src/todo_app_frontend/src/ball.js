@@ -17,8 +17,9 @@ const screen = createCode({
     up: '<path d="M12 20V5M5.500 11.500L12 5l6.500 6.500"/>',
     down: '<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>',
     catch: '<path d="M5 11V8a2 2 0 0 1 4 0V6a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v3a2 2 0 0 1 3 2c0 5-3 8-8 8s-7-4-7-9z"/>',
-    to1: '<circle cx="6" cy="17" r="3"/><path d="M10 13l9-8M13 5h6v6"/>',
-    toH: '<circle cx="6" cy="6" r="3"/><path d="M10 10l9 8M13 19h6v-6"/>',
+    // 投げる 向きは 立って いる 所で 変わる。矢印では なく、ベースの 形で 行き先を 見せる
+    to1: '<path d="M12 3l9 9-9 9-9-9z"/><path d="M10.500 10l2-1.500V15.500"/>',
+    toH: '<path d="M5 5h14v8l-7 7-7-7z"/>',
     wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
     higher: '<path d="M4 19h16M12 15V4M7 9l5-5 5 5"/>',
     lower: '<path d="M4 5h16M12 9v11M7 15l5 5 5-5"/>',

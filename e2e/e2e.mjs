@@ -3404,6 +3404,26 @@ check("opening the same season again lays it out the same way",
   const finish = async p => { for (let i = 0; i < 400 && (await mode(p)) === "run"; i += 1) await p.clock.runFor(1000); };
   const tryIt = async (p, ...keys) => { if (await p.locator('#ball-body [data-act="back"]').count()) await press(p, "back"); if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear"); await add(p, ...keys); await press(p, "start"); await finish(p); return words(p); };
   const where = p => p.evaluate(() => [...document.querySelectorAll("#ball-body .ba-move, #ball-body .ba-swing")].map(e => e.style.transform).join());
+  // ボタンの ことばと 矢印の とおりに、画面の 中で 動く（守備は 上下左右、バットは 高い・低い）
+  {
+    const names = { up: ["上へ", 0, -1], down: ["下へ", 0, 1], right: ["右へ", 1, 0], left: ["左へ", -1, 0], higher: ["上", 0, -1], lower: ["下", 0, 1] }, wrong = [];
+    for (const [stage, who, keys] of [[5, "me", ["up", "down", "right", "left"]], [7, "bat", ["higher", "lower"]]]) {
+      const { context, page: p } = await open(1180, 820, { at: stage, speed: 1 });
+      const spot = () => p.locator(`#ball-body [data-w="${who}"]`).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [m.e, m.f]; });
+      for (const k of keys) {
+        if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear");
+        await p.waitForTimeout(450);
+        const label = await words(p, `#ball-body [data-add="${k}"]`), was = await spot();
+        await add(p, k);
+        await press(p, "step");
+        await p.waitForTimeout(600);
+        const now = await spot(), way = [Math.sign(Math.round(now[0] - was[0])), Math.sign(Math.round(now[1] - was[1]))];
+        if (!label.includes(names[k][0]) || way[0] !== names[k][1] || way[1] !== names[k][2]) wrong.push(`${k} ${label} ${way}`);
+      }
+      await context.close();
+    }
+    check("every direction button moves the fielder and the bat the way it says", !wrong.length, wrong.join(" / "));
+  }
   const byLight = async p => {
     let taps = 0, last = "";
     for (; taps < 20 && last !== "start"; taps += 1) {
@@ -3598,6 +3618,27 @@ check("opening the same season again lays it out the same way",
   check("following the light alone cleans the first room", taps === 4 && (await words(p)).includes("全部きれいになった") && (await dust(p)) === 0 && (await saved(p)).best.line === 2, `${taps} ${await words(p)}`);
   await press(p, "next");
 
+  // 矢印の 向き = ほんとうに 動く 向き。絵の 角度と、ロボットが 画面で 動いた 向きを くらべる（2026-12-29。↑ を 押すと 横へ 進んで いた）
+  {
+    const { context: ac, page: ap } = await open(1180, 820, { at: 2 }, { clock: true });
+    const tip = q => ap.locator(q).evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [Math.round(m.c) * -1 + 0, Math.round(m.d) * -1 + 0].join(); });
+    const spot = () => ap.locator("#clean-body .cl-bot").evaluate(e => { const m = new DOMMatrix(getComputedStyle(e).transform); return [m.e, m.f]; });
+    const plan = ["fwd", "left", "fwd", "fwd", "right", "fwd", "fwd", "right", "fwd", "fwd"], shelf = [], told = [], moved = [];
+    for (const k of plan) { shelf.push(await tip(`#clean-body [data-add="${k}"] svg`)); await add(ap, k); }
+    for (let i = 0; i < plan.length; i += 1) told.push(await tip(`#clean-body .cl-block >> nth=${i} >> svg`));
+    for (let i = 0; i < plan.length; i += 1) {
+      const was = await spot();
+      await press(ap, "step");
+      await ap.clock.runFor(900);
+      await ap.waitForTimeout(450);
+      const now = await spot();
+      moved.push([Math.sign(Math.round(now[0] - was[0])), Math.sign(Math.round(now[1] - was[1]))].join());
+    }
+    const same = plan.every((k, i) => shelf[i] === told[i] && (k !== "fwd" || moved[i] === told[i]));
+    check("the arrow on each button points the way the robot really moves", same && new Set(told).size === 3, JSON.stringify({ shelf, told, moved }));
+    await ac.close();
+  }
+
   // 足りない・ぶつかる・直す
   await add(p, "fwd", "fwd", "right", "fwd");
   check("nothing moves while the blocks are being put in", (await mode(p)) === "edit" && (await dust(p)) === 4);
@@ -3605,7 +3646,7 @@ check("opening the same season again lays it out the same way",
   await finish(p);
   check("when the program ends too soon it says how much dust is left", (await words(p)).includes("ごみがまだ1個ある"), await words(p));
   await press(p, "hint");
-  check("the hint comes out after a failed run too", (await words(p)).includes("2マス進む、右を向く"), await words(p));
+  check("the hint comes out after a failed run too", (await words(p)).includes("2マス進む、右に回る"), await words(p));
   await press(p, "back");
   check("going back keeps the program and puts the dust back", (await p.locator(".cl-block").count()) === 4 && (await dust(p)) === 4);
   await press(p, "clear");
