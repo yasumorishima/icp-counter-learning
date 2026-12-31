@@ -508,7 +508,7 @@ export const craftEn = {
   cr_g_cmd: "Command blocks",
   cr_year: "Countdown",
   cr_yearSay: "Happy New Year!", cr_yearCmd: "title @a title Happy New Year!",
-  cr_year_what: "3, 2, 1 — then a greeting and a rocket",
+  cr_year_what: "3, 2, 1 and a rocket goes up",
   cr_year_if: "If you press the button", cr_year_then: "it counts down one second at a time",
   cr_year_play: "Press the button",
   cr_year_go: "It counts 3, 2, 1",
@@ -531,7 +531,7 @@ export const craftEn = {
   cr_year_q3: "Still stuck: are the green blocks set to “Chain” and “Always Active”?",
   cr_year_q4: "A screen opens when you place something: close it with [B], then aim at the ground or the top of the stone.",
   cr_year_think: "A chain runs in order: when one finishes, the next begins. Waiting one second each time makes a countdown. For the real New Year, press at 23:59:57.",
-  cr_year_more: "Add more green blocks and count from 5. Type this in the orange one. Change the greeting for a birthday too.",
+  cr_year_more: "Add more green blocks and type this in the orange one to count from 5.",
 
   cr_legal: "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. The pictures were drawn for this site. Buttons are for Nintendo Switch.",
 };
@@ -1042,7 +1042,7 @@ export const craftJa = {
   cr_g_cmd: "コマンドブロック",
   cr_year: "カウントダウン",
   cr_yearSay: "あけましておめでとう", cr_yearCmd: "title @a title あけましておめでとう",
-  cr_year_what: "3・2・1で、お祝《いわ》いの言葉《ことば》とロケットを出《だ》そう",
+  cr_year_what: "3・2・1でロケットを飛《と》ばそう",
   cr_year_if: "もし、ボタンを押《お》したら", cr_year_then: "1秒《びょう》ずつ数《かぞ》える",
   cr_year_play: "ボタンを押《お》す",
   cr_year_go: "3・2・1と数《かぞ》えます",
@@ -1064,8 +1064,8 @@ export const craftJa = {
   cr_year_q2: "数字《すうじ》がいっぺんに出《で》る：緑《みどり》の1つ目《め》から3つ目《め》の「ティックの遅延《ちえん》」は20？",
   cr_year_q3: "まだ動《うご》かない：緑《みどり》のブロックは「鎖《くさり》」と「常時実行《じょうじじっこう》」になっている？",
   cr_year_q4: "置《お》くとき画面《がめん》が開《ひら》く：[B]で閉《と》じて、地面《じめん》や石《いし》の上《うえ》を見《み》て[ZL]を押《お》そう。",
-  cr_year_think: "前《まえ》の命令《めいれい》が終《お》わったら次《つぎ》へ、と順番《じゅんばん》に動《うご》く。1秒《びょう》ずつ待《ま》つので、数《かぞ》えているように見《み》える。本物《ほんもの》の年《とし》こしは、23時《じ》59分《ふん》57秒《びょう》に押《お》そう。",
-  cr_year_more: "緑《みどり》をふやすと、5からも数《かぞ》えられる。オレンジの命令《めいれい》をこれに変《か》えよう。お祝《いわ》いの言葉《ことば》を変《か》えれば、誕生日《たんじょうび》にも使《つか》える。",
+  cr_year_think: "1つ終《お》わったら次《つぎ》へと、1秒《びょう》ずつ待《ま》って順番《じゅんばん》に動《うご》く。本物《ほんもの》の年《とし》こしは、23時《じ》59分《ふん》57秒《びょう》に押《お》そう。",
+  cr_year_more: "緑《みどり》をふやして、オレンジをこれに変《か》えると、5から数《かぞ》えられる。",
 
   cr_legal: "NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.（マイクラの公式《こうしき》のものではありません。絵《え》はこのサイトで描《か》いたものです。ボタンはSwitch版《ばん》です）",
 };
