@@ -125,6 +125,23 @@ for (const [id, k, input, held] of [["song", "note", "button", 10], ["flow", "la
   const turns = log.map((v, i) => (i > 30 && v !== log[i - 1] ? i : 0)).filter(Boolean), gaps = turns.slice(1).map((v, i) => v - turns[i]);
   ok(gaps.length > 10 && gaps.every(g => g >= 5), `loop: ${gaps}`);
 }
+// カウントダウン: ボタンは オレンジだけを 動かし、矢印の 先が 次の 緑。待つ 長さは 手順の 文・絵の 動きと 同じ（20 で 1 秒、絵は 1 こま 60ms）
+{
+  const set = by("year"), cmds = set.parts.filter(p => ["cmd", "chain"].includes(p.k)), on = new Set(set.parts.filter(p => p.k === "button"));
+  ok([...run(set, always(on), 9).at(-1)].map(p => p.n).join() === "c1" && run(set, always(new Set()), 9).at(-1).size === 0, "year: ボタンで オレンジだけが 動く");
+  cmds.slice(1).forEach((p, i) => ok(p.k === "chain" && add(cmds[i].at, AIM[cmds[i].dir]).join() === p.at.join(), `year: ${p.n} が 矢印の 先に ない`));
+  const typed = set.steps.map((s, i) => ({ ...s, i: i + 1 })).filter(s => s.mark);
+  ok(typed.map(s => s.mark).join() === cmds.map(p => p.n).join(), "year: 打つ 順番");
+  for (const s of typed.slice(1)) for (const words of [craftJa, craftEn]) ok(words[`cr_year_${s.i}`].includes("20") === (cmds.find(p => p.n === s.mark).wait === 20), `year: ${s.mark} の 遅延の 文`);
+  let ticks = 0;
+  for (const p of cmds.slice(0, 4)) {
+    ticks += p.wait || 0;
+    let from = 0;
+    for (const [long, state] of set.film) { if (state.lit?.includes(p.n)) break; from += long; }
+    ok(Math.abs(from * 60 - ticks * 50) <= 100, `year: ${p.n} の 絵の 時間`);
+  }
+  ok(ticks === 60, "year: 押してから 3 秒で お祝い（23 時 59 分 57 秒に 押す）");
+}
 // 線を 1 つ ぬくと 動かない（計算が 何でも「動く」と 言って いないか）
 for (const [id, k] of [["not", "torch"], ["both", "dust"], ["flow", "rep"], ["hide", "lever"], ["night", "sensor"]]) {
   const set = by(id), cut = { ...set, parts: set.parts.filter(p => p !== set.parts.find(q => q.k === k)) }, state = id === "both" ? set.film[0][1] : set.film ? set.film.at(-1)[1] : id === "not" ? set.rest : set.flip;

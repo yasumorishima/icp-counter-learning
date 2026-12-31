@@ -48,6 +48,15 @@ function chest([x, y, z], hot, now, latch) {
 }
 const star = ([x, y, z], svg) => { const [cx, cy] = px(x + 0.5, y + 0.5, z); return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})">${svg}</g>`; };
 
+/** コマンドブロック。dir が ある ときは、つながる 向きの 矢印を 上に 描く */
+function commandBox(at, hot, now, p, c) {
+  const [x, y, z] = at, T = z + 1.01, arrow = "#2a2745";
+  return box(at, [1, 1, 1], now.on ? ["#fff3b0", c[1], c[2]] : c, hot)
+    + onLeft(at, 0.2, 0.8, 0.25, 0.75, "#3a2a55") + onRight(at, 0.2, 0.8, 0.25, 0.75, "#3a2a55")
+    + onLeft(at, 0.28, 0.6, 0.56, 0.64, "#8df0b2") + onLeft(at, 0.28, 0.48, 0.38, 0.46, "#8df0b2") + onRight(at, 0.28, 0.6, 0.56, 0.64, "#8df0b2") + onRight(at, 0.28, 0.48, 0.38, 0.46, "#8df0b2")
+    + (p?.dir ? line([[x + 0.2, y + 0.5, T], [x + 0.8, y + 0.5, T]], arrow, 6) + line([[x + 0.56, y + 0.26, T], [x + 0.8, y + 0.5, T], [x + 0.56, y + 0.74, T]], arrow, 6) : "");
+}
+
 const DRAW = {
   stone: (at, hot) => box(at, [1, 1, 1], STONE, hot) + onLeft(at, 0.15, 0.5, 0.6, 0.72, "#fff4") + onRight(at, 0.4, 0.8, 0.25, 0.37, "#fff3"),
   /** とじて いる ときは 道を ふさぎ、開くと 道に そって よける */
@@ -79,8 +88,8 @@ const DRAW = {
       + `<path d="M${ax} ${ay}L${bx} ${by}" stroke="#7a5033" stroke-width="9" stroke-linecap="round"/><circle cx="${bx}" cy="${by}" r="7" fill="${now.on ? "#ff4a3d" : "#a3281f"}"/>`;
   },
   shoot: (at, hot) => box(at, [1, 1, 1], ["#b4bac8", "#959bac", "#7d8395"], hot) + onTop(at, 0.26, 0.74, 0.26, 0.74, "#2f3342") + onLeft(at, 0.12, 0.88, 0.12, 0.24, "#0002") + onRight(at, 0.12, 0.88, 0.12, 0.24, "#0002"),
-  cmd: (at, hot) => box(at, [1, 1, 1], ["#ffc08a", "#f59a4e", "#e08236"], hot) + onLeft(at, 0.2, 0.8, 0.25, 0.75, "#3a2a55") + onRight(at, 0.2, 0.8, 0.25, 0.75, "#3a2a55")
-    + onLeft(at, 0.28, 0.6, 0.56, 0.64, "#8df0b2") + onLeft(at, 0.28, 0.48, 0.38, 0.46, "#8df0b2") + onRight(at, 0.28, 0.6, 0.56, 0.64, "#8df0b2") + onRight(at, 0.28, 0.48, 0.38, 0.46, "#8df0b2"),
+  chain: (at, hot, now, p) => commandBox(at, hot, now, p, ["#8fe0b4", "#57bd8a", "#45a276"]),
+  cmd: (at, hot, now, p) => commandBox(at, hot, now, p, ["#ffc08a", "#f59a4e", "#e08236"]),
   button: ([x, y, z], hot, now, p) => p?.side ? box([x + 0.32, y, z + 0.34], [0.36, now.push || now.on ? 0.06 : 0.18, 0.28], now.push || now.on ? ["#ffd34d", "#d9a514", "#c08f08"] : ["#eceff5", "#b4bac8", "#9aa1b1"], hot) : box([x + 0.28, y + 0.34, z], [0.44, 0.32, now.push || now.on ? 0.05 : 0.16], now.push || now.on ? ["#ffd34d", "#d9a514", "#c08f08"] : ["#eceff5", "#b4bac8", "#9aa1b1"], hot),
   rocket: ([x, y, z], hot) => {
     const [cx, cy] = px(x + 0.5, y + 0.5, z + 0.1);
@@ -189,7 +198,7 @@ export function drawScene(set, step, now = {}) {
       : `<circle cx="${W * 2.6}" cy="${-Z * 2.1}" r="25" fill="#ffc928"/>`) + out;
   }
   const hot = [], items = (set.parts || []).filter(p => p.s <= step && !(p.only && p.s !== step) && !(p.until <= step)).map(p => {
-    const on = p.s === step && step > 0 || p.k === hotOne;
+    const on = p.s === step && step > 0 || hotOne && (p.k === hotOne || p.n === hotOne);
     if (on) hot.push(p);
     // 名前の ある ものは、いま はたらいて いるか を now.lit で 決める
     const at = p.moves ? [p.at[0] + (now.ext || 0), p.at[1], p.at[2]] : p.at;
@@ -209,7 +218,7 @@ export function drawScene(set, step, now = {}) {
   if (now.house) items.push({ deep: 3, svg: house(now.gate) });
   if (now.bloom) for (let x = Math.ceil(now.who); x <= 5; x += 1) items.push({ deep: x + 1.1, svg: flower(x, 1) });
   out += items.sort((a, b) => a.deep - b.deep).map(i => i.svg).join("");
-  if (now.up !== undefined) out += firework(set.parts[0].at, now.up, now.boom || 0);
+  if (now.up !== undefined) out += firework(set.up || set.parts[0].at, now.up, now.boom || 0);
   // 置く 所を さす 矢印
   for (const p of hot) {
     const [cx, cy] = px(p.at[0] + 0.5, p.at[1] + 0.5, p.at[2] + ({ door: 2, rocket: 1.2, plate: 0.1, dust: 0.1, button: 0.2, lever: 0.8, sensor: 0.4, rail: 0.1, gold: 0.1, rep: 0.2, torch: 0.9, cart: 0.8, water: 0, ball: 1, coal: 0.8, meat: 0.9, bone: 0.8 }[p.k] ?? 1));

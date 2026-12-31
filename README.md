@@ -11,7 +11,7 @@ and block programming with step-by-step lessons for three age levels.
 A robot vacuum cleans fifty rooms by running the program you build: commands in order, then loops, then sensors.
 You also program how a baseball robot fields and bats, and it moves exactly as you built it.
 Make your own rooms and plays, and share them with a friend by QR code.
-An unofficial guide shows how to build 24 contraptions in Minecraft, one step at a time.
+An unofficial guide shows how to build 25 contraptions in Minecraft, one step at a time.
 Plus a shogi opponent and a planetarium that computes the real sky, both running entirely in the browser.
 No ads, no sign-up, and every record stays on the child's own device.
 
@@ -41,7 +41,7 @@ No ads, no sign-up, and every record stays on the child's own device.
 | **プログラミング** | ブロックを つないで キャラクターを 動かす。1・2年／3・4年／5・6年の 3 段階で、棚に 出る ブロックが 変わる。**光と 動く 手の 案内つきの 練習が 24 本**、お手本が 23 本、キャラクター 164 種、背景 25、音 40。絵も 描ける。作品は 端末の 中だけに のこり、ファイルで 持ち出せる |
 | **掃除ロボット** | 「前へ1マス」「右に回る」「くり返す」「もし 前が 壁なら」を 並べて、部屋の ごみを 全部 取らせる。順番 → くり返し → センサー → 「〜まで」→ 動きに 名前 の 順に 50 部屋。**自分で 部屋を 作って、友だちに 解いて もらえる**。押すまで 動かず、使って いる ブロックが 光る |
 | **野球ロボット** | プログラミングの もう 1 つの 入口。試合では なく、ロボットの **守備と バッティングの 動き**を 自分で 組む。「もし ボールが 右なら 右へ」「もし 打てる 所に 来たら 振る」、ダブルプレーや 打ち分けまで 50 場面。**打球や 投球も 自分で 作れる**。組んだ とおりに、いつも 同じに 動く |
-| **しかけ作り（マイクラ）** | 手元の Switch で マイクラを 遊びながら、自動ドア・夜の明かり・隠し扉・トロッコ・ドレミ・自動の 畑・一瞬で 建つ 家など **24 の しかけを 1 手順ずつ まねして 作る**。できあがりは 画面の 絵を 押して 先に 試せる |
+| **しかけ作り（マイクラ）** | 手元の Switch で マイクラを 遊びながら、自動ドア・夜の明かり・隠し扉・トロッコ・ドレミ・自動の 畑・一瞬で 建つ 家など **25 の しかけを 1 手順ずつ まねして 作る**。できあがりは 画面の 絵を 押して 先に 試せる |
 | **きろく** | なまえごとに 6人まで。書き出し / よみこみ で 端末を移せる |
 | **しょうぎ** | ひとり用。つよさ 3 だんかい、ヒント・まった・棋譜・つづきから |
 | **そら** | いまの 星空を そのまま。6.5 等までの 星 8,404 個・星座・天の川・月・惑星。指で 見まわし、星を 押すと 名前が 出る |
@@ -203,7 +203,7 @@ JPL の *Keplerian Elements for Approximate Positions of the Major Planets*（�
 <img src="docs/craft.png" width="760" alt="左は 横向きの タブレット。サトウキビ畑の 手順 5 で、植える 所が オレンジに 光り、矢印が 指して いる。右は スマホで、大ジャンプの 命令が 出て いる">
 
 - **1 画面に 1 手順だけ**: 置く 所が 絵の 中で 光り、矢印が 指す。使う ものと、持ち物の 画面で さがす ことばも 出る。押す ボタン（ZL など）は ボタンの 形で 書く
-- **しかけは 24**（と 準備）。種類を 選ぶと、その 中の しかけが 並ぶ。コマンドの 6 つは「おうちの人と」を 1 番目の 手順に 置いた。ほかは チートなしで できる
+- **しかけは 25**（と 準備）。種類を 選ぶと、その 中の しかけが 並ぶ。コマンドの 7 つは「おうちの人と」を 1 番目の 手順に 置いた。ほかは チートなしで できる
 
   | 種類 | しかけ |
   |---|---|
@@ -392,7 +392,7 @@ node e2e/e2e.mjs http://$(dfx canister id todo_app_frontend).localhost:4943/
 **日本語の 漢字すべてに 読みが 書いて あるか**（`tests/ruby.test.mjs`）、
 野球ロボット 485（50 場面とも お手本で できる・同じ プログラムなら 同じ 動き・センサーなしの 決め打ちでは できない・でたらめな 3,000 本も かならず 止まる）、
 掃除ロボット 566（50 部屋とも お手本で きれいに なる・同じ プログラムなら 同じ 動き・でたらめな 3,000 本も かならず 止まる）、
-しかけ作り 1064（手順どおりに 置くと 動く・絵と 使う ものが 合う・ことばの ぬけ・こわれた 記録）、
+しかけ作り 1150（手順どおりに 置くと 動く・絵と 使う ものが 合う・ことばの ぬけ・こわれた 記録）、
 自分で 作る 問題 83（リンクの 文字が 元に もどる・書きかえた リンクは 開かない・作った 問題は 棚の ブロックで できる）、
 古い 画面が 出つづけない 22（`tests/sw.test.mjs`）、
 **出荷する ファイルに 画面へ 出す 絵文字が 無いか**（`tests/no-emoji.test.mjs`）。

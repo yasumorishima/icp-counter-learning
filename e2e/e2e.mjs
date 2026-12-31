@@ -3501,7 +3501,7 @@ check("opening the same season again lays it out the same way",
   // 縦の タブレットで、使う 物・注意・命令が 下に 止まる「作り始める」「次へ」に かくれない（2026-12-29 に 4 つ目の 使う 物が かくれて いた）
   {
     const { context, page: p } = await newPage(768, 1024, { hasTouch: true }), out = [];
-    for (const [at, n] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 7], [5, 2], [5, 5], [10, 0], [20, 0], [17, 7], [21, 2], [24, 5]]) {
+    for (const [at, n] of [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [4, 7], [5, 2], [5, 5], [10, 0], [20, 0], [17, 7], [21, 2], [24, 5], [25, 0], [25, 4], [25, 8]]) {
       await p.goto(`${BASE}#/`, { waitUntil: "domcontentloaded" });
       await p.evaluate(([i, k]) => { const steps = []; steps[i] = k; localStorage.setItem("craft.v1", JSON.stringify({ at: i, steps, done: [] })); }, [at, n]);
       await p.goto(`${BASE}?c=${at}${n}#/program/craft`, { waitUntil: "domcontentloaded" });
