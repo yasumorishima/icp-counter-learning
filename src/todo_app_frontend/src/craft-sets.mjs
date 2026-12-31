@@ -5,7 +5,7 @@
  *        n = 名前（動きの 中で 光らせる）、side = 前の 面・右の 面に 付ける、dir = リピーターの 向き、only = その 手順だけ 見せる、
  *        until = その 手順で 取りのぞく、on = 前に 置いた ものの 上に のせる、flat = 地面の 中（水）
  * rest: 止まって いる ときの ようす（restAt の 手順から）。flip: 押すたびに 入れかわる ようす。film: 押すと 進む [長さ, ようす] の ならび（[0, 1] は 0 から 1 へ 動く）
- * steps: use = その 手順で 使う もの、keys = 光らせる ボタン、cmd = 打つ 命令、sky = 空の ようす、say = 画面に 出る ことば
+ * steps: use = その 手順で 使う もの、keys = 光らせる ボタン、cmd = 打つ 命令、sky = 空の ようす、say = 画面に 出る ことば、who = 置く 人が 立つ 所
  *
  * 手順は ゲームの しくみに 合わせて ある（2026-12-29 に Minecraft Wiki で 確かめた）:
  *  - ランプは 地面に 置いても、粉が まっすぐ 向かって いれば 点く（下に 石は いらない）。粉は 15 マスまで
@@ -24,6 +24,8 @@
  *  - ふつうの ピストンは、押した ものを 引きもどさない。何度も 動く しかけは 粘着ピストンに する
  *  - 命令の ~ は 足もとの 高さ。目じるしの 石の 上に 立って 打つので、~-2 が 地面の 高さ（家の 床）
  *  - 音符ブロックは さわるたびに 音が 上がる。となりに 置く ものを 先に 置き、音を 合わせるのは 最後
+ *  - チェーンの コマンドブロックは はじめから「常時実行」。前の ブロックが 矢印の 先に 向いて いると、遅延の 分だけ 待って 実行し、次へ わたす。遅延 20 で 1 秒
+ *    矢印は 置いた 人の ほうを 向くので、同じ ほうを 見た まま 下がりながら 置くと つながる
  *  - コマンドで 出した 花火は 上がるだけで、模様が 出るとは 言えない。色の 模様は 発射装置に 色つきの 花火を 入れて 出す
  */
 export const SETS = [
@@ -166,6 +168,15 @@ export const SETS = [
     parts: [{ k: "cmd", at: [0, 0, 0], s: 4 }],
     steps: [{ adult: true }, { cmd: "/gamerule commandblockoutput false" }, { cmd: "/give @s repeating_command_block" }, { use: "cmd" }, { cmd: "execute at @a run setblock ~ ~ ~ poppy keep", mark: "cmd" }, { mark: "cmd" }, { go: true }, { mark: "cmd", now: { who: 1, bloom: true } }],
   },
+  {
+    // 絵の 1 こまは 60ms。17 こま ＝ 1 秒（ティックの遅延 20）
+    id: "year", size: [7, 3], top: [2.9, 4.6], cheat: true, dark: true, act: "film", up: [4, 1], more: "title @a title 5", items: [["cmd", 1], ["chain", 4], ["stone", 1], ["button", 1]],
+    film: [[17, { lit: ["b", "c1"], say: "3" }], [17, { lit: ["c2"], say: "2" }], [17, { lit: ["c3"], say: "1" }], [26, { lit: ["c4", "c5"], say: "cr_yearSay", up: [0, 1] }], [22, { say: "cr_yearSay" }]],
+    parts: [{ k: "cmd", at: [0, 1, 0], s: 4, n: "c1", dir: "x" }, ...[1, 2, 3, 4].map(x => ({ k: "chain", at: [x, 1, 0], s: 5, n: "c" + (x + 1), dir: "x", wait: x < 4 ? 20 : 0 })), { k: "stone", at: [0, 2, 0], s: 11 }, { k: "button", at: [0, 2, 1], s: 12, n: "b" }],
+    steps: [{ adult: true }, { cmd: "/give @s command_block" }, { cmd: "/give @s chain_command_block 4" }, { use: "cmd", who: 3 }, { use: "chain", who: 6 },
+      { cmd: "title @a title 3", mark: "c1" }, { cmd: "title @a title 2", mark: "c2" }, { cmd: "title @a title 1", mark: "c3" }, { cmd: "cr_yearCmd", mark: "c4" }, { cmd: "summon fireworks_rocket ~ ~2 ~", mark: "c5" },
+      { use: "stone" }, { use: "button" }, { go: true }],
+  },
 ];
 
 /** 選ぶ ときの まとまり。「次の しかけへ」も この 順に すすむ */
@@ -176,7 +187,8 @@ export const GROUPS = [
   { id: "sound", sets: ["chime", "song"] },
   { id: "logic", sets: ["not", "flow", "both", "loop"] },
   { id: "auto", sets: ["keep", "cook", "farm"] },
-  { id: "order", sets: ["word", "house", "leap", "sheep", "block", "bloom"] },
+  { id: "order", sets: ["word", "house", "leap", "sheep"] },
+  { id: "cmd", sets: ["block", "year", "bloom"] },
 ].map(g => ({ id: g.id, sets: g.sets.map(id => SETS.findIndex(s => s.id === id)) }));
 export const ORDER = GROUPS.flatMap(g => g.sets);
 

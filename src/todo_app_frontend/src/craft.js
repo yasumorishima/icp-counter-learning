@@ -46,10 +46,10 @@ function rest() {
 function look() {
   const one = set(), n = Math.max(step(), first(one)), at = one.steps[n - 1] || {};
   const whole = n === 0 || n > one.steps.length;
-  const night = !at.keys && !!(now.night ?? (at.sky ? at.sky === "night" : one.act === "burst" || one.act === "rise"));
+  const night = !at.keys && !!(now.night ?? (at.sky ? at.sky === "night" : one.dark || one.act === "burst" || one.act === "rise"));
   // 止まって いる ときの ようす。日照センサーは さわった 手順から 反対に なる
   const rest = whole || n >= (one.restAt ?? 0) ? one.rest : {};
-  return { one, n, at, whole, night, still: { ...(one.id === "night" && (whole || n > 2) ? { flipped: true } : {}), ...rest, ...at.now } };
+  return { one, n, at, whole, night, still: { ...(one.id === "night" && (whole || n > 2) ? { flipped: true } : {}), ...rest, ...(at.who === undefined ? {} : { who: at.who }), ...at.now } };
 }
 
 function paint() {
@@ -57,7 +57,8 @@ function paint() {
   pic.classList.toggle("is-night", night);
   const sky = one.act === "night" || at.sky || one.sky ? { night } : {};
   pic.innerHTML = at.keys ? drawPad(at.keys) : drawScene(one, whole ? 99 : n, { wide: whole || at.go || !!at.now, ...still, ...(one.id === "train" && (whole || at.go) ? { ride: true } : {}), ...sky, ...now })
-    + (at.say ? `<p class="cr-said">${th(at.say)}</p>` : "");
+    + (at.say ? `<p class="cr-said">${th(at.say)}</p>` : "")
+    + (now.say ? `<p class="cr-said is-big">${now.say.startsWith("cr_") ? th(now.say) : now.say}</p>` : "");
 }
 
 /** film の いまの 一こま。t は はじめからの 長さ。[0, 1] は 0 から 1 へ なめらかに。終わったら null */
@@ -123,7 +124,7 @@ const told = key => { $("cr-told").textContent = t(key); };
 
 function card() {
   const { one, n, at } = look(), id = one.id, last = one.steps.length;
-  const itemName = (k) => th("cr_i_" + k).replace(/^(レッドストーン|トラップ)(?=.)/, "$1<wbr>").replace("（", "<wbr>（"); // 長い 名前は ことばの 切れ目で 折る
+  const itemName = (k) => th("cr_i_" + k).replace(/^(レッドストーン|トラップ)(?=.)/, "$1<wbr>").replace(/^チェーン/, "$&<wbr>").replace("（", "<wbr>（"); // 長い 名前は ことばの 切れ目で 折る
   const items = () => `<ul class="cr-items${one.items.length > 4 ? " is-many" : ""}">${one.items.map(([k, count]) => `<li>${itemIcon(k)}<b>${itemName(k)}</b><span>${th("cr_count", count)}</span></li>`).join("")}</ul>`;
   if (n === 0) {
     return `<h3>${text("cr_" + id + "_what")}</h3>${one.cheat ? `<p class="cr-adult">${th("cr_adult")}</p>` : ""}${one.items ? `<p class="cr-sub">${th("cr_need")}</p>${items()}` : ""}

@@ -2811,6 +2811,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cr-pic { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; border-radius: 22px; background: linear-gradient(#bfe6ff, #eef9ff); overflow: hidden; }
 .cr-pic.is-night { background: linear-gradient(#232a5c, #4a4f8f); }
 .cr-pic svg { display: block; width: 100%; height: 100%; max-height: 40svh; padding: 8px; }
+.cr .cr-said.is-big { left: 0; right: 0; top: 12%; bottom: auto; margin: 0 auto; width: fit-content; font-size: clamp(1.4rem, 4.4vw, 2.4rem); font-weight: 800; }
 .cr .cr-said { position: absolute; left: 14px; bottom: 14px; padding: 4px 16px; border-radius: 8px; background: #1b1a2be0; color: #fff; font-size: 1.1rem; }
 .cr-btn { min-height: 56px; padding: 6px 18px; border-radius: 16px; background: var(--cr-quiet); font-size: 1.1rem; line-height: 1.8; }
 .cr .cr-btn.is-main { flex: 1.8 1 0; min-width: 0; overflow-wrap: anywhere; background: #ffc928; color: #2a2745; font-size: 1.25rem; font-weight: 900; box-shadow: 0 4px 0 #c98f00; }
@@ -2892,6 +2893,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cr-rule { font-size: 0.88rem; gap: 4px; }
   .cr-rule span { padding: 5px 10px 3px; }
   .cr .cr-said { left: 8px; top: 8px; bottom: auto; padding: 2px 12px; font-size: 1rem; }
+  .cr .cr-said.is-big { top: 4px; font-size: 1.15rem; }
   .cr h3 { font-size: 1.2rem; }
   .cr-cmd { font-size: 1.05rem; }
   /* 手順の 文を 先に、使う ものは その 下に 1 行で */
