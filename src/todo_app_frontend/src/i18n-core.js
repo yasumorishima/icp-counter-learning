@@ -112,6 +112,8 @@ export const coreEn = {
   c_a11yShogi: "Shogi: every square is a button, named like \"5e black pawn\".",
   c_a11ySound: "The note button at the top turns sound off. Next to it, text size has three steps.",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
+  c_walk: "Walk the city with a seagull",
+  c_walkNote: "Yokohama in 3D, opens another page (in Japanese)",
   c_diaryLink: "A diary app (Android only, on Google Play)",
   c_whoStart: "Start",
   c_dailyLabel: "Today's sheet",
@@ -295,6 +297,8 @@ export const coreJa = {
   c_a11yShogi: "将棋《しょうぎ》＝マスは全部《ぜんぶ》ボタンです。「｜５五《ごご》 自分《じぶん》の歩《ふ》」のように名前《なまえ》が付《つ》きます",
   c_a11ySound: "音《おと》は上《うえ》の音符《おんぷ》ボタンで切《き》れます。文字《もじ》の大《おお》きさは、そのとなりで3段階《だんかい》です",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
+  c_walk: "カモメと歩《ある》く街《まち》さんぽ",
+  c_walkNote: "横浜《よこはま》の街《まち》を3Dで歩《ある》く　別《べつ》のページが開《ひら》く",
   c_diaryLink: "日記《にっき》をつけるアプリ（Androidのみ・Google Play）",
   c_whoStart: "始《はじ》める",
   c_dailyLabel: "今日《きょう》の1枚《まい》",
