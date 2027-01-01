@@ -19,7 +19,7 @@ No ads, no sign-up, and every record stays on the child's own device.
 
 <a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/sansuu-shogi-sora.gif" width="600" alt="算数ドリル、ねこが りんごを 取る プログラム、箱が 展開図に ひらいて 積み木が 入る 立体、いまの 星空と 将棋が 3 台の スマホで 動いて いる ところ"></a>
 
-<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は 掃除ロボット。自分で 部屋を 作り、ブロックを 並べて ごみを 全部 取り、友だちに 出す QR コードが 出る。右は 野球ロボットの ダブルプレー。どちらも 使われた ブロックが 光る"></a>
+<a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/robot-baseball.gif" width="600" alt="左は 掃除ロボット。自分で 部屋を 作り、ブロックを 並べて ごみを 全部 取り、友だちに 出す QR コードが 出る。右は 野球ロボットの トリプルプレー。どちらも 使われた ブロックが 光る"></a>
 
 <a href="https://iqjbc-7aaaa-aaaaj-qnnsa-cai.icp0.io/#/program/craft"><img src="https://raw.githubusercontent.com/yasumorishima/yasumorishima/main/assets/craft.gif" width="600" alt="しかけ作り。自動ドアを 通る 子ども・かべが 動く 隠し扉・ボタンで 刈り取る サトウキビ・1 行の 命令で 建つ 家・色が 変わる ヒツジ・花火が、順に 動く"></a>
 
@@ -172,7 +172,7 @@ JPL の *Keplerian Elements for Approximate Positions of the Major Planets*（�
 
 家に ある 掃除ロボットを、自分で プログラムする。**部屋を 見る → どう 組むか 考えて ブロックを 並べる → 動かして 確かめる**、の 順に 進みます。
 
-<img src="docs/clean.png" width="760" alt="左は 横向きの タブレット。学校の 部屋を 上から 見た 絵で、掃除ロボットが 角で 向きを 変えて いる。となりの プログラムでは「右に回る」の ブロックが 光り、「5回目」と 出て いる。右は スマホで 部屋を 作って いる ところ。ごみ・テーブル・ソファなどを 選んで マスに 置く">
+<img src="docs/clean.png" width="760" alt="左は 横向きの タブレット。学校の 部屋を 上から 見た 絵で、掃除ロボットが 角で 向きを 変えて いる。となりの プログラムでは「右に回る」の ブロックが 黄色く 光り、「5回目」と 出て いる。右は スマホで 部屋を 作って いる ところ。ごみ・テーブル・ソファなどを 選んで マスに 置く">
 
 - **順番 → くり返し → センサー → その 先**: 部屋は 50。「前へ1マス」を 並べる ところから、「くり返す」、「もし 前が 壁なら … ちがうなら …」、くり返しの 中の くり返しや「もし」の 中の「もし」まで。後の 部屋では **1 つの プログラムで ちがう 部屋を 2 つ・3 つ** 掃除する。その 先に「壁まで くり返す」、ごみの センサー、**「動きA」と 名前を 付けて 何度も 使う**（自分の 中で 自分を 使う ことも できる）、大きな 家が ある
 - **自分で 部屋を 作る**: 置く 物を 選んで マスを 押す（指で なぞっても いい）。1 つの 問題に 部屋は 3 つまで。**自分で 解けたら、QR コードか リンクで 友だちに 出せる**
@@ -188,7 +188,7 @@ JPL の *Keplerian Elements for Approximate Positions of the Major Planets*（�
 試合では なく、**ロボットの 守備と バッティングの 動き**を プログラムします。動きの 話なので、**いつも 組んだ とおりに 動きます**（くじ引きは 1 つも 無い）。
 進め方と 操作は 掃除ロボットと 同じで、場面を 見る → どう 組むか 考えて ブロックを 並べる → 動かして 確かめる、です。
 
-<img src="docs/baseball.png" width="760" alt="左は 横向きの タブレットで 守備。ダブルプレーの 場面で、ロボットが ボールを 捕り、「ボールを捕る」の ブロックが 光って いる。右は スマホで バッティング。1球目から 3球目までを 見くらべられ、守る 人の いない 所が 小さな 図に 黄色く 出て いる">
+<img src="docs/baseball.png" width="760" alt="左は 横向きの タブレットで 守備。トリプルプレーの 場面で、二塁の 人が ボールを 受け、「二塁へ投げる」の ブロックが 黄色く 光って「2つアウト！ あと1人」と 出て いる。右は スマホで バッティング。1球目から 3球目までを 見くらべられ、守る 人の いない 所が 小さな 図に 黄色く 出て いる">
 
 - **守備 32 場面**: 右・左・上・下へ 1 歩ずつ 動き、捕って、投げる。ランナーが 着くまでに 投げれば アウト。はじめは 何歩か 数えて 並べ、「くり返す」で 短く し、さいごは「もし ボールが 右なら … ちがうなら …」で **どこに 来ても 捕れる** 1 つの プログラムに する。二塁・三塁への 送球、自分で ベースを ふむ、ダブルプレーも ある。ダブルプレーは 一塁・二塁・三塁・ホームの どこへ 投げるかを 自分で 選び、**投げて つなぐ**（受けた 人が 次へ 投げる）ことも できる。いちばん 前の ランナーが 先で、2 つ目は 好きな 塁で いい。**トリプルプレー**は 前から 順に 3 つ 取る
 - **バッティング 25 場面**: ブロック 1 つで 球が 丸 1 つ分 近づく。待つ 回数を 数える ところから、「もし 打てる 所に 来たら 振る」で 早く 来る 球も ゆっくり 来る 球も 打ち、高さを 合わせ、ボール球を 見送る。守る 人の いない 方へ 打ち分ける 場面も ある
