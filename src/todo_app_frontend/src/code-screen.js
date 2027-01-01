@@ -705,8 +705,10 @@ const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
   const zoom = { true: 100, false: 100 };
   function fit(view) {
     // スマホは 幅が 足りない。字を 読めない ほど 小さく するより、少し 動かして 見る（組む 間は 押せる 大きさの まま、横だけ 入れる）
-    const least = innerWidth >= 760 ? FIT_MIN : mode === "edit" ? 100 : 60;
-    const d = document.documentElement, edits = mode === "edit", key = [JSON.stringify(prog), edits && [picked, at.p, at.k, at.i, miss?.id], edits, view.clientWidth, view.clientHeight, d.dataset.ruby, d.dataset.size, root.lang].join();
+    // 文字「大」でも、いちばん 小さく した ときの 字は 標準と 同じ 大きさまで 下げて よい（下げないと、長い プログラムが 欄から はみ出した）
+    const d = document.documentElement, rem = d.dataset.size === "xl" ? 1.25 : d.dataset.size === "l" ? 1.125 : 1;
+    const least = innerWidth >= 760 ? Math.ceil(FIT_MIN / rem / 5) * 5 : mode === "edit" ? 100 : 60;
+    const edits = mode === "edit", key = [JSON.stringify(prog), edits && [picked, at.p, at.k, at.i, miss?.id], edits, view.clientWidth, view.clientHeight, d.dataset.ruby, d.dataset.size, root.lang].join();
     const tip = view.querySelector(".cl-tip"), body = view.querySelector(".cl-body");
     if (key === fitted) { if (held.tip) tip?.remove(); return; }
     fitted = key;

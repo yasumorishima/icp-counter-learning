@@ -3137,10 +3137,6 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cr-card { gap: 8px; min-height: 0; padding: 10px 14px 0; overflow-y: auto; }
   .cr-dots button { width: 44px; height: 44px; }
   .cr-step { flex: none; gap: 8px; padding-top: 0; }
-  .cr h3 { font-size: 1.2rem; }
-  .cr .cr-text:not(.is-small) { font-size: 1.25rem; }
-  .cr .cr-use { padding: 4px 12px; font-size: 1.05rem; }
-  .cr .cr-use svg { width: 52px; height: 46px; }
   .cr-nav { padding: 4px 0 8px; }
   /* トップと プログラミングの 入口。トップは 6 つの カードと 街さんぽが 1 画面に 入る */
   :is(.on-pick, .on-program) .site-header { padding-block: 2px; margin-bottom: 0; }
@@ -3336,5 +3332,106 @@ body:not(.on-pick) { padding-bottom: 24px; }
     #solid-volume-box .solid-size-name { line-height: 1.6; }
     #solid-volume-box > .solid-sizes { margin-top: 2px; }
     .level-bar { display: none; }
+  }
+}
+
+/* 低い 横長の 画面での 文字の 大きさ（持ち主の 依頼。2027-01-01「文字『大』でも、する ことが 1 画面に 入る ように」）。
+   文字を 大きく すると 場所が 足りなく なる ので、狭い 所だけ ふえる 割合を 下げる。--u を 掛けても、標準より 小さくは ならない（1.125×0.92・1.25×0.85） */
+@media (min-width: 760px) and (max-height: 560px) and (orientation: landscape) {
+  :root { --u: 1; }
+  :root[data-size="l"] { --u: 0.92; }
+  :root[data-size="xl"] { --u: 0.85; }
+
+  /* しかけ作り: 手順の 文が「次へ」に かくれない 大きさを craft.js の fitCard が えらぶ（--cr-z） */
+  /* スマホを 横に した ときも 左右に ならべる（1 列だと、手順の 文が 画面の 下に なって いた） */
+  .cr { grid-template: "tabs tabs" auto "left card" calc(100svh - 158px) "legal legal" auto / minmax(0, 1.1fr) minmax(0, 1fr); }
+  .cr-card { gap: 6px; padding-top: 8px; }
+  .cr-step { gap: 5px; }
+  .cr h3 { font-size: calc(1.2rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-text:not(.is-small), :root[data-size="xl"] .cr .cr-text:not(.is-small) { font-size: calc(1.25rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-text.is-small { font-size: calc(1.05rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-sub { font-size: calc(0.95rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-card :is(.cr-sub, .cr-text.is-small, .cr-note) { line-height: 1.7; }
+  .cr-card:has(.is-small) { gap: 1px; }
+  .cr .cr-card:has(.is-small) h3 { line-height: 1.4; }
+  .cr .cr-card .cr-text.is-small + .cr-sub { margin-top: 4px; }
+  /* 手順が 多い しかけ（カウントダウンは 13）でも、番号は 1 段 */
+  .cr-dots { flex-wrap: nowrap; gap: 4px; }
+  .cr-dots li { flex: 0 1 44px; min-width: 0; }
+  .cr-dots button { width: 100%; padding: 0; font-size: calc(1.1rem * var(--u)); }
+  .cr-dots:has(li:nth-child(9)) button { border-radius: 14px; font-size: calc(1rem * var(--u)); }
+  .cr .cr-adult { padding: 2px 12px; font-size: calc(0.95rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-note { font-size: calc(0.86rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-cmd { padding: 4px 14px; font-size: calc(1rem * var(--u) * var(--cr-z, 1)); line-height: 1.6; }
+  .cr .cr-use { padding: 2px 10px; gap: 10px; font-size: calc(1.02rem * var(--u) * var(--cr-z, 1)); }
+  .cr .cr-use span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .cr .cr-use small { font-size: 0.88em; }
+  .cr .cr-use svg { width: 42px; height: 38px; padding: 3px; }
+  .cr .cr-items { gap: 5px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr .cr-items li { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; padding: 1px 8px 1px 4px; font-size: calc(0.92rem * var(--u) * var(--cr-z, 1)); line-height: 1.6; }
+  .cr .cr-items svg, .cr .cr-items.is-many svg { width: 34px; height: 32px; padding: 2px; }
+  .cr .cr-btn { font-size: calc(1.1rem * var(--u)); }
+  .cr .cr-btn.is-main { font-size: calc(1.25rem * var(--u)); }
+  .cr .cr-groups button { padding-inline: 8px; gap: 4px; font-size: calc(1rem * var(--u)); }
+  html[lang="en"] .cr .cr-groups button { padding-inline: 4px; font-size: calc(0.84rem * var(--u)); }
+  .cr .cr-tabs button { font-size: calc(0.98rem * var(--u)); }
+  .cr .cr-rule { font-size: calc(0.92rem * var(--u)); }
+
+  /* ロボット */
+  .cl[data-mode="edit"]:not([data-make]) {
+    .cl-guide { font-size: calc(0.88rem * var(--u)); }
+    .cl-tabs .cl-btn { font-size: calc(0.82rem * var(--u)); }
+    .cl-name { font-size: calc(0.9rem * var(--u)); }
+    .cl-extra, .cl-peek .cl-btn { font-size: calc(0.78rem * var(--u)); }
+    .cl-shelf > div[data-many] .cl-add { font-size: calc(0.86rem * var(--u)); }
+  }
+  .cl .cl-hint { font-size: calc(0.88rem * var(--u)); }
+  .cl .cl-name b { flex: none; line-height: 1; }
+  .cl[data-mode="edit"]:not([data-make]) .cl-shelf .cl-add { min-height: 44px; padding-block: 0; }
+  .cl .cl-shelf h3 { font-size: calc(0.95rem * var(--u)); }
+  .cl .cl-ctl .cl-btn { font-size: calc(0.95rem * var(--u)); }
+  .cl .cl-ctl .cl-btn.is-main { font-size: calc(1.05rem * var(--u)); }
+  .cl .cl-info { max-width: 100%; box-sizing: border-box; font-size: calc(0.8rem * var(--u)); }
+  .cl .cl-prog :is(.cl-size, .cl-tidy .cl-btn) { font-size: calc(0.78rem * var(--u)); }
+  .cl:not([data-mode="edit"]) .cl-name { padding-inline: 2px; gap: 3px; font-size: calc(0.84rem * var(--u)); }
+  .cl:not([data-mode="edit"]) .cl-guide { font-size: calc(0.9rem * var(--u)); }
+  .cl:not([data-mode="edit"]) .cl-ctl .cl-btn.is-main { font-size: calc(1rem * var(--u)); }
+  /* 英語は 長いので、2 行まで 折る */
+  html[lang="en"] .cl :is(.cl-ctl .cl-btn, .cl-name) { white-space: normal; line-height: 1.15; }
+  html[lang="en"] .cl .cl-ctl .cl-btn:not(.is-main) { font-size: calc(0.84rem * var(--u)); }
+  html[lang="en"] .cl .cl-info { font-size: calc(0.72rem * var(--u)); }
+
+  html:is([data-size="l"], [data-size="xl"]) {
+    /* トップ */
+    .cl[data-mode="edit"]:not([data-make]) { .cl-guide { line-height: 1.75; } .cl-shelf > div { gap: 2px; } .cl-shelf h3 { margin-block: 0; line-height: 1.5; } }
+    #view-pick .pick-title { font-size: 1.1rem; line-height: 1.6; }
+    #view-pick .pick-name { font-size: calc(1.2rem * var(--u)); }
+    #view-pick .pick-note { text-align: start; font-size: calc(0.86rem * var(--u)); }
+    #view-pick .pick-card { padding-block: 5px; }
+    /* ドリルの 入口: 名前を 切らない。使う 人の 欄は「閉じる」まで */
+    .who { padding-inline: 2px; gap: 8px; }
+    .who-text b { font-size: calc(1.02rem * var(--u)); letter-spacing: 0; }
+    .who-caret { font-size: calc(0.8rem * var(--u)); }
+    .who-panel { padding-block: 8px; }
+    .who-panel .btn-ghost { min-height: 50px; }
+    /* 立体 */
+    .solid-top .panel-title { font-size: calc(1.3rem * var(--u)); }
+    .solid-panel .seg-btn { font-size: calc(0.92rem * var(--u)); }
+    .solid-put .solid-size-name { font-size: calc(0.86rem * var(--u)); }
+    #solid-volume-box > .solid-sum { font-size: calc(0.86rem * var(--u)); }
+    #asobi-body .as-title { line-height: 1.6; }
+    #asobi-body:has(.as-stage) { --as-h: calc(100svh - 126px); }
+    #asobi-body:has(.as-voice-note:not(:empty)) { --as-h: calc(100svh - 162px); }
+    /* 自由に 作る */
+    .pg:not(.is-big) .pg-guide-btns { gap: 6px; }
+    .pg:not(.is-big) .pg-guide-btns button { padding-inline: 12px; font-size: calc(0.95rem * var(--u)); }
+  }
+  html[lang="en"]:is([data-size="l"], [data-size="xl"]) {
+    .solid-top .panel-title { font-size: 0.9rem; }
+    .solid-panel .seg-btn { padding-inline: 7px; font-size: calc(0.82rem * var(--u)); }
+    .solid-put .solid-size-name { font-size: calc(0.8rem * var(--u)); line-height: 1.3; }
+    #solid-volume-box .solid-sum p { line-height: 1.35; }
+    .who-caret { flex-basis: 7em; }
+    .pg:not(.is-big) .pg-guide-btns button { padding-inline: 9px; font-size: calc(0.84rem * var(--u)); }
   }
 }

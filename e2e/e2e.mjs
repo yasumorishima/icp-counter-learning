@@ -3341,6 +3341,63 @@ check("opening the same season again lays it out the same way",
   await low.context.close();
 }
 
+// 文字「大」「とても大きい」でも 同じ（持ち主の 依頼。2027-01-01）。しかけ作りは、標準の 文字でも 手順の 文が「次へ」の 下に かくれて いた
+await Promise.all(["m", "l", "xl"].map(async size => {
+  const one = await newPage(960, 415), p = one.page, bad = [];
+  await one.context.addInitScript(z => { if (location.protocol.startsWith("http")) localStorage.setItem("drill.size", z); }, size);
+  const go = async (hash, ready) => { await p.goto("about:blank"); await p.goto(BASE + hash, { waitUntil: "domcontentloaded" }); await p.waitForSelector("body[data-ready='1']", { timeout: 30000 }); await p.waitForSelector(ready); await p.waitForTimeout(250); };
+  const see = async (name, ...list) => bad.push(...(await p.evaluate(list => list.flatMap(sel => {
+    const all = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length);
+    if (!all.length) return [sel + " が 無い"];
+    return all.filter(e => { const r = e.getBoundingClientRect(); return r.top < -1 || r.left < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || (e.matches("b, button") && e.scrollWidth > e.clientWidth + 2); }).map(() => sel);
+  }), list)).map(x => `${name}: ${x}`));
+  if (size !== "m") {
+    await go("#/", "#view-pick .pick-card");
+    await see("top", "#view-pick .pick-card");
+    await go("#/drill", "#who-add");
+    await p.fill("#who-input", "さくらこちゃんあいうえお");
+    await p.click("#who-add");
+    await p.waitForSelector(".unit-card");
+    await see("drill", ".who-text b", ".cat-tab", ".grade-tab", ".unit-card");
+    await p.click("#who-open");
+    await see("people", "#who-panel");
+    await go("#/asobi/kotoba", ".as-word");
+    await see("words", ".as-stage");
+    await go("#/rittai", "#solid-toggle");
+    await p.click('[data-mode="volume"]');
+    await see("volume", "#solid-canvas", "#solid-layer-put", "#solid-volume", ".solid-turns button");
+    await go("#/program/free", ".pg-guide");
+    await see("free", ".pg-guide");
+    for (const [hash, name] of [["#/program/robot", "robot"], ["#/program/yakyu", "baseball"]]) {
+      await go(hash, ".cl .cl-ctl");
+      await see(name, ".cl-top", ".cl-stage", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl", ".cl-ctl .cl-btn", ".cl-extra");
+      await p.locator(".cl-shelf .cl-add").first().click();
+      await p.locator('.cl [data-act="start"]').click();
+      await p.waitForSelector('.cl[data-mode]:not([data-mode="edit"])');
+      await see(name + " running", ".cl-stage", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-ctl .cl-btn", ".cl-name");
+    }
+    check(`with text size ${size}, what you do still fits a low wide tablet`, bad.length === 0, bad.slice(0, 6).join(" / "));
+  }
+  // しかけの 手順を 全部。「できた」の 画面は 読む だけなので、入らない ぶんは 動かして 読む
+  const { SETS: kits } = await import("../src/todo_app_frontend/src/craft-sets.mjs");
+  const under = [], screens = kits.reduce((n, k) => n + k.steps.length + 2, 0) - 1;
+  await go("#/program/craft", ".cr-nav");
+  let steps = 0;
+  for (let i = 0; i < screens; i += 1) {
+    const got = await p.evaluate(() => {
+      const nav = document.querySelector(".cr-nav"), r = nav.getBoundingClientRect(), text = nav.previousElementSibling.getBoundingClientRect();
+      return { step: !!document.querySelector(".cr-dots"), read: !!document.querySelector(".cr-text.is-small"), over: Math.round(text.bottom - r.top), out: r.bottom > innerHeight + 1, tabs: document.querySelector(".cr-groups").scrollWidth - document.querySelector(".cr-groups").clientWidth, name: document.querySelector('.cr-tabs [aria-current="true"]').textContent };
+    });
+    if (got.step) steps += 1;
+    if (got.out || got.tabs > 2 || (!got.read && got.over > 2)) under.push(`${got.name} ${i}: ${got.over} ${got.tabs}`);
+    const next = p.locator(".cr-nav .is-main");
+    if (!(await next.count())) break;
+    await next.click();
+  }
+  check(`no step of a contraption hides under the next button on a low wide tablet (text size ${size})`, under.length === 0 && steps === kits.reduce((n, k) => n + k.steps.length, 0), `${steps} steps / ${under.slice(0, 5).join(" / ")}`);
+  await one.context.close();
+}));
+
 // ---- プログラミングの 入口は 3 つ、ロボットと 野球と しかけ作り ----
 {
   const { context, page: p } = await newPage(820, 1106, { hasTouch: true });
