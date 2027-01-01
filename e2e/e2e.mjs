@@ -4236,6 +4236,66 @@ await Promise.all(["m", "l", "xl"].map(async size => {
     await fc.close();
   }
 
+  // 答えを 見て、もどして、つづきを 組む（2027-01-01。番号が 重なって ちがう ブロックが 消え、星の 付き方も 逆に なって いた）
+  {
+    const { context: uc, page: up } = await open(960, 415, { speed: 1 }, { clock: true });
+    const ids = () => up.locator("#clean-body [data-block]").evaluateAll(list => list.map(e => e.dataset.block));
+    const star = async () => (await saved(up)).best.line || 0;
+    await add(up, "fwd", "fwd", "fwd", "fwd", "fwd");
+    await press(up, "hint"); await press(up, "answer"); await press(up, "undo");
+    await add(up, "fwd", "fwd");
+    const got = await ids();
+    check("after looking at the answer and undoing, every block still has its own number", got.length === 7 && new Set(got).size === 7, got.join());
+    await press(up, "clear");
+    await press(up, "hint"); await press(up, "answer"); await add(up, "fwd"); await press(up, "undo");
+    await press(up, "start"); await finish(up);
+    const none = await star();
+    await press(up, "back"); await press(up, "undo"); await add(up, "fwd", "fwd", "fwd");
+    await press(up, "start"); await finish(up);
+    check("the answer itself gives no star, and the child's own program does", none === 0 && (await star()) === 2, `${none} ${await star()}`);
+    // 最後の 1 手の すぐ 後に「続ける」→「はじめに戻す」
+    await press(up, "back"); await press(up, "clear"); await add(up, "fwd");
+    const errors = [];
+    up.on("pageerror", e => errors.push(e.message));
+    // 1 つずつ 押しに 行くと、その 間に 終わって しまう。同じ 一瞬に 押す
+    const tap = (...all) => up.evaluate(list => list.forEach(a => document.querySelector(`#clean-body .cl-ctl [data-act="${a}"]`)?.click()), all);
+    await tap("step", "go"); await up.clock.runFor(130); await tap("back"); await up.clock.runFor(2000);
+    check("going back right after the last step does not break the page", !errors.length && (await mode(up)) === "edit", errors.join());
+    await add(up, "fwd"); await press(up, "start"); await press(up, "rooms");
+    check("opening the list of rooms stops the robot until the child continues", (await mode(up)) === "pause", await mode(up));
+    await uc.close();
+  }
+
+  // 長押しして 横へ 動かすと 消える（持ち主の 依頼。2027-01-01）。ほんとうの 指の 動きで 見る
+  {
+    const { context: sc, page: sp } = await open(960, 415, { at: 2 });
+    const cdp = await sc.newCDPSession(sp), list = () => sp.locator("#clean-body [data-block]").count();
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    const slide = async (nth, hold, path) => {
+      const r = await sp.locator("#clean-body .cl-main").nth(nth).boundingBox(), x = r.x + 30, y = r.y + r.height / 2;
+      await touch("touchStart", x, y);
+      await sp.waitForTimeout(hold);
+      for (const [dx, dy] of path) { await touch("touchMove", x + dx, y + dy); await sp.waitForTimeout(25); }
+      const say = await sp.locator(".cl-swipe").count();
+      await touch("touchEnd");
+      await sp.waitForTimeout(150);
+      return say;
+    };
+    await add(sp, "fwd", "left", "right");
+    await slide(1, 60, [[20, 0], [60, 0], [110, 0]]);
+    check("a quick slide without holding removes nothing", (await list()) === 3);
+    await slide(1, 500, [[20, 0], [60, 0], [110, 0], [50, 0], [2, 0]]);
+    check("sliding a block back before letting go keeps it", (await list()) === 3 && (await sp.locator("#clean-body .is-held, #clean-body .is-picked").count()) === 0);
+    const say = await slide(1, 500, [[20, 4], [60, 8], [110, 12]]);
+    const left = (await saved(sp)).prog.around.map(b => b.t).join();
+    check("holding a block and sliding it sideways removes just that block", say === 1 && (await list()) === 2 && left === "fwd,right", `${say} ${left}`);
+    await press(sp, "undo");
+    check("a block removed by sliding comes back with undo", (await list()) === 3);
+    await sp.locator("#clean-body .cl-main").nth(1).tap();
+    check("a tap still picks a block", (await sp.locator("#clean-body .cl-block.is-picked").count()) === 1);
+    await sc.close();
+  }
+
   const broken = await open(390, 664, '{"at":99,"best":"q","speed":99,"prog":{"line":[{"t":"zzz"}]}}');
   check("a broken robot vacuum record starts afresh", (await broken.page.locator(".cl-block").count()) === 0 && (await words(broken.page)).includes("この部屋、どう組む？"));
   await broken.context.close();
