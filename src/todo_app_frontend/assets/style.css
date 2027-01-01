@@ -2512,62 +2512,140 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cl-size small { font-size: 1em; }
 .cl-tidy { display: flex; gap: 4px; margin-left: auto; }
 .cl .cl-tidy .cl-btn { min-height: 44px; background: none; color: var(--cl-soft); font-size: 0.85rem; padding: 4px 6px; }
-.cl-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.cl-block { width: fit-content; max-width: 100%; }
-.cl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.cl .cl-main { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 14px 4px 10px; border-radius: 12px; background: none; color: var(--cl-on); font-size: 1rem; text-align: start; }
-.cl-main svg, .cl-del svg { width: 22px; height: 22px; }
-.is-act > .cl-head > .cl-main { background: var(--cl-move); }
-/* 入れものの ブロックは「コ」の 字。中に 入った ものを 左の 帯で 囲む */
-.cl-block:is(.is-repeat, .is-forever, .is-until, .is-make, .is-if) { --c: var(--cl-loop); --in: var(--cl-loop-t); border-radius: 14px; background: var(--c); padding: 0 0 12px 12px; min-width: min(260px, 100%); }
-.cl-block.is-make { --c: var(--cl-name); --in: var(--cl-name-t); }
-.cl-block.is-call > .cl-head > .cl-main { background: var(--cl-name); }
+/* 組んだ プログラム。1 つの 列で 上から 下へ。番号は いつも 左の 端。「もし → 動き」は 1 行に まとめ、2 つ 以上 入った ものは 左の 線で 囲む（2027-01-01。箱を 入れ子に して いたら、長い ものの 全体が 見えなかった） */
+.cl-body { zoom: var(--cl-fit, 1); display: grid; gap: 8px 18px; align-items: start; }
+.cl-body h3 { font-size: 0.82rem; line-height: 1.9; color: var(--cl-soft); }
+.cl-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.cl-block { --c: var(--cl-move); position: relative; width: fit-content; max-width: 100%; min-width: 0; }
+.cl-block:is(.is-repeat, .is-forever, .is-until) { --c: var(--cl-loop); }
+.cl-block:is(.is-make, .is-call) { --c: var(--cl-name); }
+.cl-block.is-if { --c: var(--cl-if); }
 .cl-add:is(.is-make, .is-call) svg { background: var(--cl-name); }
-.cl-block.is-if { --c: var(--cl-if); --in: var(--cl-if-t); }
-.cl-block:is(.is-repeat, .is-forever, .is-until, .is-make, .is-if) > .cl-head { color: var(--cl-on); padding: 2px 8px 2px 0; }
-.cl-block:is(.is-repeat, .is-forever, .is-until, .is-make, .is-if) > .cl-head > .cl-main { padding-left: 0; }
-.cl-block > .cl-list { padding: 6px; border-radius: 10px 0 0 10px; background: var(--in); }
-.cl-else { min-height: 34px; padding: 5px 4px 2px; color: var(--cl-on); font-size: 0.95rem; line-height: 1.9; }
-.cl-num { display: inline-flex; align-items: center; gap: 2px; color: var(--cl-on); }
-.cl-num button { width: 44px; height: 44px; border-radius: 12px; background: #fff; color: #7a3800; font-size: 1.2rem; font-weight: 900; }
-.cl-num b { min-width: 1.6em; text-align: center; font-size: 1.25rem; }
-.cl-times { padding: 0 2px; }
-.cl .cl-slot { display: grid; place-items: center; min-width: 92px; min-height: 44px; padding: 2px 12px; border: 2px dashed var(--cl-line); border-radius: 12px; background: none; color: var(--cl-soft); font-size: 0.9rem; }
-.cl .cl-slot.is-here { border: 2px dashed #a87400; background: var(--cl-mark); color: var(--cl-ink); min-width: 170px; }
-.cl-block.is-on > .cl-head > .cl-main, .cl-block.is-on:not(.is-if) { box-shadow: 0 0 0 4px var(--cl-gold); }
-.cl-block.is-on:not(.is-if) { border-radius: 12px; }
-:is(.cl-block.is-bad, .cl-block.is-bad > .cl-arm) > .cl-head > .cl-main { background: #c0271c; box-shadow: 0 0 0 4px #ffb3ab; }
-.cl-block.is-picked > .cl-head > .cl-main { box-shadow: 0 0 0 3px var(--cl-ink); }
-.cl-say { padding: 3px 10px; border-radius: 999px; background: #fff; color: #2a2745; font-style: normal; font-size: 0.85rem; line-height: 1.7; }
-.cl-say.is-no { background: #2a2745; color: #fff; }
-.cl .cl-del { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 2px 12px; border-radius: 12px; background: #fff; color: #a81f16; font-size: 0.92rem; box-shadow: inset 0 0 0 2px #a81f16; }
-/* 動かして いる 間の プログラム。1 つだけの 中身は 横に ならべて 段を へらし、--cl-fit（code-screen.js の fit）で 欄に 合わせる */
-.cl:not([data-mode="edit"]) {
-  .cl-prog { padding: 8px 10px; }
-  .cl-prog header { display: none; }
-  .cl-prog > div { zoom: var(--cl-fit, 1); }
-  .cl-main { min-height: 34px; padding-block: 2px; cursor: default; }
-  .cl-head { flex-wrap: nowrap; gap: 2px 6px; }
-  .cl-word { white-space: nowrap; }
-  .cl-list { gap: 3px; }
-  .cl-block > .cl-list { padding: 4px; }
-  .cl-block:not(.is-act) { padding-block: 1px; }
-  .cl-arm.is-one, &[data-side] .cl-arm.is-only { display: flex; align-items: center; }
-  .cl-arm.is-one > .cl-list, &[data-side] .cl-arm.is-only > .cl-list { flex: 1 0 auto; }
-  .cl-arm > .cl-list { padding: 4px; border-radius: 10px 0 0 10px; background: var(--in); }
-  .cl-arm + .cl-arm { margin-top: 2px; }
-  &[data-two] .cl-prog > div > .cl-list { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 3px 14px; height: var(--cl-tall); }
-  &[data-two] .cl-prog > div > .cl-list > .cl-block { flex: none; max-width: none; }
-  .cl-arm > .cl-head { color: var(--cl-on); padding: 2px 8px 2px 0; }
-  .cl-arm > .cl-head > .cl-main { padding-inline: 6px 8px; }
-  .cl-else { min-height: 0; padding: 2px 8px 2px 4px; white-space: nowrap; }
-  .cl-list:empty { min-height: 14px; }
-  .cl-block.is-on:not(.is-act, .is-if) { box-shadow: none; }
-  .cl-say { min-width: 4.6em; text-align: center; white-space: nowrap; }
-  .cl-say.is-none { visibility: hidden; }
-  /* いま 動いて いる 1 つだけを 黄色に する。ほかの 色とは まざらない */
-  .cl-block.is-on > .cl-head > .cl-main, .cl-block.is-on > .cl-arm > .cl-head > .cl-main { background: var(--cl-gold); color: #2a2745; box-shadow: 0 0 0 4px var(--cl-gold), 0 0 0 7px #2a2745; border-radius: 8px; }
+.cl-head { position: relative; display: flex; align-items: center; gap: 4px; flex: none; width: fit-content; }
+.cl .cl-main { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 3px 13px 3px 7px; border-radius: 12px; background: var(--c); color: var(--cl-on); font-size: 1rem; text-align: start; }
+.cl-main svg, .cl-del svg { width: 20px; height: 20px; }
+.cl-word { white-space: nowrap; }
+.cl-main::before { content: attr(data-no); flex: none; display: grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 0.2em; border-radius: 1em; background: #fff; color: #2a2745; font-size: 0.82em; font-weight: 900; line-height: 1; }
+/* 中に 入った もの */
+.cl-arm { display: grid; gap: 5px; }
+.cl-arm + .cl-arm { margin-top: 5px; }
+.cl-arm > .cl-list { margin-left: 12px; padding-left: 12px; border-left: 5px solid var(--c); }
+.cl-arm.is-one { display: flex; align-items: center; gap: 5px 22px; }
+.cl-arm.is-one > .cl-list { position: relative; margin: 0; padding: 0; border: 0; }
+.cl-arm.is-one > :is(.cl-head, .cl-else) { position: relative; }
+.cl-arm.is-one > :is(.cl-head, .cl-else)::after { content: ""; position: absolute; right: -14px; top: calc(50% - 5px); width: 7px; height: 7px; border: solid var(--c); border-width: 3px 3px 0 0; rotate: 45deg; }
+.cl-else { flex: none; display: grid; align-items: center; width: fit-content; min-height: 36px; padding: 2px 12px; border: 2px solid var(--c); border-radius: 12px; background: var(--cl-paper); color: var(--cl-ink); font-size: 0.95rem; line-height: 1.5; white-space: nowrap; }
+.cl-prog[data-stack] .cl-arm.is-one { display: grid; }
+.cl-prog[data-stack] .cl-arm.is-one > .cl-list { margin-left: 12px; padding-left: 12px; border-left: 5px solid var(--c); }
+.cl-prog[data-stack] .cl-arm.is-one > :is(.cl-head, .cl-else)::after { display: none; }
+/* 「ちがうなら もし…」は 右へ ずらさず つなぐ */
+.cl-arm.is-chain > .cl-list { margin: 0; padding: 0; border: 0; }
+.cl-head > .cl-else { position: relative; margin-right: 18px; }
+.cl-head > .cl-else::after { content: ""; position: absolute; right: -15px; top: calc(50% - 5px); width: 7px; height: 7px; border: solid var(--c); border-width: 3px 3px 0 0; rotate: 45deg; }
+.cl-prog[data-tight] {
+  .cl-main { gap: 5px; padding-inline: 5px 9px; }
+  .cl-block.is-if > .cl-arm > .cl-head > .cl-main svg { display: none; }
+  .cl-else { padding-inline: 5px; border-width: 1.500px; font-size: 0.8rem; }
+  .cl-main svg { width: 18px; height: 18px; }
+  .cl-arm.is-one { column-gap: 17px; }
+  .cl-arm.is-one > :is(.cl-head, .cl-else)::after, .cl-head > .cl-else::after { right: -11px; }
+  .cl-head > .cl-else { margin-right: 13px; }
+  .cl-arm > .cl-list { margin-left: 8px; padding-left: 9px; }
+  .cl-arm:is(.is-one, .is-chain) > .cl-list { margin: 0; padding: 0; }
 }
+.cl-prog[data-drop] .is-chain .cl-arm.is-one:has(> .cl-head) { display: grid; justify-items: start; }
+.cl-prog[data-drop] .is-chain .cl-arm.is-one:has(> .cl-head) > .cl-list { margin-left: 40px; }
+.cl-prog[data-drop] .is-chain .cl-arm.is-one > .cl-head::after { display: none; }
+/* 長い プログラム: つづけて 動く ところは 横に つなぐ（①→②→③）。番号は 上から 左から 順に なる */
+.cl-prog[data-wrap] .cl-list { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
+/* 後ろの 矢印の 分。欄から はみ出すと、入らないと 数えられる */
+.cl-prog[data-wrap] .cl-built { padding-right: 12px; }
+/* 横に つないだ ところは、後ろに 矢印を 付けて 順番を 見せる */
+.cl-prog[data-wrap] .cl-list > :is(.is-act, .is-call):has(+ :is(.is-act, .is-call))::after { content: ""; position: absolute; right: -11px; top: calc(50% - 4px); width: 6px; height: 6px; border: solid var(--cl-soft); border-width: 2.500px 2.500px 0 0; rotate: 45deg; }
+.cl-prog[data-wrap] .cl-block:not(.is-act, .is-call) { flex: 1 0 100%; }
+.cl-prog[data-wrap] .cl-arm.is-one > .cl-list { flex: none; flex-wrap: nowrap; }
+.cl-num { display: inline-flex; align-items: center; gap: 2px; padding: 0 8px 0 3px; border-radius: 12px; color: var(--cl-ink); background: var(--cl-loop-t); }
+.cl-num button { width: 44px; height: 44px; border-radius: 12px; background: #fff; color: #7a3800; font-size: 1.2rem; font-weight: 900; box-shadow: inset 0 0 0 2px var(--cl-loop); }
+.cl-num b { min-width: 1.5em; text-align: center; font-size: 1.2rem; }
+.cl-times { padding: 0 2px; }
+.cl .cl-slot { display: grid; place-items: center; min-width: 92px; min-height: 44px; padding: 2px 12px; border: 2px dashed var(--cl-line); border-radius: 12px; background: none; color: var(--cl-soft); font-size: 0.9rem; white-space: nowrap; }
+.cl .cl-slot.is-here { border: 2px dashed #a87400; background: var(--cl-mark); color: var(--cl-ink); min-width: 150px; }
+.cl-block.is-bad > .cl-head > .cl-main, .cl-block.is-bad > .cl-arm:first-child > .cl-head > .cl-main { background: #c0271c; box-shadow: 0 0 0 3px #ffb3ab; }
+.cl-block.is-picked > .cl-head > .cl-main, .cl-block.is-picked > .cl-arm > .cl-head > .cl-main { box-shadow: 0 0 0 3px var(--cl-paper), 0 0 0 6px var(--cl-ink); }
+.cl-say { padding: 3px 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 2px var(--cl-line); color: #2a2745; font-style: normal; font-size: 0.85rem; line-height: 1.7; white-space: nowrap; }
+.cl-say.is-no { background: #2a2745; color: #fff; }
+.cl .cl-tidy.is-picked { gap: 6px; }
+.cl .cl-tidy.is-picked .cl-btn { padding-inline: 10px; background: #fff; color: #2a2745; font-size: 0.9rem; box-shadow: inset 0 0 0 2px var(--cl-line); }
+.cl .cl-tidy.is-picked .cl-del { display: inline-flex; align-items: center; gap: 4px; color: #a81f16; box-shadow: inset 0 0 0 2px #a81f16; }
+.cl-size [data-no]::before { content: attr(data-no); display: inline-grid; place-items: center; min-width: 1.9em; height: 1.9em; border-radius: 1em; background: var(--cl-ink); color: var(--cl-paper); font-weight: 900; line-height: 1; }
+/* 文の 頭の 番号。どの ブロックの 話か */
+.cl-guide [data-no]::before { content: attr(data-no); display: inline-grid; place-items: center; min-width: 1.7em; height: 1.7em; margin-right: 0.45em; border-radius: 1em; background: var(--cl-gold); box-shadow: 0 0 0 2px #2a2745; color: #2a2745; font-size: 0.9em; font-weight: 900; line-height: 1; }
+
+/* 動かして いる 間。左（上）に 組んだ プログラム、となりか 下に「動いた 流れ」 */
+.cl:not([data-mode="edit"]) {
+  .cl-prog { padding: 5px 12px 6px; }
+  .cl-prog header { display: none; }
+  .cl-main { min-height: 33px; padding-block: 1px; cursor: default; }
+  .cl-list, .cl-arm { row-gap: 4px; }
+  .cl-arm + .cl-arm { margin-top: 4px; }
+  .cl-arm.is-one { gap: 4px 22px; }
+  .cl-else, .cl-num { min-height: 30px; padding-block: 0; }
+  /* 「はい・いいえ」と「3 回目」は ブロックの 角に 重ねる。場所を 取ると、どの「もし」も 横に 長く なって 全体が 小さく なる */
+  .cl-say { position: absolute; z-index: 2; right: -24px; top: -13px; min-width: 0; padding: 1px 9px; font-size: 0.8rem; line-height: 1.5; box-shadow: 0 0 0 2px #2a2745; }
+  .cl-arm.is-one > .cl-list:empty::before { content: "—"; color: var(--cl-soft); }
+  .cl-say.is-turn { right: auto; left: calc(100% + 6px); top: 50%; translate: 0 -50%; }
+  .cl-say.is-in { position: static; translate: none; }
+  .cl-say.is-none { visibility: hidden; }
+  /* いま 動いて いる 1 つだけを 黄色に する。太い 枠は 内がわに 付けて、となりに かぶせない */
+  .cl-block.is-on > .cl-head > .cl-main, .cl-block.is-on > .cl-arm:first-child > .cl-head > .cl-main { background: var(--cl-gold); color: #2a2745; box-shadow: inset 0 0 0 3px #2a2745; }
+  .cl-block.is-via > .cl-head > .cl-main { box-shadow: inset 0 0 0 4px var(--cl-gold); }
+  .cl-block.is-done > :is(.cl-head, .cl-arm:first-child > .cl-head) > .cl-main { background: #d6e4f8; color: #1c3f78; }
+  .cl-block.is-never > :is(.cl-head, .cl-arm:first-child > .cl-head) > .cl-main { background: var(--cl-quiet); color: var(--cl-soft); }
+}
+/* まっすぐな プログラム: 1 行に ブロックと 起きた こと */
+.cl-built.is-line .cl-list { grid-template-columns: max-content minmax(0, 1fr); gap: 4px 0; }
+.cl-built.is-line .cl-block { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; width: auto; border-radius: 12px; }
+.cl-built.is-line .cl-main { width: 100%; }
+.cl-built.is-line .cl-block.is-on { background: var(--cl-mark); }
+.cl-built.is-line .cl-block.is-bad { background: #ffe9e6; color: #a81f16; }
+.cl-did { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 10px 0 18px; font-size: 0.9rem; line-height: 1.7; white-space: nowrap; }
+.cl-did i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1f8a5b; color: #fff; }
+.cl-did svg, .cl-turn-no svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.cl-did.is-doing i { background: var(--cl-gold); box-shadow: inset 0 0 0 2px #2a2745; color: transparent; }
+.cl-did.is-yet i { background: var(--cl-quiet); color: transparent; }
+.cl-did.is-yet span { visibility: hidden; }
+.cl-did.is-bad i { background: #c0271c; }
+/* 長い ものは 横に つなぐ。文は 下の 1 つだけに して、済んだ しるしを ブロックの 角に 付ける */
+.cl-prog[data-wrap] .cl-built.is-line {
+  .cl-list { gap: 14px 18px; }
+  .cl-block { display: block; background: none; }
+  .cl-did { position: absolute; z-index: 2; right: -9px; top: -9px; padding: 0; }
+  .cl-did span, .cl-did.is-yet, .cl-did.is-doing { display: none; }
+  .cl-did i { width: 22px; height: 22px; box-shadow: 0 0 0 2px var(--cl-paper); }
+}
+/* くり返しや もしの ある プログラム: 動いた 手を 1 マスずつ 最後まで */
+.cl-flow { --s: 30px; }
+.cl-flow.is-few { --s: 46px; }
+.cl-flow.is-many { --s: 28px; }
+.cl-flow h3 b { display: inline-block; margin-left: 6px; padding: 0 9px; border-radius: 1em; background: var(--cl-ink); color: var(--cl-paper); line-height: 1.7; }
+.cl-flow h3 b.is-bad { background: #c0271c; color: #fff; }
+.cl-turn-row > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cl-turn-no { color: var(--cl-soft); font-size: 0.85rem; white-space: nowrap; }
+.cl-flow.is-many { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: 5px 8px; }
+.cl-flow.is-many h3 { grid-column: 1 / -1; }
+.cl-flow.is-many .cl-turn-row { display: contents; }
+.cl-flow.is-many .cl-turn-no { display: flex; align-items: center; gap: 4px; min-height: var(--s); line-height: 1.3; }
+.cl-flow.is-many .cl-turn-no svg { color: #1f8a5b; }
+.cl-lap { padding: 2px 8px 0; border-left: 4px solid var(--cl-loop); color: var(--cl-ink); font-size: 0.82rem; font-weight: 900; line-height: 1.6; white-space: nowrap; }
+.cl-lap:not(:first-child) { margin-left: 8px; }
+.cl-cell { display: grid; place-items: center; flex: none; width: var(--s); height: var(--s); border-radius: 8px; background: var(--cl-quiet); color: var(--cl-soft); box-shadow: inset 0 0 0 1px var(--cl-line); }
+.cl-cell.is-round { border-radius: 50%; }
+.cl-cell svg { width: 66%; height: 66%; }
+.cl-cell.is-past { background: #c5dbf8; color: #123f86; box-shadow: none; }
+.cl-cell.is-now { background: var(--cl-gold); color: #2a2745; box-shadow: inset 0 0 0 3px #2a2745; }
+.cl-cell.is-next { box-shadow: inset 0 0 0 3px #a87400; background: var(--cl-mark); color: #2a2745; }
+.cl-cell.is-bad { background: #c0271c; color: #fff; box-shadow: none; }
+.cl-prog[data-side] .cl-body { grid-template-columns: max-content minmax(190px, 1fr); }
 
 .cl .is-hint { animation: cl-hint 1.3s ease-in-out infinite; outline: 4px solid var(--cl-gold); outline-offset: 2px; }
 @keyframes cl-hint { 50% { outline-offset: 6px; } }
@@ -2645,7 +2723,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
 @media (max-width: 759px) {
   .cl .cl-add { padding: 4px 9px 4px 7px; font-size: 0.9rem; }
   .cl { height: auto; min-height: calc(100dvh - var(--cl-top, 80px) - 10px); grid-template-rows: auto auto minmax(170px, 24dvh) auto auto minmax(170px, 1fr) auto; }
-  .cl-prog { max-height: 250px; }
+  .cl-prog { max-height: max(250px, 100svh - 500px); }
   .cl .cl-extra { padding: 4px 6px; font-size: 0.78rem; white-space: nowrap; }
   /* 作る ときは、マスを 指で 押せる 大きさに する */
   .cl[data-make] { grid-template-rows: auto auto minmax(250px, 44dvh) auto auto auto auto; }
@@ -2983,8 +3061,37 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .on-game .wrap { padding-top: 2px; }
   .cl { gap: 6px 12px; height: calc(100svh - var(--cl-top, 60px) - 6px); min-height: 300px; margin-top: 0; grid-template: "tabs top top" auto "stage shelf prog" minmax(96px, 1fr) "guide shelf prog" auto "ctl shelf prog" auto / 39% fit-content(30%) minmax(0, 1fr); }
   .cl:not(:has(.cl-tabs)) { grid-template-areas: "top top top" "stage shelf prog" "guide shelf prog" "ctl shelf prog"; }
-  .cl:not([data-mode="edit"]) { grid-template: "tabs top" auto "stage prog" minmax(96px, 1fr) "guide prog" auto "ctl prog" auto / 33% minmax(0, 1fr); }
-  .cl:not([data-mode="edit"]):not(:has(.cl-tabs)) { grid-template-areas: "top top" "stage prog" "guide prog" "ctl prog"; }
+  /* 組む 画面: 右の プログラムは 上の 端から 下の 端まで。文は 絵と 棚の 上に 1 段で 置く。どの 問題でも 同じ 形に して、組んで いる 間に 絵や ボタンの 場所を 動かさない（2027-01-01） */
+  .cl[data-mode="edit"]:not([data-make]) { grid-template: "tabs top top prog" auto "guide guide guide prog" auto "stage stage shelf prog" minmax(96px, 1fr) "ctl ctl shelf prog" 46px / 168px calc(27.5% - 180px) minmax(200px, auto) minmax(0, 1fr); }
+  .cl[data-mode="edit"]:not([data-make], :has(.cl-tabs)) { grid-template-areas: "top top top prog" "guide guide guide prog" "stage stage shelf prog" "ctl ctl shelf prog"; }
+  .cl[data-mode="edit"]:not([data-make]) {
+    .cl-guide { min-width: 0; width: 0; min-width: 100%; box-sizing: border-box; }
+    .cl-guide { font-size: 0.88rem; line-height: 1.7; padding: 0 10px; }
+    .cl-guide::after { height: 42px; }
+    .cl-hint { max-width: 6.5em; min-height: 44px; padding-block: 0; }
+    .cl-ask span { display: none; }
+    .cl-tabs .cl-btn { flex: 1 1 auto; padding-inline: 4px; font-size: 0.82rem; white-space: nowrap; }
+    .cl-top { gap: 3px; }
+    .cl-name { padding-inline: 4px; gap: 4px; max-width: none; flex: 1 1 auto; font-size: 0.9rem; }
+    .cl-name b { min-width: 24px; height: 24px; }
+    .cl-extra { padding-inline: 4px; font-size: 0.78rem; }
+    .cl-ctl { align-self: end; gap: 4px; }
+    .cl-ctl .is-speed { flex-basis: 42px; min-width: 42px; }
+    .cl-peek { right: 4px; left: 4px; gap: 2px; }
+    .cl-peek .cl-btn { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 0.78rem; }
+    .cl-shelf h3 { line-height: 1.6; }
+    .cl-shelf:has([data-many]) { padding-bottom: 2px; mask-image: linear-gradient(#000 calc(100% - 4px), transparent); }
+    /* ブロックが 多い 棚は 見出しを しまって、10 個までを いつも 全部 見せる */
+    .cl-shelf:has([data-many]) h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cl-shelf > div[data-many] { padding-top: 2px; gap: 2px 5px; }
+    .cl-shelf > div[data-many] .cl-add { min-height: 44px; padding-block: 0; }
+    .cl-prog header { padding-block: 0; }
+  }
+  .cl-top .cl-stars { display: none; }
+  .cl-top .cl-btn { padding-inline: 6px; }
+  /* 動かして いる 間: 絵は 組む ときより 小さく しない。右は 上から 下まで プログラムと 流れ */
+  .cl:not([data-mode="edit"]) { grid-template: "top prog" auto "stage prog" minmax(96px, 1fr) "stage guide" auto "ctl guide" auto / 35% minmax(0, 1fr); }
+  .cl:not([data-mode="edit"]) :is(.cl-tabs, .cl-extra), .cl:not([data-mode="edit"]) > .cl-tabs { display: none; }
   .cl:not(:has(.cl-tabs)) > .cl-top { margin-top: 0; }
   .cl-top { flex-wrap: nowrap; }
   .cl-top .cl-btn, .cl-ctl .cl-btn { min-height: 44px; padding-block: 2px; }
@@ -3000,12 +3107,7 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl-guide::after { height: 44px; }
   /* ブロックが 多い 棚は 2 列に して、下に かくれる ものを へらす（長い ことばの くり返しと もしは 1 列の まま） */
   .cl-shelf > div[data-many] { display: grid; grid-template-columns: repeat(2, auto); align-content: start; }
-  .cl[data-mode="edit"]:not([data-long]):has([data-many]) { grid-template: "tabs top top" auto "stage shelf prog" minmax(96px, 1fr) "stage shelf guide" auto "ctl shelf guide" 46px / 35% fit-content(33%) minmax(0, 1fr); }
-  .cl[data-mode="edit"]:not([data-long], :has(.cl-tabs)):has([data-many]) { grid-template-areas: "top top top" "stage shelf prog" "stage shelf guide" "ctl shelf guide"; }
-  .cl[data-mode="edit"]:not([data-long]):has([data-many]) .cl-guide { font-size: 0.86rem; line-height: 2.05; }
-  .cl[data-mode="edit"]:not([data-long]):has([data-many]) .cl-ctl { align-self: end; }
   /* 作る 画面は、押す マスを 大きく する */
-  .cl[data-mode="edit"][data-long]:has([data-many]) { grid-template-columns: 37% fit-content(33%) minmax(0, 1fr); }
   .cl[data-make] { grid-template-rows: auto minmax(96px, 1fr) auto; grid-template-areas: "tabs top top" "stage shelf prog" "ctl guide guide"; }
   .cl[data-make]:not(:has(.cl-tabs)) { grid-template-areas: "top top top" "stage shelf prog" "ctl guide guide"; }
   .cl[data-make] .cl-pic { inset: 4px; }
@@ -3017,13 +3119,8 @@ body:not(.on-pick) { padding-bottom: 24px; }
   /* 球を 切りかえる ボタンが ある 間は、下の 札（動かすと 出る）を しまって 絵を 大きく する */
   .cl-stage:has(.cl-peek > button) .cl-info { display: none; }
   .cl-stage:has(.cl-peek > button) .cl-pic { inset: 50px 4px 4px; }
-  /* 文が 長い とき（data-long。code-screen.js）は 下の 段いっぱいに 出して、絵を 大きく する */
-  .cl[data-mode="edit"][data-long] { grid-template-rows: auto minmax(96px, 1fr) auto; grid-template-areas: "tabs top top" "stage shelf prog" "ctl guide guide"; }
-  .cl[data-mode="edit"][data-long]:not(:has(.cl-tabs)) { grid-template-areas: "top top top" "stage shelf prog" "ctl guide guide"; }
-  .cl:not([data-mode="edit"])[data-long] { grid-template-rows: auto minmax(96px, 1fr) auto; grid-template-areas: "tabs top" "stage prog" "ctl guide"; }
-  .cl:not([data-mode="edit"])[data-long]:not(:has(.cl-tabs)) { grid-template-areas: "top top" "stage prog" "ctl guide"; }
-  .cl[data-long] .cl-ctl { align-self: end; }
-  .cl:not([data-mode="edit"]) .cl-guide { min-height: 62px; }
+  .cl:not([data-mode="edit"]) .cl-guide { min-height: 48px; }
+  .cl:not([data-mode="edit"]) .cl-name { min-width: 0; font-size: 0.95rem; white-space: nowrap; }
   .cl .cl-info { font-size: 0.8rem; white-space: nowrap; gap: 8px; }
   .cl[data-mode="edit"] .cl-prog header h3 { display: none; }
   /* しかけ作りも、絵・手順・「次へ」を 1 画面に 入れる */

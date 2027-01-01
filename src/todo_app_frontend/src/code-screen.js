@@ -46,7 +46,9 @@ const SAME = { e_nomake: "cl_e_nomake", s_call: "cl_s_call" };
 /** 自分で 作って のこせる 数・友だちから もらって のこせる 数 */
 const KEEP = 12;
 /** 動かして いる 間の プログラムの、いちばん 小さい 大きさ（%） */
-const FIT_MIN = 55;
+const FIT_MIN = 50;
+/** 組んだ ものの 並べ方（style.css の data-*）。side 流れを 右に / stack 「もし → 動き」を 2 段に / wrap 動きを 横に つなぐ / tight すき間を つめる / drop つないだ「もし」の 動きだけ 下の 段に */
+const WAYS = ["side", "stack", "wrap", "tight", "drop"];
 /** 8 インチの タブレットを 横に した ときなど、低い 横長の 画面（style.css の 同じ 条件と そろえる） */
 const LOW = matchMedia("(min-width: 760px) and (max-height: 560px) and (orientation: landscape)");
 /** ブロックの 色わけ */
@@ -132,6 +134,7 @@ export function createCode(game) {
 
   /** 開いた ばかりの 様子に する */
   function opened() {
+    miss = null;
     picked = 0; past = []; hint = 0; sheet = ""; note = ""; making = null; peek = 0;
     rewind();
     store();
@@ -239,7 +242,7 @@ export function createCode(game) {
   function edit() {
     past.push(JSON.stringify([prog, at]));
     if (past.length > 60) past.shift();
-    note = "";
+    note = ""; miss = null;
     delete save.seen[stage().id];
     rewind();
   }
@@ -289,7 +292,10 @@ export function createCode(game) {
   function begin() {
     if (plan) return true;
     plan = game.run(prog, game.sets(stage()));
+    miss = null;
     step = 0;
+    ran = new Set(plan.steps.flatMap(p => [p.id, ...p.via, ...p.loops.map(l => l.id)]));
+    for (const b of prog) if (b.t === "make" && b.a.some(x => ran.has(x.id))) ran.add(b.id);
     if (plan.end.why !== "empty") return true;
     plan = null; note = w("e_empty");
     return false;
@@ -335,7 +341,14 @@ export function createCode(game) {
     step() { picked = 0; hint = 0; if (begin()) { mode = "pause"; note = ""; forward(); } },
     pause() { clearTimeout(timer); mode = "pause"; },
     go() { mode = "run"; paint(); timer = setTimeout(tick, 120); },
-    back() { rewind(); },
+    back() {
+      // しくじった 所と わけは、つぎに 組みかえるまで のこす（もどした とたんに 消えると、どこを 直すのか 分からない）
+      const e = mode === "end" && plan.end.why !== "clean" && plan.end.id ? plan.end : null;
+      hint = 0; note = "";
+      const say = e && guideHtml(null, null);
+      rewind();
+      miss = e && { id: e.id, say };
+    },
     again() { rewind(); act.start(); },
     speed() { save.speed = SPEEDS[(SPEEDS.indexOf(save.speed) + 1) % SPEEDS.length]; store(); },
     prev() { openRoom(beside(-1)); },
@@ -377,42 +390,93 @@ export function createCode(game) {
 
   const shape = (b, lit, red) => `cl-block is-${b.t}${b.a ? "" : " is-act"}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
 
-  function blockHtml(b, go, now) {
-    const key = keyOf(b), loop = now?.loops.find(l => l.id === b.id), red = mode === "end" && plan.end.id && plan.end.why !== "clean" && plan.end.id === b.id;
-    const lit = !red && now?.id === b.id, name = `<span class="cl-word">${rubyHtml(nameOf(b))}</span>`;
-    const num = b.n ? `<span class="cl-num"><button type="button" data-num="-1" data-id="${b.id}" class="${glow(go?.what === "less" && go.id === b.id)}" aria-label="${t("cl_less")}"${b.n <= REPEAT[0] ? " disabled" : ""}>−</button><b>${b.n}</b><button type="button" data-num="1" data-id="${b.id}" class="${glow(go?.what === "more" && go.id === b.id)}" aria-label="${t("cl_more")}"${b.n >= REPEAT[1] ? " disabled" : ""}>＋</button><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
-    const says = loop?.i ? `<i class="cl-say">${th("cl_turnNo", loop.i)}</i>` : lit && now.kind === "check" ? `<i class="cl-say${now.yes ? "" : " is-no"}">${th(now.yes ? "cl_yes" : "cl_no")}</i>` : "";
-    // 動かして いる 間は 見せる だけ。札の 場所を はじめから 空けて おき、1 手ごとに 形が 変わらない ように する
-    if (mode !== "edit") {
-      const room = says || (b.a && b.t !== "make" ? `<i class="cl-say is-none" aria-hidden="true">${th(b.t === "if" ? "cl_no" : "cl_turnNo", 1)}</i>` : "");
-      const times = b.n ? `<span class="cl-num"><b>${b.n}</b><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
-      // 中身が 動き 1 つだけなら、いつも 横に ならべる（is-one）。1 つの 入れものなら、fit が 決める（is-only）
-      const arm = (top, list, k, one) => `<div class="cl-arm${list.length === 1 ? (!list[0].a ? " is-one" : one ? " is-only" : "") : ""}">${top}${listHtml(list, b.id, k, go, now, "")}</div>`;
-      const top = `<div class="cl-head">${times}<span class="cl-main" data-pick="${b.id}">${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}${name}</span>${room}</div>`;
-      return `<li class="${shape(b, lit, red)}" data-block="${b.id}">${b.a ? arm(top, b.a, "a") : top}${b.b ? arm(`<div class="cl-else">${th("cl_b_else")}</div>`, b.b, "b", true) : ""}</li>`;
-    }
-    const head = `<div class="cl-head">${num}<button type="button" class="cl-main" data-pick="${b.id}" aria-pressed="${picked === b.id}">${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}${name}</button>${says}${picked === b.id ? `<button type="button" class="cl-del" data-del="${b.id}">${svg("del")}<span>${th("cl_del")}</span></button>` : ""}</div>`;
-    const mid = b.b ? `<div class="cl-else">${th("cl_b_else")}</div>${listHtml(b.b, b.id, "b", go, now, nameOf({ t: "else" }))}` : "";
-    return `<li class="${shape(b, lit, red)}" data-block="${b.id}">${head}${b.a ? listHtml(b.a, b.id, "a", go, now, nameOf(b)) + mid : ""}</li>`;
+  /** ブロックの 番号（上から 順）。組む ときも 動かす ときも 同じ 番号を 見せる */
+  /** 選んだ ブロックの 場所（親・どちらの 中・何番目）。「前に 入れる」に 使う */
+  let spot = null;
+  let order = new Map(), miss = null, ran = new Set();
+  const numberAll = (list, map = new Map()) => { for (const b of list) { map.set(b.id, map.size + 1); numberAll(b.a || [], map); numberAll(b.b || [], map); } return map; };
+  /** くり返しや もしの 無い プログラムは、ブロック 1 つ ＝ 1 手。となりに 起きた ことを ならべられる */
+  const straight = () => prog.every(b => !b.a && b.t !== "call");
+  /** その 手で 起きた ことの 文（無ければ 空） */
+  const saidOf = p => { const k = w("s_" + (p.ate ? "ate" : p.kind)); return p.kind === "check" || t(k) === k ? "" : th(k); };
+  const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+
+  /**
+   * ブロック 1 つ。「もし → 動き」「くり返す → 動き」は 1 行に まとめる（CSS の is-one）。「ちがうなら もし…」は 下へ 段を ふやさずに つなぐ（is-chain）。
+   * 長い プログラムでも 行が ふえないので、組んだ もの 全部が 1 つの 列で 見える（持ち主の 指摘。2027-01-01「どんな プログラムを 組んだんだろう」）
+   */
+  function blockHtml(b, go, now, before = "") {
+    const key = keyOf(b), loop = now?.loops.find(l => l.id === b.id), clean = mode === "end" && plan.end.why === "clean";
+    const red = mode === "end" ? !clean && !!plan.end.id && plan.end.id === b.id : mode === "edit" && miss?.id === b.id;
+    const lit = !red && !clean && now?.id === b.id, edits = mode === "edit";
+    const at_ = !edits && straight() ? order.get(b.id) - (now ? order.get(now.id) : 0) : null;
+    // 終わったら、通った ブロックは うすく、1 度も 通らなかった ブロックは 灰色に（濃い 色の ままだと、まだ 動いて いないように 見える）
+    const state = red || lit || edits ? "" : at_ === null ? (!clean ? (now?.via.includes(b.id) ? " is-via" : "") : ran.has(b.id) ? " is-done" : " is-never") : clean || at_ < 0 ? " is-done" : mode === "end" ? " is-never" : "";
+    const times = b.n ? `<span class="cl-num">${edits ? `<button type="button" data-num="-1" data-id="${b.id}" class="${glow(go?.what === "less" && go.id === b.id)}" aria-label="${t("cl_less")}"${b.n <= REPEAT[0] ? " disabled" : ""}>−</button>` : ""}<b>${b.n}</b>${edits ? `<button type="button" data-num="1" data-id="${b.id}" class="${glow(go?.what === "more" && go.id === b.id)}" aria-label="${t("cl_more")}"${b.n >= REPEAT[1] ? " disabled" : ""}>＋</button>` : ""}<span class="cl-times">${th("cl_b_times")}</span></span>` : "";
+    const inline = b.a && b.t !== "if" && b.t !== "make" && b.a.length < 2 && !b.a[0]?.a;
+    // 「3 回目」は くり返すの 右の 空いた 所へ。右に 動きが つづく 形では、場所を はじめから 空けて おく（1 手ごとに 形を 変えない）
+    const says = loop?.i || (!edits && inline) ? `<i class="cl-say is-turn${inline ? " is-in" : ""}${loop?.i ? "" : " is-none"}">${th("cl_turnNo", loop?.i || 1)}</i>` : lit && now.kind === "check" ? `<i class="cl-say is-answer${now.yes ? "" : " is-no"}">${th(now.yes ? "cl_yes" : "cl_no")}</i>` : "";
+    const face = `${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}<span class="cl-word">${rubyHtml(nameOf(b))}</span>`, no = `data-no="${order.get(b.id)}"`;
+    const main = edits ? `<button type="button" class="cl-main" data-pick="${b.id}" ${no} aria-pressed="${picked === b.id}">${face}</button>` : `<span class="cl-main" data-pick="${b.id}" ${no}>${face}</span>`;
+const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
+    const other = `<div class="cl-else">${th("cl_b_else")}</div>`;
+    const one = list => (list.length < 2 && !list[0]?.a ? " is-one" : "");
+    const body = !b.a ? head : `<div class="cl-arm${one(b.a)}">${head}${listHtml(b.a, b.id, "a", go, now)}</div>`
+      + (!b.b ? "" : b.b.length === 1 && b.b[0].t === "if" ? `<div class="cl-arm is-b is-chain">${listHtml(b.b, b.id, "b", go, now, other)}</div>` : `<div class="cl-arm is-b${one(b.b)}">${other}${listHtml(b.b, b.id, "b", go, now)}</div>`);
+    return `<li class="${shape(b, lit, red)}${state}" data-block="${b.id}">${body}${at_ === null ? "" : didHtml(b, red, now)}</li>`;
   }
 
-  function listHtml(list, p, k, go, now, inside) {
+  /** まっすぐな プログラムの となり: その ブロックで 何が 起きたか */
+  function didHtml(b, red) {
+    const i = plan.steps.findIndex(p => p.id === b.id);
+    if (red) return `<span class="cl-did is-bad"><i>${CROSS}</i><span>${th("cl_stopped")}</span></span>`;
+    // まだの 文も 見えない まま 場所を 取る（出た とたんに 大きさが 変わったり、はみ出したり しない）
+    return `<span class="cl-did${i < 0 || i >= step ? " is-yet" : i === step - 1 && mode !== "end" ? " is-doing" : ""}"><i>${TICK}</i><span>${i >= 0 ? saidOf(plan.steps[i]) : ""}</span></span>`;
+  }
+
+  function listHtml(list, p, k, go, now, before) {
     const rows = [];
-    // 動いて いる 間は「ここに 入れる」を たたんで、プログラムだけを 見せる
-    const open = mode === "edit";
     const slot = i => {
-      if (!open) return "";
-      const on = at.p === p && at.k === k && at.i === i, label = p ? t("cl_putIn", k === "b" ? tm("cl_b_else") : nameOf(find(prog, p))) : t("cl_putEnd");
-      return `<li class="cl-gap"><button type="button" class="cl-slot${on ? " is-here" : ""}${glow(go?.what === "slot" && go.at.p === p && go.at.k === k && go.at.i === i)}" data-slot="${p},${k},${i}" aria-label="${on ? t("cl_here") : label}">${on ? th("cl_here") : "＋"}</button></li>`;
+      if (mode !== "edit") return "";
+      const on = at.p === p && at.k === k && at.i === i, hinted = go?.what === "slot" && go.at.p === p && go.at.k === k && go.at.i === i;
+      // 中に 入った ブロックの 後ろの「＋」は 出さない（その ブロックを 押すと、後ろに 入れられる）。行が ふえて 全体が 見えなく なる
+      if (!on && !hinted && p && list.length && i === list.length) return "";
+      const label = p ? t("cl_putIn", k === "b" ? tm("cl_b_else") : nameOf(find(prog, p))) : t("cl_putEnd");
+      return `<li class="cl-gap"><button type="button" class="cl-slot${on ? " is-here" : ""}${glow(hinted)}" data-slot="${p},${k},${i}" aria-label="${on ? t("cl_here") : label}">${on ? th("cl_here") : "＋"}</button></li>`;
     };
     list.forEach((b, i) => {
-      // 選んだ ブロックの 前にも 入れられる
-      if (at.p === p && at.k === k && at.i === i || b.id === picked) rows.push(slot(i));
-      rows.push(blockHtml(b, go, now));
+      if (b.id === picked) spot = [p, k, i];
+      if (at.p === p && at.k === k && at.i === i) rows.push(slot(i));
+      rows.push(blockHtml(b, go, now, before));
     });
     // 「ずっと」の 後ろには 何も 来ない（終わらないから）
     if (list.at(-1)?.t !== "forever") rows.push(slot(list.length));
     return `<ol class="cl-list">${rows.join("")}</ol>`;
+  }
+
+  /**
+   * 動いた 流れ: 最初の 1 手から 最後の 1 手までを 全部 ならべる。済んだ・いま・これから を 色で 分ける（持ち主の 指摘。2027-01-01「実行の 流れの 全体が 見えない」）。
+   * 先に 終わりまで 計算して あるので、これからの 手も はじめから 見せられる。問題が いくつも あれば（5 球 など）1 つを 1 段に する
+   */
+  function flowHtml(sets) {
+    const moves = plan.steps.map((p, i) => ({ p, i, b: find(prog, p.id) })).filter(({ p, b }) => b && !b.a && p.kind !== "call" && p.kind !== "check");
+    const end = mode === "end", bad = end && plan.end.why !== "clean", last = plan.steps.length - 1, now = plan.steps[step - 1];
+    // 調べて いる 間は、つぎの 手の マスに わくを 出す（「いま」が どこにも 無い 時を 作らない）
+    const next = !end && now && ["check", "call"].includes(now.kind) ? moves.find(m => m.i >= step) : null;
+    const many = sets.length > 1, here = now ? now.room : 0;
+    // いちばん 外が「3 回 くり返す」なら、1 回りごとに「1 回目」の 札を はさむ（動きが 1 つだけの くり返しには 出さない）
+    const turn = m => { const l = m?.p.loops[0], b = l && find(prog, l.id); return b?.t === "repeat" && (b.a.length > 1 || b.a[0]?.a) ? `${b.id}:${l.i}` : ""; };
+    const cell = (m, k, list) => {
+      const { p, i, b } = m, t = turn(m);
+      const mark = bad && i === last ? " is-bad" : !end && i === step - 1 ? " is-now" : i < step ? " is-past" : m === next ? " is-next" : "";
+      return `${t && t !== turn(list[k - 1]) ? `<span class="cl-lap">${th("cl_turnNo", p.loops[0].i)}</span>` : ""}<span class="cl-cell${mark}${game.turned && ["left", "right"].includes(b.t) ? " is-round" : ""}">${arrow(keyOf(b), game.turned ? game.turned(p) : undefined)}</span>`;
+    };
+    const rows = (many ? sets.map((_, r) => r) : [0]).map(r => {
+      const list = moves.filter(m => m.p.room === r), ok = many && (r < here || (r === here && end && !bad));
+      return `<div class="cl-turn-row">${many ? `<span class="cl-turn-no">${th(w("roomNo"), r + 1)}${ok ? TICK : ""}</span>` : ""}<div>${list.map(cell).join("")}</div></div>`;
+    });
+    const count_ = moves.filter(m => m.i < step).length;
+    return `<div class="cl-flow${many ? " is-many" : moves.length <= 10 ? " is-few" : ""}" aria-hidden="true"><h3>${th("cl_flow")} <b${bad ? ' class="is-bad"' : ""}>${bad ? th("cl_stopAt", count_) : `${count_}／${moves.length}`}</b></h3>${rows.join("")}</div>`;
   }
 
   /** 自分で 作った・もらった 問題の めあて */
@@ -425,6 +489,7 @@ export function createCode(game) {
     if (making) return note ? th(note) : `<b class="cl-ask cl-steps">${th("cl_makeSteps")}</b>${th(w(making.kind === "b" ? "makeSayBat" : "makeSay"))}`;
     if (hint && (mode === "edit" || mode === "end")) return th(w((hint < HINTS ? "k_" : "h_") + stage().id));
     if (note) return th(note);
+    if (miss && mode === "edit") return `<b data-no="${order.get(miss.id)}"></b>${miss.say}`;
     // しくじった 手は「何歩 動いた」の 文が 無い。止まる 前の 一瞬から、わけの 文を 出す（ことばの 番号を そのまま 見せない）
     const said = now && now.kind !== "check" && w("s_" + (now.ate ? "ate" : now.kind));
     if (mode === "end" || (said && t(said) === said)) {
@@ -436,10 +501,11 @@ export function createCode(game) {
       return where + th(w("e_" + e.why), e.left);
     }
     if (now) {
-      if (now.kind === "check") return `${th(w("q_" + now.c))} → <b>${th(now.yes ? "cl_yes" : "cl_no")}</b>`;
-      return th(said);
+      const no = `<b data-no="${order.get(now.id)}"></b>`;
+      if (now.kind === "check") return `${no}${th(w("q_" + now.c))} → <b>${th(now.yes ? "cl_yes" : "cl_no")}</b>`;
+      return no + th(said);
     }
-    const goal = prog.length && go ? "" : `<b class="cl-ask"><i>1</i>${th(w("ask"))}</b> ${goalText()} `;
+    const goal = prog.length && go ? "" : `<b class="cl-ask"><i>1</i><span>${th(w("ask"))}</span></b> ${goalText()} `;
     return goal + (go ? `<b class="cl-lead">${go.text}</b>` : "");
   }
 
@@ -565,6 +631,7 @@ export function createCode(game) {
     const roomNo = now ? now.room : plan ? 0 : Math.min(peek, game.sets(s).length - 1), sets = game.sets(s), size = count(prog);
     if (game.facing) dirs = game.facing(prog, sets[roomNo], at);
     root.dataset.mode = mode;
+    order = numberAll(prog);
     root.toggleAttribute("data-make", !!making);
     if (!root.childElementCount) root.innerHTML = `${game.tabs ? `<div class="cl-tabs" role="group"></div>` : ""}<div class="cl-top"></div><div class="cl-stage"><div class="cl-pic"></div><div class="cl-peek" role="group"></div><div class="cl-info"></div></div>
       <p class="cl-guide" id="${game.p}-guide" role="status"></p><div class="cl-ctl"></div><div class="cl-shelf"></div><div class="cl-prog"></div><div class="cl-over"></div>`;
@@ -598,21 +665,25 @@ export function createCode(game) {
     if (mode === "edit") tall = 0;
     else if (innerWidth >= 760 && !LOW.matches) guide.style.minHeight = tall + "px";
     // 文の 入る 幅は 棚の 幅で 決まる。棚を 先に 描いて から 文の 高さを 測る
-    if (!making) fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div${s.use.length > 8 ? " data-many" : ""}>${s.use.map(k => `<button type="button" class="cl-add is-${lookOf(k)}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
+    if (!making) fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div${s.use.length > 6 ? ` data-many="${s.use.length}"` : ""}>${s.use.map(k => `<button type="button" class="cl-add is-${lookOf(k)}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
-    // 低い 画面で 文が 長い ときは、下の 段いっぱいに 出す（左に 置くと 絵が つぶれる）
-    root.removeAttribute("data-long");
-    if (LOW.matches && !making && guide.offsetHeight > (mode === "edit" && s.use.length > 8 ? 150 : 108)) root.setAttribute("data-long", "");
     fill(q(".cl-ctl"), controls(go));
     if (!making) {
     const view = q(".cl-prog"), top = view.scrollTop;
-    view.innerHTML = `<header><h3>${th("cl_prog")}</h3><span class="cl-size">${save.now?.[0] === "mine" ? th("cl_countOnly", size) : th("cl_count", size, s.par)}</span>
-      <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>
-      <div${mode === "run" ? " inert" : ""}>${listHtml(prog, 0, "a", go, now)}</div>${mode === "edit" && size > 1 && !go ? `<p class="cl-tip">${th("cl_tip")}</p>` : ""}`;
-    if (mode !== "edit") fit(view);
+    spot = null;
+    const list = listHtml(prog, 0, "a", go, now);
+    // ブロックを 選ぶと、「前に 入れる」「消す」が いつも 同じ 場所（欄の 上）に 出る。ブロックの となりに 出すと、そのたびに 全体が 小さく なって 形が 変わる
+    const tools = mode === "edit" && spot ? `<span class="cl-size"><b data-no="${order.get(picked)}"></b></span><span class="cl-tidy is-picked"><button type="button" class="cl-btn cl-before" data-slot="${spot}"${at.p === spot[0] && at.k === spot[1] && at.i === spot[2] ? " disabled" : ""}>${th("cl_before")}</button><button type="button" class="cl-btn cl-del" data-del="${picked}">${svg("del")}<span>${th("cl_del")}</span></button></span>` : "";
+    view.innerHTML = `<header><h3>${th("cl_prog")}</h3>${tools || `<span class="cl-size">${save.now?.[0] === "mine" ? th("cl_countOnly", size) : th("cl_count", size, s.par)}</span>
+      <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span>`}</header>
+      <div class="cl-body"${mode === "run" ? " inert" : ""}><div class="cl-built${mode !== "edit" && straight() ? " is-line" : ""}">${mode !== "edit" ? `<h3>${th("cl_built")}</h3>` : ""}${list}</div>${mode !== "edit" && !straight() ? flowHtml(sets) : ""}</div>${mode === "edit" && size > 1 && !go ? `<p class="cl-tip">${th("cl_tip")}</p>` : ""}`;
+    // 大きさを ためす 間は 欄が 縮み、ページの 位置も つられて 動く（スマホ）。終わったら もどす
+    const y = scrollY;
+    fit(view);
+    if (scrollY !== y) scrollTo({ top: y, behavior: "instant" });
     view.scrollTop = top;
     const eye = view.querySelector(mode === "end" ? ":is(.is-bad, .is-bad > .cl-arm) > .cl-head" : now ? ":is(.is-on, .is-on > .cl-arm) > .cl-head" : view.querySelector(".cl-list .is-hint") ? ".cl-list .is-hint" : ".cl-slot.is-here");
-    if (eye) show(view, eye);
+    if (eye) show(view, eye, mode === "edit" ? 52 : 0);
     }
     const was = q(".cl-sheet") && drawn.get(q(".cl-over"));
     fill(q(".cl-over"), sheet ? sheetHtml() : "");
@@ -627,31 +698,61 @@ export function createCode(game) {
   }
 
   /**
-   * 動かして いる 間は、プログラム 全部が 一目で 見える 大きさに する（持ち主の 指摘。2027-01-01「動きが 見えなく ない？」）。
-   * 入る いちばん 大きい ものを えらぶ。読めない ほどには 小さく しない（それでも 入らない 長い ものは、いまの 所を 追いかける）
+   * 組んで いる 間も 動いて いる 間も、プログラムと 流れの 全体が 一目で 見える 大きさに する（持ち主の 指摘。2027-01-01「動きが 見えなく ない？」「全体が 見えないのが 困る」）。
+   * 入る いちばん 大きい ものを、半分ずつ しぼって さがす。大きさは 欄だけに 付ける（画面 全体に 付けると、試す たびに 全部を 計算し直して、押すたびに 何秒も 待たせた）
    */
-  let fitted = "";
+  let fitted = "", held = null, shape_ = ["", ""];
+  const zoom = { true: 100, false: 100 };
   function fit(view) {
-    const d = document.documentElement, key = [JSON.stringify(prog), view.clientWidth, view.clientHeight, d.dataset.ruby, d.dataset.size, root.lang].join();
-    if (key === fitted) return;
+    // スマホは 幅が 足りない。字を 読めない ほど 小さく するより、少し 動かして 見る（組む 間は 押せる 大きさの まま、横だけ 入れる）
+    const least = innerWidth >= 760 ? FIT_MIN : mode === "edit" ? 100 : 60;
+    const d = document.documentElement, edits = mode === "edit", key = [JSON.stringify(prog), edits && [picked, at.p, at.k, at.i, miss?.id], edits, view.clientWidth, view.clientHeight, d.dataset.ruby, d.dataset.size, root.lang].join();
+    const tip = view.querySelector(".cl-tip"), body = view.querySelector(".cl-body");
+    if (key === fitted) { if (held.tip) tip?.remove(); return; }
     fitted = key;
-    // side = 「ちがうなら」の 中身を 横に 置く、two = 長い ものを 2 列に 分ける。はっきり 大きく 見える ときだけ、ふつうの 形から 変える
-    const size = (side, two, least = FIT_MIN - 5) => {
-      root.toggleAttribute("data-side", side);
-      root.toggleAttribute("data-two", two);
-      for (let z = 150; z > least; z -= 5) {
-        root.style.setProperty("--cl-fit", z / 100);
-        root.style.setProperty("--cl-tall", Math.floor((view.clientHeight - 18) * 100 / z) + "px");
-        if (view.scrollHeight <= view.clientHeight + 1 && view.scrollWidth <= view.clientWidth + 1) return z;
+    const fits = z => { view.style.setProperty("--cl-fit", z / 100); return (least === 100 || view.scrollHeight <= view.clientHeight + 1) && body.scrollWidth <= body.clientWidth + 1; };
+    // いちばん 大きく 見える 並べ方を さがす。いまの 一番より 大きく ならない ものは、1 回 ためした だけで やめる（押すたびに 待たせない）。
+    // 動きを 横に つなぐ 並べ方は、字が 11px より 小さく なる ときだけ（縦に 1 つずつの ほうが 読みやすい）
+    const set = way => { for (const a of WAYS) view.toggleAttribute("data-" + a, way.includes(a)); };
+    const pick = (ways, max) => {
+      let best = 0, way = "";
+      const guess = zoom[edits];
+      for (const x of ways) {
+        if (x.includes("wrap") && best >= 70) break;
+        set(x);
+        let low = Math.max(least, best + 5) / 5, top = max / 5;
+        if (low > top || !fits(low * 5)) continue;
+        // 前の 大きさの あたりから さがす（1 つ 足した だけなら、ほとんど 変わらない）。入らなかった 数が hi
+        let hi = top + 1, next = guess / 5;
+        for (let n = 0; hi - low > 1; n += 1) {
+          const mid = next > low && next < hi ? next : (low + hi) >> 1;
+          next = 0;
+          if (fits(mid * 5)) { low = mid; if (n < 1) next = mid + 1; } else { hi = mid; if (n < 1) next = mid - 1; }
+        }
+        best = low * 5; way = x;
+        if (best >= Math.min(max, 100)) break;
       }
-      return 0;
+      if (!best) way = least === 100 ? "stack tight" : "tight";
+      set(way);
+      fits(best || least);
+      zoom[edits] = best || least;
+      return best;
     };
-    let best = [false, false], most = size(...best);
-    for (const way of [[true, false], [false, true], [true, true]]) {
-      const z = most < 110 && (!way[1] || prog.length > 1) && size(...way, Math.max(most + 5, FIT_MIN - 5));
-      if (z) { best = way; most = z; }
+    held = { tip: false };
+    if (!edits) {
+      // 組む ときに 2 段に して いたら、動かす ときも 同じ 形から 試す
+      const first = shape_[1] === "stack" ? ["stack", "stack side"] : [];
+      pick(q(".cl-flow") ? [...first, "", "side", "tight", "tight side", "wrap tight", "wrap tight side"] : ["", "wrap"], 130);
+      return;
     }
-    size(...best);
+    const ways = ["", "stack", "tight", "tight drop", "wrap tight", "wrap tight drop"], code = [JSON.stringify(prog), view.clientWidth, view.clientHeight].join();
+    // ブロックを 選んだ だけなら、並べ方を 変えない（押すたびに 形が 変わると、自分の 組んだ ものが 分からなく なる）
+    if (shape_[0] === code && pick([shape_[1]], 100) >= Math.min(shape_[3], 100) * 0.85) { if (shape_[2]) { tip?.remove(); held.tip = true; } return; }
+    // 説明より、組んだ ものを 先に 見せる（説明が 入らない ときは 消す）
+    const cutTip = !!tip && pick(["", "stack"], 100) < 100;
+    if (cutTip) { tip.remove(); held.tip = true; }
+    if (!tip || cutTip || zoom[true] < 100) pick([...new Set([shape_[1].includes("wrap") ? "" : shape_[1], ...ways])], 100);
+    shape_ = [code, WAYS.filter(a => view.hasAttribute("data-" + a)).join(" "), cutTip, zoom[true]];
   }
 
   /** 「光って いる 所を 押そう」と 言うからには、光った 所を かならず 見える 所に 出す（下に 貼り付いた ボタンの かげも よける） */
@@ -661,7 +762,9 @@ export function createCode(game) {
     lit = key;
     const el = q(".is-hint"), bar = q(".cl-ctl");
     if (!el || sheet || bar.contains(el)) return;
+    // 低い 横長では 全部が 1 画面に 入って いる。ページは 動かさない
     if (q(".cl-shelf").contains(el)) show(q(".cl-shelf"), el, 0);
+    if (LOW.matches) return;
     const r = el.getBoundingClientRect(), end = getComputedStyle(bar).position === "sticky" ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
     const top = document.querySelector("header")?.getBoundingClientRect().bottom || 0;
     if (r.bottom > end - 10) scrollBy({ top: r.bottom - end + 24, behavior: "smooth" });
@@ -716,7 +819,8 @@ export function createCode(game) {
     // スマホで 下の ほうを 見て いても、動かす ときは 部屋が 見える 所へ もどす
     if (["start", "step", "go", "again", "next", "prev", "rooms", "make", "change", "done", "addset", "dropset"].includes(d.act) || d.cur || d.room || d.own || d.tab) window.scrollTo(0, 0);
     // スマホで ブロックを 入れたら、入った 所が 下の ボタンに かくれない 所まで 動かす
-    else if (mode === "edit" && !making && (d.add || d.slot || d.pick)) {
+    // （光って いる 所が ある ときは follow が 動かす。ここでも 動かすと、途中で 止まって とどかない）
+    else if (mode === "edit" && !making && (d.add || d.slot || d.pick) && !q(":is(.cl-shelf, .cl-prog) .is-hint")) {
       const spot = q(".cl-slot.is-here"), low = spot ? spot.getBoundingClientRect().bottom + 14 - q(".cl-ctl").getBoundingClientRect().top : 0;
       if (low > 0) window.scrollBy(0, low);
     }
@@ -725,7 +829,7 @@ export function createCode(game) {
   function sizeUp() {
     if (!active) return;
     root.style.setProperty("--cl-top", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
-    if (prog && mode !== "edit" && q(".cl-list")) fit(q(".cl-prog"));
+    if (prog && !making && q(".cl-list")) fit(q(".cl-prog"));
   }
 
   /** code = 友だちの リンクに 入って いた 問題 */
