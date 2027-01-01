@@ -610,6 +610,7 @@ function renderQuestion() {
   setRuby($("quiz-text"), q.text);
   // 文章題は 式 より ずっと 長い。読む ための 大きさと そろえ方に 切りかえる
   $("quiz-text").classList.toggle("is-word", Boolean(q.word));
+  $("quiz-text").classList.toggle("is-long", !q.word && plain(q.text).length > 8 && /[a-zぁ-ん一-龠]/i.test(plain(q.text))); // 式で なく 文。低い 画面で 小さく する
   setRuby($("quiz-hint"), q.hint || "");
   $("quiz-feedback").textContent = "";
   $("quiz-feedback").className = "quiz-feedback";

@@ -150,7 +150,7 @@ function draw() {
 /** たて・横・高さを、箱の いちばん 外がわの 辺の よこに 書く（回しても 辺に ついて くる） */
 function writeSizes(edges, at, w, h, ink) {
   const names = [["so_width", state.width], ["so_depth", state.depth], ["so_height", state.height]];
-  ctx.font = "800 15px " + getComputedStyle(document.body).fontFamily;
+  ctx.font = `800 ${h < 240 ? 13 : 15}px ` + getComputedStyle(document.body).fontFamily;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = ink;
