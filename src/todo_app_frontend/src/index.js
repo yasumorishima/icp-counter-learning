@@ -186,7 +186,8 @@ function applyRuby(on) {
 }
 
 function setupRuby() {
-  applyRuby(readPref("ruby") !== "off");
+  // 前は ボタンが「⋯」の 中に あり、消した あと もどし方が 分からない 端末が あった。名前を 変えて、一度だけ 出す ほうに そろえる
+  applyRuby(readPref("furigana") !== "off");
 
   // sw.js はファイルを 1 つずつ新しくするので、配備の直後は、ボタンの無い前の index.html と組になることがある。
   // ここで落ちると画面全体が動かなくなる
@@ -195,7 +196,7 @@ function setupRuby() {
   button.addEventListener("click", () => {
     const on = document.documentElement.dataset.ruby === "off";
     applyRuby(on);
-    savePref("ruby", on ? "on" : "off");
+    savePref("furigana", on ? "on" : "off");
   });
 }
 

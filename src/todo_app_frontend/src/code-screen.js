@@ -45,6 +45,10 @@ const COMMON = { repeat: "repeat", forever: "repeat", else: "repeat", make: "mak
 const SAME = { e_nomake: "cl_e_nomake", s_call: "cl_s_call" };
 /** 自分で 作って のこせる 数・友だちから もらって のこせる 数 */
 const KEEP = 12;
+/** 動かして いる 間の プログラムの、いちばん 小さい 大きさ（%） */
+const FIT_MIN = 55;
+/** 8 インチの タブレットを 横に した ときなど、低い 横長の 画面（style.css の 同じ 条件と そろえる） */
+const LOW = matchMedia("(min-width: 760px) and (max-height: 560px) and (orientation: landscape)");
 /** ブロックの 色わけ */
 const lookOf = key => /^(if|repeat|forever|until|make|call)/.exec(key)?.[0] || "act";
 
@@ -371,21 +375,31 @@ export function createCode(game) {
   /** いまの 向き（組んで いる 間は 計算、動いて いる ブロックは ほんとうの 向き） */
   let dirs = { of: {}, at: null };
 
+  const shape = (b, lit, red) => `cl-block is-${b.t}${b.a ? "" : " is-act"}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
+
   function blockHtml(b, go, now) {
     const key = keyOf(b), loop = now?.loops.find(l => l.id === b.id), red = mode === "end" && plan.end.id && plan.end.why !== "clean" && plan.end.id === b.id;
     const lit = !red && now?.id === b.id, name = `<span class="cl-word">${rubyHtml(nameOf(b))}</span>`;
     const num = b.n ? `<span class="cl-num"><button type="button" data-num="-1" data-id="${b.id}" class="${glow(go?.what === "less" && go.id === b.id)}" aria-label="${t("cl_less")}"${b.n <= REPEAT[0] ? " disabled" : ""}>−</button><b>${b.n}</b><button type="button" data-num="1" data-id="${b.id}" class="${glow(go?.what === "more" && go.id === b.id)}" aria-label="${t("cl_more")}"${b.n >= REPEAT[1] ? " disabled" : ""}>＋</button><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
     const says = loop?.i ? `<i class="cl-say">${th("cl_turnNo", loop.i)}</i>` : lit && now.kind === "check" ? `<i class="cl-say${now.yes ? "" : " is-no"}">${th(now.yes ? "cl_yes" : "cl_no")}</i>` : "";
+    // 動かして いる 間は 見せる だけ。札の 場所を はじめから 空けて おき、1 手ごとに 形が 変わらない ように する
+    if (mode !== "edit") {
+      const room = says || (b.a && b.t !== "make" ? `<i class="cl-say is-none" aria-hidden="true">${th(b.t === "if" ? "cl_no" : "cl_turnNo", 1)}</i>` : "");
+      const times = b.n ? `<span class="cl-num"><b>${b.n}</b><span class="cl-times">${th("cl_b_times")}</span></span>` : "";
+      // 中身が 動き 1 つだけなら、いつも 横に ならべる（is-one）。1 つの 入れものなら、fit が 決める（is-only）
+      const arm = (top, list, k, one) => `<div class="cl-arm${list.length === 1 ? (!list[0].a ? " is-one" : one ? " is-only" : "") : ""}">${top}${listHtml(list, b.id, k, go, now, "")}</div>`;
+      const top = `<div class="cl-head">${times}<span class="cl-main" data-pick="${b.id}">${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}${name}</span>${room}</div>`;
+      return `<li class="${shape(b, lit, red)}" data-block="${b.id}">${b.a ? arm(top, b.a, "a") : top}${b.b ? arm(`<div class="cl-else">${th("cl_b_else")}</div>`, b.b, "b", true) : ""}</li>`;
+    }
     const head = `<div class="cl-head">${num}<button type="button" class="cl-main" data-pick="${b.id}" aria-pressed="${picked === b.id}">${arrow(key, game.turned && now?.id === b.id ? game.turned(now) : dirs.of[b.id])}${name}</button>${says}${picked === b.id ? `<button type="button" class="cl-del" data-del="${b.id}">${svg("del")}<span>${th("cl_del")}</span></button>` : ""}</div>`;
-    const cls = `cl-block is-${b.t}${b.a ? "" : " is-act"}${lit ? " is-on" : ""}${red ? " is-bad" : ""}${picked === b.id ? " is-picked" : ""}`;
     const mid = b.b ? `<div class="cl-else">${th("cl_b_else")}</div>${listHtml(b.b, b.id, "b", go, now, nameOf({ t: "else" }))}` : "";
-    return `<li class="${cls}" data-block="${b.id}">${head}${b.a ? listHtml(b.a, b.id, "a", go, now, nameOf(b)) + mid : ""}</li>`;
+    return `<li class="${shape(b, lit, red)}" data-block="${b.id}">${head}${b.a ? listHtml(b.a, b.id, "a", go, now, nameOf(b)) + mid : ""}</li>`;
   }
 
   function listHtml(list, p, k, go, now, inside) {
     const rows = [];
     // 動いて いる 間は「ここに 入れる」を たたんで、プログラムだけを 見せる
-    const open = mode === "edit" || !list.length;
+    const open = mode === "edit";
     const slot = i => {
       if (!open) return "";
       const on = at.p === p && at.k === k && at.i === i, label = p ? t("cl_putIn", k === "b" ? tm("cl_b_else") : nameOf(find(prog, p))) : t("cl_putEnd");
@@ -435,7 +449,7 @@ export function createCode(game) {
     if (mode === "run") return button("pause", "cl_pause", "is-main") + speed;
     if (mode === "pause") return button("go", "cl_go", "is-main") + button("step", "cl_step") + button("back", "cl_back");
     if (mode === "end") return plan.end.why === "clean"
-      ? (save.now ? (save.now[0] === "mine" ? button("give", "cl_give", "is-main") : button("rooms", w("rooms"), "is-main")) : beside(1) !== undefined ? button("next", w("nextRoom"), "is-main") : "") + button("again", "cl_again")
+      ? (save.now ? (save.now[0] === "mine" ? button("give", "cl_give", "is-main") : button("rooms", w("rooms"), "is-main")) : beside(1) !== undefined ? button("next", w("nextRoom"), "is-main") : "") + button("again", "cl_again") + button("back", "cl_back")
       : button("back", "cl_fix", "is-main") + button("again", "cl_again");
     return button("start", "cl_start", "is-main" + glow(go?.what === "start"), "3") + button("step", "cl_step") + speed;
   }
@@ -580,8 +594,11 @@ export function createCode(game) {
     if (mode === "edit") guide.style.minHeight = "";
     else if (!tall) tall = guide.offsetHeight;
     if (mode === "edit") tall = 0;
-    else if (innerWidth >= 760) guide.style.minHeight = tall + "px";
+    else if (innerWidth >= 760 && !LOW.matches) guide.style.minHeight = tall + "px";
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
+    // 低い 画面で 文が 長い ときは、下の 段いっぱいに 出す（左に 置くと 絵が つぶれる）
+    root.removeAttribute("data-long");
+    if (LOW.matches && guide.offsetHeight > 108) root.setAttribute("data-long", "");
     fill(q(".cl-ctl"), controls(go));
     if (!making) {
     fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${lookOf(k)}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
@@ -589,8 +606,9 @@ export function createCode(game) {
     view.innerHTML = `<header><h3>${th("cl_prog")}</h3><span class="cl-size">${save.now?.[0] === "mine" ? th("cl_countOnly", size) : th("cl_count", size, s.par)}</span>
       <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>
       <div${mode === "run" ? " inert" : ""}>${listHtml(prog, 0, "a", go, now)}</div>${mode === "edit" && size > 1 && !go ? `<p class="cl-tip">${th("cl_tip")}</p>` : ""}`;
+    if (mode !== "edit") fit(view);
     view.scrollTop = top;
-    const eye = view.querySelector(mode === "end" ? ".is-bad > .cl-head" : now ? ".is-on > .cl-head" : view.querySelector(".cl-list .is-hint") ? ".cl-list .is-hint" : ".cl-slot.is-here");
+    const eye = view.querySelector(mode === "end" ? ":is(.is-bad, .is-bad > .cl-arm) > .cl-head" : now ? ":is(.is-on, .is-on > .cl-arm) > .cl-head" : view.querySelector(".cl-list .is-hint") ? ".cl-list .is-hint" : ".cl-slot.is-here");
     if (eye) show(view, eye);
     }
     const was = q(".cl-sheet") && drawn.get(q(".cl-over"));
@@ -603,6 +621,34 @@ export function createCode(game) {
     }
     focusBack(held);
     follow(go);
+  }
+
+  /**
+   * 動かして いる 間は、プログラム 全部が 一目で 見える 大きさに する（持ち主の 指摘。2027-01-01「動きが 見えなく ない？」）。
+   * 入る いちばん 大きい ものを えらぶ。読めない ほどには 小さく しない（それでも 入らない 長い ものは、いまの 所を 追いかける）
+   */
+  let fitted = "";
+  function fit(view) {
+    const d = document.documentElement, key = [JSON.stringify(prog), view.clientWidth, view.clientHeight, d.dataset.ruby, d.dataset.size, root.lang].join();
+    if (key === fitted) return;
+    fitted = key;
+    // side = 「ちがうなら」の 中身を 横に 置く、two = 長い ものを 2 列に 分ける。はっきり 大きく 見える ときだけ、ふつうの 形から 変える
+    const size = (side, two, least = FIT_MIN - 5) => {
+      root.toggleAttribute("data-side", side);
+      root.toggleAttribute("data-two", two);
+      for (let z = 150; z > least; z -= 5) {
+        root.style.setProperty("--cl-fit", z / 100);
+        root.style.setProperty("--cl-tall", Math.floor((view.clientHeight - 18) * 100 / z) + "px");
+        if (view.scrollHeight <= view.clientHeight + 1 && view.scrollWidth <= view.clientWidth + 1) return z;
+      }
+      return 0;
+    };
+    let best = [false, false], most = size(...best);
+    for (const way of [[true, false], [false, true], [true, true]]) {
+      const z = most < 110 && (!way[1] || prog.length > 1) && size(...way, Math.max(most + 5, FIT_MIN - 5));
+      if (z) { best = way; most = z; }
+    }
+    size(...best);
   }
 
   /** 「光って いる 所を 押そう」と 言うからには、光った 所を かならず 見える 所に 出す（下に 貼り付いた ボタンの かげも よける） */
@@ -639,7 +685,7 @@ export function createCode(game) {
   }
 
   function onClick(event) {
-    const b = event.target.closest("button");
+    const b = event.target.closest("button, [data-pick]");
     if (!b || b.disabled) return;
     const d = b.dataset;
     if (d.jump) { q(`[data-part="${d.jump}"]`).scrollIntoView({ block: "start" }); return; }
@@ -676,6 +722,7 @@ export function createCode(game) {
   function sizeUp() {
     if (!active) return;
     root.style.setProperty("--cl-top", Math.round(root.getBoundingClientRect().top + scrollY) + "px");
+    if (prog && mode !== "edit" && q(".cl-list")) fit(q(".cl-prog"));
   }
 
   /** code = 友だちの リンクに 入って いた 問題 */
@@ -692,6 +739,8 @@ export function createCode(game) {
         root.addEventListener("pointermove", onMove);
         for (const e of ["pointerup", "pointercancel"]) root.addEventListener(e, () => { stroke = null; });
         window.addEventListener("resize", sizeUp);
+        // ふりがな・文字の 大きさを 変えたら、プログラムの 大きさも 決め直す
+        new MutationObserver(sizeUp).observe(document.documentElement, { attributes: true, attributeFilter: ["data-ruby", "data-size"] });
         document.addEventListener("visibilitychange", () => { if (document.hidden && active && mode === "run") { act.pause(); paint(); } });
       }
     }

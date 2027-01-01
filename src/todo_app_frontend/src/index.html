@@ -49,6 +49,10 @@
                 <span class="brand-text" data-t="c_siteName">学習サイト</span>
             </a>
             <div class="header-tools">
+                <!-- ふりがな。日本語のときだけ出す（style.css）。「⋯」には 入れず、いつも 見せる -->
+                <button type="button" id="ruby-toggle" class="icon-btn ruby-btn" data-t-aria="c_ruby" aria-label="ふりがな" aria-pressed="true">
+                    <span class="ruby-btn-yomi" aria-hidden="true">かん</span><span class="ruby-btn-kanji" aria-hidden="true">漢</span>
+                </button>
                 <!-- スマホと、掃除ロボット・野球ロボットでは、ここを「⋯」に たたむ -->
                 <div class="tools-list" id="tools-list">
                 <button type="button" id="sound-toggle" class="icon-btn" data-t-aria="c_sound" aria-label="音">
@@ -56,10 +60,6 @@
                 </button>
                 <button type="button" id="size-toggle" class="icon-btn size-btn" data-t-aria="c_textSize" aria-label="文字の大きさ">
                     <span class="size-small" data-t="c_sizeMark">あ</span><span class="size-large" data-t="c_sizeMark">あ</span>
-                </button>
-                <!-- ふりがな。日本語のときだけ出す（style.css） -->
-                <button type="button" id="ruby-toggle" class="icon-btn ruby-btn" data-t-aria="c_ruby" aria-label="ふりがな" aria-pressed="true">
-                    <span class="ruby-btn-yomi" aria-hidden="true">かん</span><span class="ruby-btn-kanji" aria-hidden="true">漢</span>
                 </button>
                 <button type="button" id="theme-toggle" class="icon-btn" data-t-aria="c_theme" aria-label="theme">
                     <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -123,6 +123,14 @@
                         <span class="pick-note" data-t="c_pickAsobiNote">3才から　さわるだけ</span>
                     </a>
                 </div>
+                <!-- 同じ 作り手の 別の ページ（PLATEAU の 街を 歩く）。ここから 読み込む ものは 無く、押すと 新しい タブで 開く -->
+                <a class="pick-walk" href="https://yasumorishima.github.io/plateau-3d/walk.html" target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 32 32" width="48" height="48" aria-hidden="true">
+                        <circle cx="16" cy="16" r="16" fill="#3f97d6"/><path d="M3 26h4v-6h5v6h3v-9h5v9h3v-5h5v5" fill="none" stroke="#d6ecff" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M5 11q6-5 11 2 5-7 11-2-5-1-11 6-6-7-11-6z" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+                    </svg>
+                    <span><b data-t="c_walk">カモメと歩く街さんぽ</b><small data-t="c_walkNote">横浜の街を3Dで歩く　別のページが開く</small></span>
+                </a>
                 <details class="pick-help">
                     <summary data-t="c_a11yTitle">読み上げ・キーボードで使うとき</summary>
                     <ul class="pick-help-list">

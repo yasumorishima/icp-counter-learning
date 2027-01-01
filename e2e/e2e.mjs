@@ -111,9 +111,11 @@ await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
   await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
   const kept = await p.evaluate(() => {
     const d = document.documentElement;
-    return [d.lang, d.dataset.theme, d.dataset.ruby, ...["lang", "theme", "ruby"].map(k => localStorage.getItem("site." + k))].join(" ");
+    return [d.lang, d.dataset.theme, ...["lang", "theme"].map(k => localStorage.getItem("site." + k))].join(" ");
   });
-  check("settings saved under the old site name are carried over", kept === "ja dark off ja dark off", kept);
+  check("settings saved under the old site name are carried over", kept === "ja dark ja dark", kept);
+  // ふりがなは わざと 引きつがない。ボタンが「⋯」の 中に かくれて いた ころに 消して、もどせなく なった 端末が あった（2027-01-01）
+  check("readings that were switched off behind the hidden button come back once", (await p.getAttribute("html", "data-ruby")) === "on" && (await p.locator("#ruby-toggle").isVisible()));
   await old.close();
 }
 
@@ -2070,6 +2072,10 @@ for (const [file, want, ends] of [
   check("the diary link opens in a new tab without handing over this page",
     (await diary.getAttribute("target")) === "_blank" && /noopener/.test(await diary.getAttribute("rel") || ""));
   const diaryText = await diary.textContent();
+  const walk = kp.locator("#view-pick a.pick-walk");
+  check("the top screen links to the walk around the city, in a new tab",
+    (await walk.getAttribute("href")) === "https://yasumorishima.github.io/plateau-3d/walk.html"
+    && (await walk.getAttribute("target")) === "_blank" && /noopener/.test(await walk.getAttribute("rel") || ""));
   // アクセス解析は 本番の ホストだけ。CI の ホストでは Google へ 1 本も 出さない
   const gaHits = [];
   kp.on("request", r => { if (/googletagmanager|google-analytics/.test(r.url())) gaHits.push(r.url()); });
@@ -3541,6 +3547,7 @@ check("opening the same season again lays it out the same way",
       const { context, page: p } = await open(1180, 820, { at: stage, speed: 1 });
       const spot = () => settled(p.locator(`#ball-body [data-w="${who}"]`));
       for (const k of keys) {
+        if (await p.locator('#ball-body [data-act="back"]').count()) await press(p, "back"); // 動かした あとの「全部消す」は、組む 画面に もどって から
         if (await p.locator("#ball-body .cl-block").count()) await press(p, "clear");
         const label = await words(p, `#ball-body [data-add="${k}"]`), was = await spot();
         await add(p, k);
@@ -3606,6 +3613,35 @@ check("opening the same season again lays it out the same way",
     const see = await p.evaluate(() => [".cl-tabs", ".cl-room", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl"].filter(q => { const r = document.querySelector("#ball-body " + q).getBoundingClientRect(); return !(r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth); }));
     check(`on ${name}, the ${at > 5 ? "batting" : "fielding"} picture, the blocks, the program and the buttons fit on one screen`, see.length === 0, see.join());
     await context.close();
+  }
+
+  // 持ち主の タブレット（8 インチを 横に。ブラウザの 帯を ひくと 縦は 415px）。スタートが 画面の 外に あり、ボタンの 字が 重なって いた（2027-01-01）
+  {
+    const { PLAYS: ALL } = await import("../src/todo_app_frontend/src/ball-plays.mjs");
+    const { build } = await import("../src/todo_app_frontend/src/code-engine.mjs");
+    const { pack } = await import("../src/todo_app_frontend/src/make-sets.mjs");
+    const best = id => ALL.find(x => x.id === id).best, code = pack("b", [{ pitch: "222222", gap: "L" }, { pitch: "2222", gap: "R" }], 9);
+    const own = { now: ["mine", 0], mine: [{ code, prog: build(best("speed")) }] };
+    const inView = qs => qs.filter(q => { const r = document.querySelector("#ball-body " + q).getBoundingClientRect(); return !(r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth); });
+    const wrong = [], spill = [], cut = [];
+    for (const [w, h] of [[960, 415], [1180, 740], [820, 1106]]) for (const [id, was] of [["own", own], ...["aim", "master", "bmaster"].map(id => [id, { at: ALL.findIndex(x => x.id === id), prog: { [id]: build(best(id)) } }])]) {
+      const { context, page: p } = await open(w, h, { ...was, speed: 1 }), here = `${id} ${w}`;
+      wrong.push(...(await p.evaluate(inView, [".cl-tabs", ".cl-top", ".cl-stage", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl"])).map(x => here + x));
+      spill.push(...(await p.evaluate(() => [...document.querySelectorAll("#ball-body :is(.cl-top, .cl-tabs, .cl-ctl, .cl-tidy) .cl-btn")].filter(b => {
+        const range = document.createRange(); range.selectNodeContents(b);
+        const t = range.getBoundingClientRect(), r = b.getBoundingClientRect();
+        return t.left < r.left - 1 || t.right > r.right + 1;
+      }).map(b => b.textContent))).map(x => here + x));
+      await press(p, "start");
+      await p.waitForSelector("#ball-body .cl-block.is-on");
+      wrong.push(...(await p.evaluate(inView, [".cl-stage", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on .cl-main"])).map(x => `${here} running ${x}`));
+      // 動いて いる 間は、プログラム 全部が スクロール なしで 見える
+      if (await p.locator("#ball-body .cl-prog").evaluate(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) cut.push(here);
+      await context.close();
+    }
+    check("on a low tablet and on taller ones, everything from the picture to the start button is on one screen", !wrong.length, wrong.join(" / "));
+    check("no button label runs out of its button", !spill.length, spill.join(" / "));
+    check("while it runs, the whole program is in view at once", !cut.length, cut.join(" / "));
   }
 
   // はじめての 子: 光って いる 所を 押して いくだけで、守備も バッティングも できる
@@ -3708,7 +3744,7 @@ check("opening the same season again lays it out the same way",
   await press(sp, "answer");
   await press(sp, "start");
   await sp.waitForTimeout(1500);
-  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on > .cl-head"].filter(q => { const e = document.querySelector("#ball-body " + q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
+  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on .cl-main"].filter(q => { const e = document.querySelector("#ball-body " + q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
   check("on a phone the field, the program and the buttons are all in view while it runs", out.length === 0, out.join());
   await sp.evaluate(() => { location.hash = "#/program"; });
   await sp.waitForTimeout(300);
@@ -3938,7 +3974,7 @@ check("opening the same season again lays it out the same way",
   await sp.evaluate(() => window.scrollTo(0, 400));
   await press(sp, "start");
   await sp.waitForTimeout(1500);
-  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on > .cl-head"].filter(q => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
+  const out = await sp.evaluate(() => [".cl-room", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on .cl-main"].filter(q => { const e = document.querySelector(q), r = e?.getBoundingClientRect(); return e && !(r.top >= 0 && r.bottom <= innerHeight); }));
   check("on a phone the room, the program and the buttons are all in view while it runs", out.length === 0, out.join());
   // ほかの 画面へ 行って もどると、止まって 待つ
   await sp.evaluate(() => { location.hash = "#/program"; });
