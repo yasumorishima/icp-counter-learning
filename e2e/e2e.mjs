@@ -3701,12 +3701,13 @@ check("opening the same season again lays it out the same way",
       await lp.waitForSelector('#ball-body[data-mode="end"]', { timeout: 20000 });
       return [await words(lp), await lp.evaluate(() => window.said.filter(x => /[a-z]_[a-z]/.test(x)).length)];
     };
-    const good = await play("left", "catch", "to2", "to1"), order = await play("left", "catch", "to1", "to2"), none = await play("left", "catch", "toH");
+    const good = await play("left", "catch", "to2", "to1"), order = await play("left", "catch", "to1", "to2"), edge = await lp.evaluate(() => innerWidth - document.querySelector("#ball-body .cl-prog").getBoundingClientRect().right), none = await play("left", "catch", "toH");
     check("throwing to second and on to first gets two outs, and a wrong base is explained", good[0].includes("できた") && order[0].includes("いちばん前") && none[0].includes("走っているランナーはいない"), [good, order, none].join(" / "));
     await press(lp, "rooms");
     await lp.locator(`#ball-body [data-room="${PLAYS.indexOf("triple")}"]`).click();
     const three = await play("left", "catch", "to3", "to2", "to1"), back = await play("left", "catch", "to3", "to1", "to2");
     check("a triple play gets three outs from the front, and the order is explained", three[0].includes("できた") && back[0].includes("前から順に"), [three, back].join(" / "));
+    check("the program fills the width after a mistake on a low tablet", edge < 40, String(edge));
     check("no raw word key flashes when a move fails", three[1] + back[1] + good[1] + order[1] + none[1] === 0);
     await context.close();
   }
