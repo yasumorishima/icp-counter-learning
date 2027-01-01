@@ -2526,6 +2526,13 @@ body:not(.on-pick) { padding-bottom: 24px; }
 .cl-head { position: relative; display: flex; align-items: center; gap: 4px; flex: none; width: fit-content; }
 .cl .cl-main { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 3px 13px 3px 7px; border-radius: 12px; background: var(--c); color: var(--cl-on); font-size: 1rem; text-align: start; }
 .cl-main svg, .cl-del svg { width: 20px; height: 20px; }
+/* 長押しして 横へ 動かすと 消える。縦の 動きは 欄を 動かす ほうに のこす */
+button.cl-main { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cl-block.is-held { position: relative; z-index: 3; opacity: 0.92; filter: drop-shadow(0 6px 10px rgb(20 20 50 / 0.35)); }
+.cl-block.is-going { opacity: 0.55; }
+.cl-block.is-going .cl-main { background: #c0271c; color: #fff; }
+.cl .cl-swipe { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; margin: 0; padding-top: 0.5em; border-radius: 10px; background: var(--cl-ink); color: var(--cl-paper); font-weight: 800; font-size: calc(0.95rem * var(--u, 1)); line-height: 1.5; pointer-events: none; }
+.cl .cl-swipe.is-going { background: #c0271c; color: #fff; }
 .cl-word { white-space: nowrap; }
 .cl-main::before { content: attr(data-no); flex: none; display: grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 0.2em; border-radius: 1em; background: #fff; color: #2a2745; font-size: 0.82em; font-weight: 900; line-height: 1; }
 /* 中に 入った もの */

@@ -100,6 +100,8 @@ check("新しい ブロックも のこした ものから 読み直せる", (()
 
 // のこした ものの 読み直し
 check("読み直しても 同じ プログラム", JSON.stringify(safe(build(ROOMS[6].best))) === JSON.stringify(build(ROOMS[6].best)));
+const deep = Array.from({ length: 20 }).reduce(a => [["repeat", 2, a]], ["fwd"]);
+check("深い 入れ子も 消えずに のこる", JSON.stringify(reread(build(deep), ["fwd", "repeat"])) === JSON.stringify(build(deep)));
 for (const x of [null, "x", [{ t: "zzz" }], [{ t: "repeat", n: 99, a: [] }], [{ t: "repeat", n: 2 }], [{ t: "if", c: "q", a: [], b: [] }], Array(50).fill({ t: "fwd" })]) check("おかしな 記録は 使わない", safe(x) === null, JSON.stringify(x));
 
 // でたらめな プログラムでも かならず 終わる

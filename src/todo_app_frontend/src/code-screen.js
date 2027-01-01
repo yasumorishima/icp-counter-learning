@@ -200,6 +200,7 @@ export function createCode(game) {
   function take(code) {
     const got = unpack(code);
     if (!ready(got) || !game.maker.kinds.includes(got.kind)) { note = "cl_giftBad"; return; }
+    putAway();
     let i = save.gift.findIndex(x => x.code === code);
     if (i < 0) { if (save.gift.length >= KEEP) save.gift.shift(); i = save.gift.push({ code, prog: [], best: 0 }) - 1; }
     openOwn("gift", i);
@@ -240,7 +241,7 @@ export function createCode(game) {
 
   /** プログラムを 変える 前に 呼ぶ。動かした 後なら 部屋も はじめに もどす */
   function edit() {
-    past.push(JSON.stringify([prog, at]));
+    past.push(JSON.stringify([prog, at, !!save.seen[stage().id]]));
     if (past.length > 60) past.shift();
     note = ""; miss = null;
     delete save.seen[stage().id];
@@ -282,8 +283,13 @@ export function createCode(game) {
 
   function undo() {
     if (!past.length) return;
-    [prog, at] = JSON.parse(past.pop());
-    picked = 0; note = "";
+    // 「答えを見た」の しるしも いっしょに もどす（答えの ままで 星が 付いたり、自分で 組んだのに 付かなかったり した）
+    let shownAnswer;
+    [prog, at, shownAnswer] = JSON.parse(past.pop());
+    if (shownAnswer) save.seen[stage().id] = true; else delete save.seen[stage().id];
+    // 答えを 見た ときに 番号が 小さく もどって いる。そのまま 足すと 同じ 番号の ブロックが 2 つ できて、ちがう ほうが 消えた
+    nextId = Math.max(nextId, 1 + Math.max(0, ...ids(prog)));
+    picked = 0; note = ""; miss = null;
     rewind();
   }
 
@@ -340,7 +346,7 @@ export function createCode(game) {
     start() { picked = 0; hint = 0; if (begin()) { mode = "run"; note = ""; paint(); timer = setTimeout(tick, 260); return; } },
     step() { picked = 0; hint = 0; if (begin()) { mode = "pause"; note = ""; forward(); } },
     pause() { clearTimeout(timer); mode = "pause"; },
-    go() { mode = "run"; paint(); timer = setTimeout(tick, 120); },
+    go() { clearTimeout(timer); mode = "run"; paint(); timer = setTimeout(tick, 120); },
     back() {
       // しくじった 所と わけは、つぎに 組みかえるまで のこす（もどした とたんに 消えると、どこを 直すのか 分からない）
       const e = mode === "end" && plan.end.why !== "clean" && plan.end.id ? plan.end : null;
@@ -353,8 +359,8 @@ export function createCode(game) {
     speed() { save.speed = SPEEDS[(SPEEDS.indexOf(save.speed) + 1) % SPEEDS.length]; store(); },
     prev() { openRoom(beside(-1)); },
     next() { openRoom(beside(1)); },
-    rooms() { putAway(); sheet = "rooms"; },
-    tab(g) { if (stage().group !== g || save.now) openRoom(ROOMS.findIndex(s => s.group === g && !save.best[s.id]) + 1 ? ROOMS.findIndex(s => s.group === g && !save.best[s.id]) : ROOMS.findIndex(s => s.group === g)); },
+    rooms() { if (mode === "run") act.pause(); putAway(); sheet = "rooms"; },
+    tab(g) { putAway(); if (stage().group !== g || save.now) openRoom(ROOMS.findIndex(s => s.group === g && !save.best[s.id]) + 1 ? ROOMS.findIndex(s => s.group === g && !save.best[s.id]) : ROOMS.findIndex(s => s.group === g)); },
     close,
     make() { if (mode === "run") act.pause(); makeNew(); },
     change() { openMaker(save.now[1]); },
@@ -594,6 +600,62 @@ const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
     change(game.maker.paint(making.kind, making.sets[making.cur], ...c, stroke.tool));
     paint();
   }
+  // --- 長押しして 横へ 動かすと 消える（持ち主の 依頼。2027-01-01）----------------------------
+  /** つかんで いる ブロック { id, el, x, y, pointer, timer, on: つかんだ, go: はなすと 消える } */
+  let grab = null, quiet = 0;
+  /** つかむまでの 長さ・消えるまでの 横の 長さ */
+  const HOLD = 350, AWAY = 72;
+
+  function onGrab(event) {
+    const main = event.target.closest("button.cl-main[data-pick]");
+    // 2 本目の 指が 来たら やめる
+    if (grab) { letGo(); return; }
+    if (!main || making || sheet || mode !== "edit" || event.button) return;
+    const { pointerId } = event;
+    grab = { id: Number(main.dataset.pick), el: main.closest(".cl-block"), x: event.clientX, y: event.clientY, pointer: pointerId, on: false, go: false };
+    grab.timer = setTimeout(() => {
+      if (!grab.el.isConnected) { grab = null; return; }
+      grab.on = true;
+      main.setPointerCapture(pointerId);
+      grab.el.classList.add("is-held");
+      q(".cl-prog > header").insertAdjacentHTML("beforeend", `<p class="cl-swipe" role="status">${th("cl_swipe")}</p>`);
+    }, HOLD);
+  }
+  function onSwipe(event) {
+    if (!grab || event.pointerId !== grab.pointer) return;
+    const dx = event.clientX - grab.x, dy = event.clientY - grab.y;
+    // つかむ 前に 動いたら、欄を 動かして いる
+    if (!grab.on) { if (Math.hypot(dx, dy) > 10) letGo(); return; }
+    if (!grab.el.isConnected) { letGo(); return; }
+    grab.moved = grab.moved || Math.abs(dx) > 10;
+    grab.el.style.transform = `translateX(${dx}px)`;
+    const go = Math.abs(dx) >= AWAY;
+    if (go === grab.go) return;
+    grab.go = go;
+    grab.el.classList.toggle("is-going", go);
+    const say = q(".cl-swipe");
+    if (say) { say.innerHTML = th(go ? "cl_swipeGo" : "cl_swipe"); say.classList.toggle("is-going", go); }
+  }
+  /** はなした。もどしたい ときは、動かす 前の 所へ もどして はなす */
+  function onDrop(event) {
+    if (!grab || event.pointerId !== grab.pointer) return;
+    const { id, go, moved } = grab, out = event.type === "pointerup" && go && mode === "edit" && find(prog, id);
+    letGo();
+    if (moved) quiet = event.timeStamp; // すぐ 後に 来る「押した」で、ブロックを 選ばない
+    if (!out) return;
+    remove(id);
+    store();
+    paint();
+  }
+  function letGo() {
+    if (!grab) return;
+    clearTimeout(grab.timer);
+    grab.el.classList.remove("is-held", "is-going");
+    grab.el.style.transform = "";
+    q(".cl-swipe")?.remove();
+    grab = null;
+  }
+
   function onKey(event) {
     if (event.key === "Escape" && sheet) { close(); paint(); q(".cl-name").focus(); return; }
     if (!making || !event.target.closest(".cl-pic")) return;
@@ -793,6 +855,7 @@ const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
   }
 
   function onClick(event) {
+    if (quiet && event.detail && event.timeStamp - quiet < 80) { quiet = 0; return; }
     const b = event.target.closest("button, [data-pick]");
     if (!b || b.disabled) return;
     const d = b.dataset;
@@ -846,6 +909,12 @@ const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
         root.addEventListener("keydown", onKey);
         root.addEventListener("pointerdown", onDown);
         root.addEventListener("pointermove", onMove);
+        root.addEventListener("pointerdown", onGrab);
+        root.addEventListener("pointermove", onSwipe);
+        for (const e of ["pointerup", "pointercancel"]) root.addEventListener(e, onDrop);
+        // つかんで いる 間は、欄を 動かさない・長押しの メニューを 出さない
+        root.addEventListener("touchmove", e => { if (grab?.on && e.cancelable) e.preventDefault(); }, { passive: false });
+        root.addEventListener("contextmenu", e => { if (e.target.closest(".cl-main")) e.preventDefault(); });
         for (const e of ["pointerup", "pointercancel"]) root.addEventListener(e, () => { stroke = null; });
         window.addEventListener("resize", sizeUp);
         // ふりがな・文字の 大きさを 変えたら、プログラムの 大きさも 決め直す
@@ -862,6 +931,7 @@ const head = `<div class="cl-head">${before}${main}${times}${says}</div>`;
   /** ほかの 画面へ 移ったら 止める。もどると 同じ 所で 止まって 待つ */
   function stop() {
     if (!active) return;
+    letGo();
     clearTimeout(timer);
     if (mode === "run") act.pause();
     active = false;

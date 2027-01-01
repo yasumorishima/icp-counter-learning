@@ -158,7 +158,7 @@ export const keyOf = b => (ASKS.includes(b.t) ? b.t + "-" + b.c : b.t);
 
 /** 端末に のこした ものを 読み直す。おかしな ものが 1 つでも あれば 捨てる。keys = その 遊びに ある ブロック */
 export function safe(list, keys, next = { id: 1 }, depth = 0) {
-  if (!Array.isArray(list) || depth > 12) return null;
+  if (!Array.isArray(list) || depth > MAX_BLOCKS) return null;
   const out = [];
   for (const b of list) {
     if (!b || !keys.includes(keyOf(b)) || next.id > MAX_BLOCKS) return null;
