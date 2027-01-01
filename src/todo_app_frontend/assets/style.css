@@ -774,6 +774,8 @@ input[readonly] { color: var(--muted); }
 .choice:hover { border-color: var(--grape); }
 
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+/* button は そのままだと 別の 書体（Arial など）に なる */
+.unit-card, .grade-tab, .cat-tab, .pad, .choice, .person-use, .variant, .weak-card, .daily-card, .time-card, .who-pick { font-family: inherit; }
 .pad {
   min-height: 64px; border-radius: 18px; border: 3px solid var(--line-strong);
   background: var(--card); font-size: 1.6rem; font-weight: 900; cursor: pointer; color: var(--ink);
@@ -3154,4 +3156,185 @@ body:not(.on-pick) { padding-bottom: 24px; }
   #view-pick .pick-koma { width: 58px; height: 64px; font-size: 1.7rem; }
   #view-pick .pick-toy::before { zoom: 1; }
   #view-pick .pick-name { font-size: 1.2rem; }
+}
+
+/* 低い 横長の 画面で、する ことを 1 画面に 入れる（持ち主の 依頼。2027-01-01。掃除・野球・しかけ作りは 上の 決まり） */
+@media (min-width: 900px) and (max-height: 560px) and (orientation: landscape) {
+  body:not(.on-pick) { padding-bottom: 8px; }
+  .wrap { max-width: 1080px; }
+  .site-header { padding: 4px 0; }
+
+  /* 問題: 「答える」まで。まちがえた ときは「こう解くよ」まで（3 秒で 次へ 行くので、下に かくれると 読めない） */
+  #view-quiz { gap: 6px 18px; }
+  #view-quiz .quiz-card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: calc(100svh - 118px); padding: 8px 20px; }
+  #view-quiz .quiz-answer { width: 100%; }
+  #view-quiz .quiz-card > p { max-width: 100%; }
+  #view-quiz .quiz-text.is-long { font-size: 1.45rem; }
+  .quiz-card:has(.is-word) .quiz-text { margin: 4px 0; font-size: 1.15rem; line-height: 1.95; }
+  .quiz-card:has(.is-word) .quiz-answer { min-height: 60px; padding-block: 2px; }
+  .quiz-card:has(.is-word) .quiz-unit { padding-block: 2px; }
+  #view-quiz .keypad { gap: 6px; }
+  #view-quiz .pad { min-height: max(44px, calc((100svh - 142px) / 5)); }
+  #view-quiz .quiz-choices { gap: 8px; }
+  #view-quiz .quiz-choices .choice { min-height: max(44px, calc((100svh - 144px) / 4)); }
+  .quiz-card:has(#quiz-clock:not(.is-hidden)) .quiz-text { margin: 2px 0; font-size: 1.5rem; }
+  .quiz-card .quiz-clock { margin: 2px auto; }
+  .quiz-card:is(:has(#quiz-clock:not(.is-hidden)), :has(#quiz-why:not(.is-hidden)), :has(.quiz-feedback.is-ng)) :is(.quiz-unit, .quiz-hint) { display: none; }
+  .quiz-card:has(#quiz-clock:not(.is-hidden)) .quiz-feedback { min-height: 1.9em; margin: 0; }
+  .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-text { margin: 0; font-size: 1.9rem; }
+  .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-text.is-word { font-size: 1.12rem; line-height: 1.75; }
+  .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-answer { min-height: 52px; padding: 0 16px; font-size: 1.9rem; line-height: 1.3; }
+  .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-feedback { min-height: 0; }
+  .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-why { margin-top: 6px; padding: 4px 14px; font-size: 1.08rem; }
+
+  /* 結果: 「ほかの 問題」まで */
+  #view-result .panel { margin: 0; padding: 12px 24px 18px; }
+  #view-result :is(.lede, .result-score) { margin: 0; }
+  .result-actions { flex-direction: row; justify-content: center; gap: 16px; margin-top: 10px; }
+
+  /* 遊び: もどる・題・進み具合を 1 段に して、残りを 全部 遊ぶ 所に */
+  #asobi-body:has(.as-stage) { --as-h: calc(100svh - 116px); display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 6px 18px; align-items: center; }
+  #asobi-body:has(.as-voice-note:not(:empty)) { --as-h: calc(100svh - 152px); }
+  #asobi-body :is(.as-bar, .as-title, .as-count, .as-voice-note) { margin: 0; }
+  #asobi-body .as-title { font-size: 1.25rem; }
+  #asobi-body > :is(.as-stage, .as-voice-note) { grid-column: 1 / -1; }
+  .as-sky, .as-tank, .as-pad { height: var(--as-h); }
+  .as-holes { --k: 1.35; height: var(--as-h); min-height: 0; padding: 10px; gap: 8px; }
+  .as-holes .as-hole { min-height: 0; }
+  .as-words { height: var(--as-h); padding: 10px; }
+  .as-word { min-height: 0; align-content: center; }
+  .as-word .as-illust { width: 130px; height: 130px; }
+  /* お絵かきの 色は 右に */
+  .as-stage:has(.as-tools) { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 14px; }
+  .as-tools { margin: 0; align-content: center; }
+  /* 音は 木琴の ように、縦の 板を 横に ならべる */
+  .as-keys { flex-direction: row; align-items: center; gap: 10px; height: var(--as-h); min-height: 0; padding: 12px 16px; }
+  .as-key { width: auto !important; height: 100%; }
+  .as-key:nth-child(2) { height: 94%; } .as-key:nth-child(3) { height: 88%; } .as-key:nth-child(4) { height: 82%; }
+  .as-key:nth-child(5) { height: 76%; } .as-key:nth-child(6) { height: 70%; }
+  /* 遊びの 入口: 6 つ とも */
+  .as-hub-head { display: flex; align-items: baseline; justify-content: center; gap: 24px; margin: 0 0 6px; }
+  .as-hub-head .as-title { margin: 0; font-size: 1.3rem; }
+  .as-hub-head .lede { margin: 0; font-size: 0.95rem; }
+  .as-grid { gap: 10px; }
+  .as-game { display: grid; grid-template: 1fr 1fr / 104px minmax(0, 1fr); gap: 0 12px; height: calc((100svh - 126px) / 2); padding: 6px 12px; }
+  .as-game .as-art { grid-row: span 2; height: auto; }
+  .as-game .as-art .as-illust { width: 102px; height: 102px; }
+  .as-game .as-art .as-hole-mini { zoom: 1.35; }
+  .as-game .as-art .as-balloon-mini { zoom: 1.15; }
+  .as-game-name { align-self: end; font-size: 1.3rem; }
+  .as-game-note { align-self: start; text-align: start; font-size: 0.84rem; line-height: 1.7; }
+
+  /* ドリルの 入口: 名前と レベル、計算と 学年を それぞれ 1 段に して、単元まで */
+  #view-drill:not(.is-hidden) { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 6px; align-items: center; }
+  #view-drill > *, #drill-main > * { grid-column: 1 / -1; }
+  .drill-top, #drill-main:not(.is-hidden) { display: contents; }
+  .who { grid-area: 1 / 1 / 2 / 12; min-width: 0; max-width: 100%; flex-wrap: nowrap; padding: 0 6px; }
+  .who-face { width: 46px; height: 46px; border-radius: 14px; }
+  .who-text:lang(ja) { gap: 0; }
+  .who-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+  .who-streak { line-height: 1.7; white-space: nowrap; }
+  .who-caret:lang(ja) { flex: none; white-space: nowrap; }
+  .who-caret:lang(en) { flex: 0 1 8em; line-height: 1.3; }
+  #drill-main > .level-row { grid-area: 1 / 12 / 2 / 19; margin: 0; min-width: 0; }
+  .level-bar { min-width: 0; }
+  .level-row > :is(.level-rank, .level-need) { flex: none; white-space: nowrap; }
+  .who-right { grid-area: 1 / 19 / 2 / -1; justify-content: flex-end; }
+  #who-panel { grid-row: 2; }
+  #who-empty { grid-row: 3; }
+  #drill-main > .cat-tabs { grid-area: 4 / 1 / 5 / 9; margin: 0; }
+  #drill-main > .grade-tabs { grid-area: 4 / 9 / 5 / -1; margin: 0; }
+  .grade-tab, .cat-tab { min-height: 46px; border-radius: 14px; }
+  #drill-main > .unit-grid { grid-row: 5; gap: 8px; grid-auto-rows: minmax(max-content, calc((100svh - 197px) / 2)); }
+  .unit-card { min-height: 0; padding: 6px 14px; gap: 2px; justify-content: center; }
+  #drill-main > .weak-row { grid-row: 6; }
+  #drill-main > .drill-extra { grid-row: 7; }
+
+  /* 立体: 左に 形、右に 押す 所 */
+  .solid-panel { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 6px 22px; margin: 0; padding: 14px 20px 12px; }
+  .solid-panel > .solid-top { grid-area: 1 / 1; margin: 0; }
+  .solid-panel > .solid-seg { grid-area: 1 / 1; justify-self: end; margin: 0; }
+  .solid-panel > .solid-canvas { grid-area: 2 / 1; height: calc(100svh - 192px); min-height: 0; }
+  .solid-panel > .solid-hint { grid-area: 2 / 1; align-self: end; justify-self: start; margin: 0 0 4px 12px; font-size: 0.82rem; pointer-events: none; }
+  .solid-panel > :is(#solid-shape-box, #solid-volume-box) { grid-area: 1 / 2 / 5 / 3; align-self: start; }
+  .solid-panel > .solid-turns { grid-area: 3 / 1; margin: 0; flex-wrap: nowrap; gap: 6px; }
+  .solid-turns .btn-ghost { min-width: 0; white-space: nowrap; }
+  .solid-turns #solid-reset { flex-basis: auto; }
+  .solid-top .panel-title { font-size: 1.3rem; white-space: nowrap; }
+  .solid-panel > .solid-seg { flex-wrap: nowrap; gap: 6px; }
+  .solid-panel > .solid-seg .seg-btn { padding-inline: 12px; white-space: nowrap; }
+  /* 英語は ことばが 長い */
+  html[lang="en"] .solid-top .panel-title { font-size: 1.05rem; }
+  html[lang="en"] .solid-panel .seg-btn { padding-inline: 8px; font-size: 0.84rem; letter-spacing: 0; }
+  html[lang="en"] .solid-answer { font-size: 1rem; }
+  .solid-panel .cta { min-height: 46px; padding: 0.4em 1em; }
+  #solid-volume-box :is(.solid-step, input) { min-height: 44px; height: 44px; }
+  #solid-shape-box .solid-seg { flex-wrap: nowrap; gap: 6px; margin: 2px 0 8px; }
+  #solid-shape-box .seg-btn { flex: 1 1 auto; padding-inline: 6px; white-space: nowrap; }
+  .solid-text { line-height: 1.9; }
+  .solid-put { grid-template-columns: 6.6em 48px minmax(0, 1fr) 48px; gap: 4px 10px; }
+  .solid-put .solid-size-name { grid-column: auto; line-height: 1.85; font-size: 0.9rem; }
+  .solid-size { margin-top: 0; }
+  #solid-volume-box > .solid-sizes { margin-top: 5px; padding-top: 0; }
+  #solid-volume-box > .solid-sum { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 4px 0 0; padding: 0 12px; font-size: 0.86rem; }
+  #solid-volume-box .solid-sum p { line-height: 1.9; }
+  #solid-volume-box :is(.solid-sum p, .solid-size-name):lang(en) { line-height: 1.45; }
+
+  /* 空: 空を 左、時間の つまみを 右に。続きは 右の 中だけが 動く */
+  #view-sky:not(.is-hidden) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+  .sky-canvas { height: calc(100svh - 68px); min-height: 0; }
+  .sky-panel { height: calc(100svh - 68px); margin: 0; padding: 16px 16px 12px; overflow-y: auto; }
+  .sky-panel .sky-row { margin-bottom: 4px; }
+  .sky-panel .sky-slider { margin: 0; }
+  #sky-now { min-width: 96px; min-height: 44px; padding: 0.35em 1em; }
+  .sky-label { margin: 8px 0 4px; }
+  #sky-date { width: 100%; height: 46px; min-height: 46px; padding-block: 4px; }
+
+  /* 将棋（盤の 大きさは shogi.js の sizeBoard） */
+  #shogi-setup:not(.is-hidden) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; align-items: center; margin: 0; padding: 20px 28px; text-align: start; }
+  #shogi-setup > * { grid-column: 1 / -1; margin: 0; }
+  #shogi-setup > :is(.panel-title, .shogi-field-label) { grid-column: 1; }
+  #shogi-setup > .panel-title { font-size: 1.3rem; letter-spacing: 0.02em; color: var(--ink); }
+  #shogi-setup > :is(.lede, .shogi-seg, .cta) { grid-column: 2; }
+  #shogi-setup .shogi-seg { flex-wrap: nowrap; }
+  #shogi-setup .shogi-seg-btn { flex: 1 1 0; }
+  #shogi-play { gap: 0 24px; }
+  #shogi-play .shogi-bar { margin: 0; flex-wrap: nowrap; }
+  #view-shogi .btn-ghost { min-height: 46px; }
+  #shogi-play .hand-row { min-height: 50px; margin: 5px 0; padding: 2px 10px; }
+  #shogi-play .shogi-status { margin: 4px 0 0; }
+  #shogi-play .shogi-help { margin: 0 0 6px; }
+
+  /* 名前を 決める */
+  #who-empty:not(.is-hidden) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; margin: 0; padding: 22px 28px 20px; }
+  #who-empty :is(.panel-title, .lede) { margin: 0; }
+  #who-empty .face-row { flex: 1 1 100%; margin: 0; }
+  #who-empty #who-input { flex: 1 1 320px; width: auto; margin: 0; }
+
+  /* 自由に 作る: 始める 前は、何年生かの ボタンまで。案内と 作る 間は 文が 全部 見える 大きさ、自分で 作る ときは 前の まま */
+  .pg[data-guide]:not(.is-big) .pg-stagebox { width: 60%; margin-inline: auto; }
+  .pg:is([data-guide="show"], [data-guide="intro"], [data-guide="ask"], [data-guide="end"]):not(.is-big) .pg-stagebox { width: 56%; margin-inline: auto; }
+  .pg:not(.is-big) .pg-guide { padding: 6px 12px; gap: 6px; }
+  .pg:not(.is-big) .pg-guide-text p { line-height: 1.7; font-size: 1.02rem; }
+
+  /* 掃除・野球ロボット: ふりがなが 枠に 重ならない ように */
+  .cl[data-mode="edit"]:not([data-make]) .cl-guide { padding-top: 7px; }
+  .cl[data-mode="edit"]:not([data-make]) .cl-shelf { padding-top: 6px; }
+
+  /* 文字を 大きく しても、問題・答え・わけは 1 画面に */
+  html:is([data-size="l"], [data-size="xl"]) {
+    .quiz-unit { display: none; }
+    #view-quiz .quiz-answer { min-height: 56px; padding-block: 0; font-size: 2rem; line-height: 1.3; }
+    .quiz-card .quiz-text.is-word { font-size: 1.1rem; line-height: 1.85; }
+    .quiz-card:has(#quiz-why:not(.is-hidden)) .quiz-text.is-word { font-size: 0.95rem; }
+    .quiz-card .quiz-clock { zoom: 0.84; }
+    .solid-panel { padding-block: 8px; }
+    .solid-panel > .solid-canvas { height: calc(100svh - 200px); }
+    .pg:not(.is-big) .pg-guide-text p { font-size: 0.84rem; line-height: 1.75; }
+    #drill-main > .unit-grid { grid-auto-rows: auto; }
+    .unit-card { padding-block: 1px; gap: 0; }
+    #solid-volume-box .solid-size-name { line-height: 1.6; }
+    #solid-volume-box > .solid-sizes { margin-top: 2px; }
+    .level-bar { display: none; }
+  }
 }

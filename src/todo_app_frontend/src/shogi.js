@@ -247,6 +247,7 @@ function targetMap() {
 }
 
 const ACROSS = window.matchMedia("(min-width: 900px) and (orientation: landscape)");
+const LOW = window.matchMedia("(max-height: 560px)"); // 低い 横長（8 インチの タブレット）。style.css で 上の 帯を つめて いる
 
 /**
  * 盤の 幅を 9 の倍数の 整数に そろえる。
@@ -263,7 +264,7 @@ function sizeBoard() {
   const outer = across ? $("shogi-play").clientWidth - 300 : holder && holder.clientWidth ? holder.clientWidth : window.innerWidth;
   const side = (ranks ? Math.ceil(ranks.getBoundingClientRect().width) : 12) + 4 + 8;
   // 大きい 画面では 盤も 大きく。上下の 持ち駒と ボタンが 1 画面に 残る ぶんまで
-  const room = Math.min(outer - side, across ? Math.max(260, Math.min(648, window.innerHeight - 130)) : Math.max(430, Math.min(648, window.innerHeight - 470)));
+  const room = Math.min(outer - side, across ? Math.max(260, Math.min(648, window.innerHeight - (LOW.matches ? 100 : 130))) : Math.max(430, Math.min(648, window.innerHeight - 470)));
   const cell = Math.max(20, Math.floor(room / 9));
   board.style.width = cell * 9 + "px";
   board.style.height = cell * 9 + "px";

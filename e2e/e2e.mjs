@@ -3278,6 +3278,69 @@ check("opening the same season again lays it out the same way",
   check("the canister ids are readable, with the copy button beside them on a wide screen", idRows.every(x => !x), idRows.filter(Boolean).join(" | "));
 }
 
+// ---- 低い 横長（8 インチの タブレットを 横に）で、する ことが 1 画面に 入る ----
+//
+// 持ち主の 依頼（2027-01-01）。「答える」も、まちがえた ときの「こう解くよ」も 画面の 外で、3 秒で 次へ 行って いた。
+{
+  const low = await newPage(960, 415), lp = low.page;
+  // 見えて いて、画面の 外に 出て いる もの。1 つも 無い ときは「無い」と 書く（消えた ことに 気づく ため）
+  const outside = list => lp.evaluate(list => list.flatMap(sel => {
+    const all = [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length);
+    if (!all.length) return [sel + " が 無い"];
+    return all.filter(e => { const r = e.getBoundingClientRect(); return r.top < -1 || r.left < -1 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1; }).map(e => `${sel} +${Math.round(e.getBoundingClientRect().bottom - innerHeight)}`);
+  }), list);
+  const fits = async (name, ...list) => { const bad = await outside(list); check("fits a low wide tablet: " + name, bad.length === 0, bad.slice(0, 4).join(" / ")); };
+  const go = async (hash, ready) => { await lp.goto("about:blank"); await lp.goto(BASE + hash, { waitUntil: "domcontentloaded" }); await lp.waitForSelector("body[data-ready='1']", { timeout: 30000 }); await lp.waitForSelector(ready); await lp.evaluate(() => scrollTo(0, 0)); await lp.waitForTimeout(250); };
+  await go("#/drill", "#who-add");
+  await fits("choosing a name", "#who-input", "#who-add", "#face-row");
+  await lp.fill("#who-input", "さくらこちゃんあいうえお");
+  await lp.click("#who-add");
+  await lp.waitForSelector(".unit-card");
+  await fits("choosing what to practise", ".who", ".cat-tab", ".grade-tab", ".unit-card");
+  const overlap = await lp.evaluate(() => { const r = [".who", ".level-row", ".who-right"].map(s => document.querySelector(s).getBoundingClientRect()); return [r[0].right - r[1].left, r[1].right - r[2].left].map(Math.round); });
+  check("a long name does not run into the level on a low wide tablet", overlap.every(n => n <= 0), overlap.join(" "));
+  const bad = [];
+  for (const grade of [1, 4, 5, 6]) {
+    await go("#/drill", ".unit-card");
+    await lp.click(`[data-grade="${grade}"]`);
+    await lp.click('[data-cat="word"]');
+    for (let i = 0; i < await lp.locator(".unit-card").count(); i++) {
+      if (i) { await lp.click("#quiz-quit"); await lp.waitForSelector("#view-drill:not(.is-hidden)"); }
+      await lp.locator(".unit-card").nth(i).click();
+      await lp.waitForSelector("#view-quiz:not(.is-hidden)");
+      if (!(await lp.locator(".pad-ok").isVisible())) continue;
+      bad.push(...(await outside(["#quiz-text", "#quiz-answer", ".pad-ok"])).map(x => `${grade}年 ${i}: ${x}`));
+      for (let n = 0; n < 3; n++) await lp.locator("#quiz-keypad .pad", { hasText: /^9$/ }).click();
+      await lp.click(".pad-ok");
+      bad.push(...(await outside(["#quiz-text", "#quiz-answer", "#quiz-feedback", "#quiz-why"])).map(x => `${grade}年 ${i} まちがい: ${x}`));
+    }
+  }
+  check("the question, the answer and how to solve it all fit a low wide tablet", bad.length === 0, bad.slice(0, 4).join(" / "));
+  await go("#/drill", ".unit-card");
+  await lp.click('[data-grade="1"]');
+  await lp.click('[data-cat="calc"]');
+  await lp.click('[data-unit="g1-clock"]');
+  await fits("reading the clock", "#quiz-clock", ".choice");
+  await go("#/asobi", ".as-game");
+  await fits("choosing a game", ".as-game");
+  for (const [id, what] of [["mogura", ".as-hole"], ["fuusen", ".as-sky"], ["kotoba", ".as-word"], ["sakana", ".as-tank"], ["oekaki", ".as-ink"], ["oto", ".as-key"]]) {
+    await go("#/asobi/" + id, what);
+    await fits(id, ".as-stage", what);
+  }
+  await go("#/rittai", "#solid-toggle");
+  await fits("shapes", "#solid-canvas", "#solid-toggle", "#solid-shape-box .seg-btn", ".solid-turns button");
+  await lp.click('[data-mode="volume"]');
+  await fits("volume", "#solid-canvas", "#solid-layer-put", "#solid-volume", ".solid-turns button");
+  await go("#/sky", "#sky-shift");
+  await fits("the sky", "#sky-canvas", "#sky-now", "#sky-shift");
+  await go("#/shogi", "#shogi-setup .cta");
+  await fits("starting shogi", "#shogi-setup .shogi-seg", "#shogi-setup .cta");
+  await lp.click("#shogi-setup .cta");
+  await lp.waitForSelector("#shogi-board .sq");
+  await fits("playing shogi", "#shogi-board", "#shogi-play .hand-row", "#shogi-hint", "#shogi-undo");
+  await low.context.close();
+}
+
 // ---- プログラミングの 入口は 3 つ、ロボットと 野球と しかけ作り ----
 {
   const { context, page: p } = await newPage(820, 1106, { hasTouch: true });

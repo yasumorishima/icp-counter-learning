@@ -56,4 +56,4 @@ if ! getent hosts "$id.localhost" >/dev/null 2>&1; then
 fi
 
 echo "==> 実ブラウザで通しテスト"
-node e2e/e2e.mjs "http://$id.localhost:4943/" | grep -E "^FAIL|checks passed"
+node e2e/e2e.mjs "http://$id.localhost:4943/" | grep -aE "^FAIL|checks passed"
