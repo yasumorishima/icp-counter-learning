@@ -2,7 +2,7 @@
  * 野球ロボット（ball-engine・ball-plays）の 検算。画面は 使わない。
  * どの 場面も お手本で できる・組んだ とおりに いつも 同じ 動き（成功は 100%）・かならず 終わる、を 見る。
  */
-import { FIELD, run } from "../src/todo_app_frontend/src/ball-engine.mjs";
+import { BASE, FIELD, goingTo, leadOf, run } from "../src/todo_app_frontend/src/ball-engine.mjs";
 import { PLAYS } from "../src/todo_app_frontend/src/ball-plays.mjs";
 import { HOLDS, build, count, keyOf, lead } from "../src/todo_app_frontend/src/code-engine.mjs";
 
@@ -30,7 +30,7 @@ for (const s of PLAYS) {
 }
 
 // センサーの 場面は、数を 決め打ちした プログラムでは できない（どの 1 つに 合わせても、ほかで しくじる）
-for (const id of ["which", "home", "every", "speed", "aim", "eye", "reach", "column", "both", "around", "choose", "three", "touchfirst", "doubles", "wherefirst", "wide", "master", "arrive", "ready", "chase", "leave", "empty", "fields", "spot", "change", "pick", "bfull", "bmaster"]) {
+for (const id of ["which", "home", "every", "speed", "aim", "eye", "reach", "column", "both", "around", "choose", "three", "touchfirst", "doubles", "wherefirst", "triplemix", "wide", "master", "arrive", "ready", "chase", "leave", "empty", "fields", "spot", "change", "pick", "bfull", "bmaster"]) {
   const s = play(id), acts = s.use.filter(k => !/^(if-|repeat|forever|until|make|call)/.test(k));
   let won = 0, seed = 11;
   const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
@@ -48,19 +48,33 @@ check("1 歩ごとに 捕ろうと したら、歩数では なく 場所が ち
 check("はしから 出ない", why([["repeat", 5, ["up"]]], f) === "edge");
 check("投げずに 終わると のこる", why(["right", "catch"], f) === "left");
 const d = [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 9 }];
-check("場面は 守備 29・バッティング 25、名前は 1 つずつ", PLAYS.filter(s => s.group === "field").length === 29 && PLAYS.length === 54 && new Set(PLAYS.map(s => s.id)).size === 54);
-check("ダブルプレーは、二塁を ふんでから 一塁へ", why(["left", "catch", "right", "right", "touch", "to1"], d) === "clean" && why(["left", "catch", "to1"], d) === "needtwo" && why(["left", "catch", "touch"], d) === "nobase");
+check("場面は 守備 32・バッティング 25、名前は 1 つずつ", PLAYS.filter(s => s.group === "field").length === 32 && PLAYS.length === 57 && new Set(PLAYS.map(s => s.id)).size === 57);
+check("ダブルプレーは、二塁を ふんでから 一塁へ", why(["left", "catch", "right", "right", "touch", "to1"], d) === "clean" && why(["left", "catch", "to1"], d) === "needtwo2" && why(["left", "catch", "touch"], d) === "nobase");
 {
   // ダブルプレー: 棚に 4 つの 塁が 全部 出て、いちばん 前の ランナーから なら どの 組でも できる。受けた 人が 次へ 投げる
   const go = (two, ...to) => why(["left", "catch", ...to], [{ at: [2, 1], ball: [1, 1], to: "1", two, time: 9 }]), all = ["toH", "to3", "to2", "to1"];
   for (const s of PLAYS.filter(x => x.sets[0].two)) check(s.id + ": 投げる 所を 4 つ とも 選べる", all.every(k => s.use.includes(k)));
   for (const [two, from] of [["H", 0], ["3", 1], [true, 2]]) for (const a of all) for (const b of all) {
-    const want = all.indexOf(a) < from ? "norunner" : a !== all[from] ? "needtwo" : all.indexOf(b) < from ? "norunner" : a === b ? "already" : "clean", got = go(two, a, b);
+    const want = all.indexOf(a) < from ? "norunner" : a !== all[from] ? "needtwo" + all[from].slice(2) : all.indexOf(b) < from ? "norunner" : a === b ? "already" : "clean", got = go(two, a, b);
     check(`ダブルプレー ${two}: ${a} → ${b}`, got === want, got + " / " + want);
   }
   check("投げた あとは、ロボットは ボールを 持って いない", go(true, "to2", "touch") === "gone" && go(true, "to2", "catch") === "gone" && go(true, "to2") === "left");
   check("ふんだ あとは、ロボットが 持った まま 投げる", why(["left", "catch", "right", "right", "touch", "to1"], [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 9 }]) === "clean");
   check("つないでも、おそければ 間に 合わない", why(["left", "right", "left", "catch", "to2", "to1"], [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 5 }]) === "late");
+}
+{
+  // 本物の 野球で できる「歩いて ふむ」も、時間の 中で できる
+  for (const s of PLAYS) for (const [i, a] of s.sets.entries()) if (a.two) {
+    const lead = leadOf(a), go = (from, to) => [...Array(Math.abs(to[0] - from[0])).fill(to[0] > from[0] ? "right" : "left"), ...Array(Math.abs(to[1] - from[1])).fill(to[1] > from[1] ? "down" : "up")];
+    const rest = goingTo(a).slice(1, a.need || 2).map(k => "to" + k), end = why([...go(a.at, a.ball), "catch", ...go(a.ball, BASE[lead]), "touch", ...rest], [a]);
+    check(`${s.id} ${i + 1}: 歩いて ふんでも 間に 合う`, end === "clean", end);
+  }
+  // トリプルプレー: 前から 順なら、どの 3 つでも できる。全部の 並べ方を 試す
+  const all = ["toH", "to3", "to2", "to1"], set = two => [{ at: [2, 1], ball: [1, 1], to: "1", two, need: 3, time: 9 }], won = two => all.flatMap(a => all.flatMap(b => all.map(c => [a, b, c]))).filter(x => why(["left", "catch", ...x], set(two)) === "clean").map(x => x.join("")).join();
+  check("トリプルプレーは、前から 順に 3 つ 取る", won("3") === "to3to2to1" && won("H") === "toHto3to2,toHto3to1,toHto2to1", won("3") + " / " + won("H"));
+  check("後ろを 先に 取ると、わけを 言う・2 つでは まだ 終わらない", why(["left", "catch", "to3", "to1", "to2"], set("3")) === "order" && why(["left", "catch", "to3", "to2"], set("3")) === "left" && why(["left", "catch", "to2"], set("3")) === "needtwo3");
+  const said = run(build(["left", "catch", "to3", "to2", "to1"]), set("3")).steps.map(x => x.kind).join();
+  check("あと 何人かを 言う", said === "left,catch,more2,more1,out", said);
 }
 check("ベースを ふんでも アウトに なる", why(["right", "catch", "right", "down", "touch"], [{ at: [3, 2], ball: [4, 2], to: "1", time: 9 }]) === "clean" && why(["touch"], d) === "noball");
 const b = [{ pitch: "222" }], g = [{ pitch: "222", gap: "R" }];

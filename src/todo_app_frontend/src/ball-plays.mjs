@@ -1,5 +1,5 @@
 /**
- * 野球ロボットの 場面。守備 29・バッティング 25。順番 → くり返し → センサー → 〜まで → 動きに 名前 の 順に むずかしく なる。
+ * 野球ロボットの 場面。守備 32・バッティング 25。順番 → くり返し → センサー → 〜まで → 動きに 名前 の 順に むずかしく なる。
  * sets = 1 つの プログラムで できるように する 打球・投球（中身は ball-engine）
  * use = 棚の ブロック、par = 星 2 つに なる ブロックの 数、best = お手本、lead = 押す 所を 光らせる 場面、start = はじめから 入れて おく 形（前の 場面で 作った もの）
  */
@@ -157,12 +157,20 @@ export const PLAYS = [
 
   // 2027-01-01 に 足した ダブルプレー。投げて つなぐ・三塁から・ホームから
   { id: "relay", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 4, best: ["left", "catch", "to2", "to1"],
-    sets: [{ at: [2, 2], ball: [1, 2], to: "1", two: true, time: 5 }] },
+    sets: [{ at: [2, 2], ball: [1, 2], to: "1", two: true, time: 7 }] },
   { id: "fromthird", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 4, best: ["down", "catch", "to3", "to2"],
     sets: [{ at: [2, 2], ball: [2, 3], to: "1", two: "3", time: 5 }] },
   { id: "loaded", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 5, best: ["left", "down", "catch", "toH", "to1"],
-    sets: [{ at: [3, 3], ball: [2, 4], to: "1", two: "H", time: 6 }] },
+    sets: [{ at: [3, 3], ball: [2, 4], to: "1", two: "H", time: 7 }] },
   { id: "wherefirst", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW, "until-here", "if-home", "if-three", "if-two"], par: 9,
     best: [["until", "here", ["down"]], "catch", ["if", "home", ["toH"], [["if", "three", ["to3"], ["to2"]]]], "to1"],
-    sets: [{ at: [3, 2], ball: [3, 4], to: "1", two: "H", time: 6 }, { at: [3, 2], ball: [3, 3], to: "1", two: "3", time: 5 }, { at: [3, 1], ball: [3, 4], to: "1", two: true, time: 7 }] },
+    sets: [{ at: [3, 2], ball: [3, 4], to: "1", two: "H", time: 6 }, { at: [3, 2], ball: [3, 3], to: "1", two: "3", time: 6 }, { at: [3, 1], ball: [3, 4], to: "1", two: true, time: 9 }] },
+  // トリプルプレー（持ち主の 希望。2027-01-01）
+  { id: "triple", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 6, best: ["left", "catch", "down", "touch", "to2", "to1"],
+    sets: [{ at: [2, 2], ball: [1, 2], to: "1", two: "3", need: 3, time: 7 }] },
+  { id: "tripleh", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 6, best: ["right", "down", "catch", "toH", "to3", "to2"],
+    sets: [{ at: [3, 3], ball: [4, 4], to: "1", two: "H", need: 3, time: 8 }] },
+  { id: "triplemix", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW, "until-here", "if-home", "if-three"], par: 8,
+    best: [["until", "here", ["down"]], "catch", ["if", "home", ["toH"], ["to3"]], "to2", "to1"],
+    sets: [{ at: [3, 2], ball: [3, 4], to: "1", two: "H", need: 3, time: 7 }, { at: [2, 2], ball: [2, 3], to: "1", two: "3", need: 3, time: 6 }, { at: [3, 1], ball: [3, 4], to: "1", two: "3", need: 3, time: 10 }] },
 ];

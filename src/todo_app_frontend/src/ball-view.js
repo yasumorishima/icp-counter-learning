@@ -17,8 +17,8 @@ const robot = (c, cap, more = "") => `<ellipse cx="0" cy="38" rx="28" ry="8" fil
 const GLOVE = '<path d="M24 0q16-10 21 4t-8 18q-14 2-16-9z" fill="#a8622c" stroke="#6e3c14" stroke-width="3"/>';
 const BALL = '<circle r="11" fill="#fff" stroke="#38344f" stroke-width="2.500"/><path d="M-7 -7q5 7 0 14M7 -7q-5 7 0 14" fill="none" stroke="#e0402f" stroke-width="2"/>';
 
-/** 投げた 球を 受ける 人の 立つ 所 */
-const CATCHER = { 1: "612 350", 2: "408 84", 3: "88 350", H: "288 556" };
+/** 投げた 球を 受ける 人の 立つ 所。球が 来たら 塁に 入って、グラブで 受ける */
+const CATCHER = { 1: [612, 350], 2: [408, 84], 3: [88, 350], H: [288, 556] };
 
 function drawField(set) {
   const W = FIELD.w * 100, H = FIELD.h * 100, pts = ["H", 1, 2, 3].map(k => mid(BASE[k])), [bx, by] = mid(set.ball), [hx, hy] = mid(BASE.H);
@@ -30,11 +30,11 @@ function drawField(set) {
     <polygon points="${[[350, 480], [480, 350], [350, 220], [220, 350]].map(p => p.join()).join(" ")}" fill="#5bbb73"/>
     <g fill="#fff" fill-opacity="0.13" stroke="#fff" stroke-opacity="0.35" stroke-width="2">${cells}</g>
     <path d="M${hx} ${hy}L640 260M${hx} ${hy}L60 260" stroke="#fff" stroke-width="5"/>
-    <circle cx="${to[0]}" cy="${to[1]}" r="45" fill="none" stroke="#ffcf33" stroke-width="7" stroke-dasharray="14 9"/>${runs.slice(1).map(k => `<circle cx="${mid(BASE[k])[0]}" cy="${mid(BASE[k])[1]}" r="38" fill="none" stroke="#ffcf33" stroke-width="5" stroke-dasharray="6 9"/>`).join("")}
+    <circle cx="${to[0]}" cy="${to[1]}" r="46" ${set.two ? `fill="#ffcf33" fill-opacity="0.6" stroke="#ffcf33" stroke-width="10"` : `fill="none" stroke="#ffcf33" stroke-width="7" stroke-dasharray="14 9"`}/>${runs.slice(1).map(k => `<circle cx="${mid(BASE[k])[0]}" cy="${mid(BASE[k])[1]}" r="38" fill="none" stroke="#ffcf33" stroke-width="5" stroke-dasharray="6 9"/>`).join("")}
     ${pts.map(([x, y], i) => (i ? `<rect x="${x - 17}" y="${y - 17}" width="34" height="34" rx="4" fill="#fff" stroke="#b9b4c9" stroke-width="3" transform="rotate(45 ${x} ${y})"/>` : `<path d="M${x - 19} ${y - 14}h38v18l-19 17-19-17z" fill="#fff" stroke="#b9b4c9" stroke-width="3"/>`)).join("")}
     <path d="M${hx} ${hy}L${bx} ${by}" stroke="#fff" stroke-width="5" stroke-dasharray="3 15" stroke-linecap="round"/>
     <circle cx="${bx}" cy="${by}" r="30" fill="#fff" fill-opacity="0.35"/>
-    ${runs.map(k => `<g transform="translate(${CATCHER[k]}) scale(0.72)">${robot("#8a93b8", "#2f5fb0", GLOVE)}</g>`).join("")}
+    ${runs.map(k => `<g class="ba-move" data-w="c${k}"><g transform="scale(0.72)">${robot("#8a93b8", "#2f5fb0", GLOVE)}</g></g>`).join("")}
     ${runs.map((k, i) => `<g class="ba-move" data-w="run${i ? k : ""}"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>`).join("")}
     <g class="ba-move" data-w="me"><circle r="47" fill="#48c6ff" opacity="0.35"/>${robot("#2f7fe0", "#1b4a9c", GLOVE)}</g>
     <g class="ba-move" data-w="ball">${BALL}</g>
@@ -53,7 +53,9 @@ function placeField(svg, set, p, steps, ms) {
     move(el, a[0] + (b[0] - a[0]) * far + sx, a[1] + (b[1] - a[1]) * far + sy, ms);
     el.style.opacity = out ? 0.3 : 1;
   });
-  const to = p?.to || at.rel, ball = to && at.held ? mid(BASE[to]) : at.held ? [x + 34, y + 4] : mid(set.ball);
+  const to = at.held && (p?.to || at.rel), base = to && mid(BASE[to]);
+  for (const k in CATCHER) if (g("c" + k)) move(g("c" + k), ...(to === k ? [base[0], base[1] - 24] : CATCHER[k]), ms);
+  const ball = to ? [base[0] + 26, base[1] - 20] : at.held ? [x + 34, y + 4] : mid(set.ball);
   move(g("ball"), ...ball, ms);
 }
 

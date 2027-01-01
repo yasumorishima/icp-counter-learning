@@ -602,7 +602,7 @@ export function createCode(game) {
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
     // 低い 画面で 文が 長い ときは、下の 段いっぱいに 出す（左に 置くと 絵が つぶれる）
     root.removeAttribute("data-long");
-    if (LOW.matches && guide.offsetHeight > 108) root.setAttribute("data-long", "");
+    if (LOW.matches && !making && guide.offsetHeight > (mode === "edit" && s.use.length > 8 ? 150 : 108)) root.setAttribute("data-long", "");
     fill(q(".cl-ctl"), controls(go));
     if (!making) {
     const view = q(".cl-prog"), top = view.scrollTop;
