@@ -425,7 +425,9 @@ export function createCode(game) {
     if (making) return note ? th(note) : `<b class="cl-ask cl-steps">${th("cl_makeSteps")}</b>${th(w(making.kind === "b" ? "makeSayBat" : "makeSay"))}`;
     if (hint && (mode === "edit" || mode === "end")) return th(w((hint < HINTS ? "k_" : "h_") + stage().id));
     if (note) return th(note);
-    if (mode === "end") {
+    // しくじった 手は「何歩 動いた」の 文が 無い。止まる 前の 一瞬から、わけの 文を 出す（ことばの 番号を そのまま 見せない）
+    const said = now && now.kind !== "check" && w("s_" + (now.ate ? "ate" : now.kind));
+    if (mode === "end" || (said && t(said) === said)) {
       const e = plan.end, where = game.sets(stage()).length > 1 && e.why !== "clean" ? th(w("e_room"), e.room + 1) : "";
       if (e.why === "clean" && save.now?.[0] === "mine") return th("cl_e_mine");
       if (e.why === "clean" && save.seen[stage().id]) return th(w("e_shown"));
@@ -435,7 +437,7 @@ export function createCode(game) {
     }
     if (now) {
       if (now.kind === "check") return `${th(w("q_" + now.c))} → <b>${th(now.yes ? "cl_yes" : "cl_no")}</b>`;
-      return th(w("s_" + (now.ate ? "ate" : now.kind)));
+      return th(said);
     }
     const goal = prog.length && go ? "" : `<b class="cl-ask"><i>1</i>${th(w("ask"))}</b> ${goalText()} `;
     return goal + (go ? `<b class="cl-lead">${go.text}</b>` : "");
@@ -595,13 +597,14 @@ export function createCode(game) {
     else if (!tall) tall = guide.offsetHeight;
     if (mode === "edit") tall = 0;
     else if (innerWidth >= 760 && !LOW.matches) guide.style.minHeight = tall + "px";
+    // 文の 入る 幅は 棚の 幅で 決まる。棚を 先に 描いて から 文の 高さを 測る
+    if (!making) fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div${s.use.length > 8 ? " data-many" : ""}>${s.use.map(k => `<button type="button" class="cl-add is-${lookOf(k)}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
     if (guide.dataset.was !== words) { guide.innerHTML = words; guide.dataset.was = words; }
     // 低い 画面で 文が 長い ときは、下の 段いっぱいに 出す（左に 置くと 絵が つぶれる）
     root.removeAttribute("data-long");
     if (LOW.matches && guide.offsetHeight > 108) root.setAttribute("data-long", "");
     fill(q(".cl-ctl"), controls(go));
     if (!making) {
-    fill(q(".cl-shelf"), `<h3><i>2</i>${th("cl_shelf")}</h3><div>${s.use.map(k => `<button type="button" class="cl-add is-${lookOf(k)}${glow(go?.what === "add" && go.key === k)}" data-add="${k}"${mode === "run" ? " disabled" : ""}>${arrow(k, dirs.at)}<span>${th(wordKey(k))}</span></button>`).join("")}</div>`);
     const view = q(".cl-prog"), top = view.scrollTop;
     view.innerHTML = `<header><h3>${th("cl_prog")}</h3><span class="cl-size">${save.now?.[0] === "mine" ? th("cl_countOnly", size) : th("cl_count", size, s.par)}</span>
       <span class="cl-tidy"><button type="button" class="cl-btn" data-act="undo"${past.length && mode !== "run" ? "" : " disabled"}>${th("cl_undo")}</button><button type="button" class="cl-btn" data-act="clear"${size && mode !== "run" ? "" : " disabled"}>${th("cl_clear")}</button></span></header>

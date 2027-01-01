@@ -2,7 +2,7 @@
  * 野球ロボットの 絵（SVG・すべて 自前）。
  * 守備は 上から 見た グラウンド（1 マス = 100、下が ホーム、右が 一塁）。バッティングは 横から 見た ところで、球の 通り道と 打てる 所が 見える。
  */
-import { BASE, FIELD } from "./ball-engine.mjs";
+import { BASE, FIELD, goingTo, leadOf } from "./ball-engine.mjs";
 
 const mid = ([x, y]) => [x * 100 + 50, y * 100 + 50];
 const move = (el, x, y, ms) => { el.style.transitionDuration = ms + "ms"; el.style.transform = `translate(${x}px, ${y}px)`; };
@@ -23,20 +23,19 @@ const CATCHER = { 1: "612 350", 2: "408 84", 3: "88 350", H: "288 556" };
 function drawField(set) {
   const W = FIELD.w * 100, H = FIELD.h * 100, pts = ["H", 1, 2, 3].map(k => mid(BASE[k])), [bx, by] = mid(set.ball), [hx, hy] = mid(BASE.H);
   const cells = Array.from({ length: FIELD.w * FIELD.h }, (_, i) => `<rect x="${(i % FIELD.w) * 100 + 4}" y="${Math.floor(i / FIELD.w) * 100 + 4}" width="92" height="92" rx="12"/>`).join("");
-  const to = mid(BASE[set.two ? 2 : set.to]), first = mid(BASE[1]);
+  const to = mid(BASE[leadOf(set)]), runs = goingTo(set);
   return `<svg viewBox="-10 -10 ${W + 20} ${H + 20}" class="cl-room ba-field" role="img">
     <rect x="-10" y="-10" width="${W + 20}" height="${H + 20}" rx="28" fill="#4aa862"/>
     <polygon points="${[[350, 625], [635, 350], [350, 65], [65, 350]].map(p => p.join()).join(" ")}" fill="#d9a869"/>
     <polygon points="${[[350, 480], [480, 350], [350, 220], [220, 350]].map(p => p.join()).join(" ")}" fill="#5bbb73"/>
     <g fill="#fff" fill-opacity="0.13" stroke="#fff" stroke-opacity="0.35" stroke-width="2">${cells}</g>
     <path d="M${hx} ${hy}L640 260M${hx} ${hy}L60 260" stroke="#fff" stroke-width="5"/>
-    <circle cx="${to[0]}" cy="${to[1]}" r="45" fill="none" stroke="#ffcf33" stroke-width="7" stroke-dasharray="14 9"/>${set.two ? `<circle cx="${first[0]}" cy="${first[1]}" r="38" fill="none" stroke="#ffcf33" stroke-width="5" stroke-dasharray="6 9"/>` : ""}
+    <circle cx="${to[0]}" cy="${to[1]}" r="45" fill="none" stroke="#ffcf33" stroke-width="7" stroke-dasharray="14 9"/>${runs.slice(1).map(k => `<circle cx="${mid(BASE[k])[0]}" cy="${mid(BASE[k])[1]}" r="38" fill="none" stroke="#ffcf33" stroke-width="5" stroke-dasharray="6 9"/>`).join("")}
     ${pts.map(([x, y], i) => (i ? `<rect x="${x - 17}" y="${y - 17}" width="34" height="34" rx="4" fill="#fff" stroke="#b9b4c9" stroke-width="3" transform="rotate(45 ${x} ${y})"/>` : `<path d="M${x - 19} ${y - 14}h38v18l-19 17-19-17z" fill="#fff" stroke="#b9b4c9" stroke-width="3"/>`)).join("")}
     <path d="M${hx} ${hy}L${bx} ${by}" stroke="#fff" stroke-width="5" stroke-dasharray="3 15" stroke-linecap="round"/>
     <circle cx="${bx}" cy="${by}" r="30" fill="#fff" fill-opacity="0.35"/>
-    <g transform="translate(${CATCHER[set.two ? 1 : set.to]}) scale(0.72)">${robot("#8a93b8", "#2f5fb0", GLOVE)}</g>
-    <g class="ba-move" data-w="run"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>
-    ${set.two ? `<g class="ba-move" data-w="run2"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>` : ""}
+    ${runs.map(k => `<g transform="translate(${CATCHER[k]}) scale(0.72)">${robot("#8a93b8", "#2f5fb0", GLOVE)}</g>`).join("")}
+    ${runs.map((k, i) => `<g class="ba-move" data-w="run${i ? k : ""}"><g transform="scale(0.8)">${robot("#ef6a4c", "#c0271c")}</g></g>`).join("")}
     <g class="ba-move" data-w="me"><circle r="47" fill="#48c6ff" opacity="0.35"/>${robot("#2f7fe0", "#1b4a9c", GLOVE)}</g>
     <g class="ba-move" data-w="ball">${BALL}</g>
   </svg>`;
@@ -44,21 +43,17 @@ function drawField(set) {
 
 /** ランナーの 通り道。1 つ 手前の ベースから、ねらう ベースへ */
 const FROM = { 1: "H", 2: 1, 3: 2, H: 3 }, SIDE = { 1: [34, 0], 2: [34, -20], 3: [-34, -20], H: [-34, 0] };
-const lane = set => { const to = set.two ? 2 : set.to; return [mid(BASE[FROM[to]]), mid(BASE[to]), SIDE[to]]; };
 
 function placeField(svg, set, p, steps, ms) {
   const at = p || { x: set.at[0], y: set.at[1], held: false, time: 0 }, [x, y] = mid([at.x, at.y]), g = k => svg.querySelector(`[data-w="${k}"]`);
   move(g("me"), x, y, ms);
-  const [a, b, [sx, sy]] = lane(set), far = Math.min(1, at.time / (set.time + 1));
-  move(g("run"), a[0] + (b[0] - a[0]) * far + sx, a[1] + (b[1] - a[1]) * far + sy, ms);
-  // ダブルプレー: もう 1 人は ホームから 一塁へ。二塁を ふんだら、二塁の ランナーは アウト（うすく して 止める）
-  if (set.two) {
-    const [h, f] = [mid(BASE.H), mid(BASE[1])], out = steps.find(q => q.on);
-    move(g("run2"), h[0] + (f[0] - h[0]) * far + 34, h[1] + (f[1] - h[1]) * far, ms);
-    g("run").style.opacity = out ? 0.3 : 1;
-    if (out) { const stop = Math.min(1, out.time / (set.time + 1)); move(g("run"), a[0] + (b[0] - a[0]) * stop + sx, a[1] + (b[1] - a[1]) * stop + sy, ms); }
-  }
-  const thrown = p?.to && at.held ? mid(BASE[p.to]) : null, ball = thrown || (at.held ? [x + 34, y + 4] : mid(set.ball));
+  // ランナーは みんな 同時に 走る。アウトに なった ランナーは、うすく して そこで 止める
+  goingTo(set).forEach((k, i) => {
+    const el = g(i ? "run" + k : "run"), [a, b, [sx, sy]] = [mid(BASE[FROM[k]]), mid(BASE[k]), SIDE[k]], out = at.outs?.find(o => o.to === k), far = Math.min(1, (out ? out.time : at.time) / (set.time + 1));
+    move(el, a[0] + (b[0] - a[0]) * far + sx, a[1] + (b[1] - a[1]) * far + sy, ms);
+    el.style.opacity = out ? 0.3 : 1;
+  });
+  const to = p?.to || at.rel, ball = to && at.held ? mid(BASE[to]) : at.held ? [x + 34, y + 4] : mid(set.ball);
   move(g("ball"), ...ball, ms);
 }
 

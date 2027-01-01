@@ -2998,6 +2998,13 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl-prog header { column-gap: 2px; }
   .cl .cl-guide { padding: 2px 10px; font-size: 0.9rem; line-height: 1.85; }
   .cl-guide::after { height: 44px; }
+  /* ブロックが 多い 棚は 2 列に して、下に かくれる ものを へらす（長い ことばの くり返しと もしは 1 列の まま） */
+  .cl-shelf > div[data-many] { display: grid; grid-template-columns: repeat(2, auto); align-content: start; }
+  .cl[data-mode="edit"]:has([data-many]) { grid-template-columns: 37% fit-content(33%) minmax(0, 1fr); }
+  .cl-shelf > div[data-many] .cl-add { gap: 4px; padding-inline: 5px 6px; font-size: 0.86rem; text-align: start; }
+  .cl-shelf > div[data-many] .cl-add svg { flex: none; width: 24px; height: 24px; padding: 3px; }
+  .cl[data-make] .cl-ctl .cl-btn { white-space: normal; line-height: 1.25; }
+  .cl-shelf > div[data-many] :is(.is-repeat, .is-forever, .is-until, .is-if, .is-make, .is-call) { grid-column: span 2; }
   .cl-pic { inset: 4px 4px 34px; }
   /* 球を 切りかえる ボタンが ある 間は、下の 札（動かすと 出る）を しまって 絵を 大きく する */
   .cl-stage:has(.cl-peek > button) .cl-info { display: none; }

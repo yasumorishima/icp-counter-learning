@@ -4,12 +4,12 @@
  * 作った ものは 短い 文字に して、リンクの # の 後ろに 入れる。サーバーには 何も 送らない。
  * 入れるのは 問題と「作った 人が 何個の ブロックで 解いたか」だけ。名前や ことばは 入れる 所が 無い。
  *   c（掃除の 部屋）… 1c4.7x5r2o3P…  幅 × 高さと、マスの 字（つづきは 数で まとめる）
- *   f（守備）… 1f4.32341  ロボット x y・ボール x y・行き先（1 2 3 H、D = ダブルプレー）
+ *   f（守備）… 1f4.32341  ロボット x y・ボール x y・行き先（1 2 3 H、ダブルプレーは D = ランナー 一塁・T = 一・二塁・M = 満塁）
  *   b（バッティング）… 1b5.2223R  球の 高さの 並びと、守る 人の いない 所（N = どこでも）
  * よその 人が 書きかえた リンクも 来る。少しでも おかしければ 開かない。
  */
 import { readRoom } from "./clean-engine.mjs";
-import { BASE, FIELD } from "./ball-engine.mjs";
+import { BASE, FIELD, leadOf } from "./ball-engine.mjs";
 import { MAX_BLOCKS } from "./code-engine.mjs";
 
 /** 1 つの 問題に 入れられる 部屋・球の 数 */
@@ -59,10 +59,11 @@ export function flawOfRoom(rows) {
 // --- 守備 --------------------------------------------------------------------------
 const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 /** いちばん 短い 手数に 2 つ よゆうを つけた 時間 */
-const timeOf = s => far(s.at, s.ball) + 2 + (s.two ? far(s.ball, BASE[2]) + 1 : 0) + 2;
-export const goalOf = s => (s.two ? "D" : s.to);
+const timeOf = s => far(s.at, s.ball) + 2 + (s.two ? far(s.ball, BASE[leadOf(s)]) + 1 : 0) + 2;
+const TWO = { D: true, T: "3", M: "H" };
+export const goalOf = s => (s.two ? Object.keys(TWO).find(k => TWO[k] === s.two) : s.to);
 export function makeField(at, ball, goal) {
-  const set = { at, ball, to: goal === "D" ? "1" : goal, ...(goal === "D" && { two: true }) };
+  const set = { at, ball, to: TWO[goal] ? "1" : goal, ...(TWO[goal] && { two: TWO[goal] }) };
   return { ...set, time: timeOf(set) };
 }
 export const blankField = () => makeField([3, 2], [4, 4], "1");
@@ -83,11 +84,11 @@ export function useFor(kind, sets) {
   if (kind === "c") return ["fwd", "right", "left", "repeat", "forever", "until-wall", "until-right", "if-wall", "if-right", "if-left", "if-dirt", ...NAME];
   const some = f => sets.some(f), kinds = f => new Set(sets.map(f)).size > 1;
   if (kind === "f") {
-    const goals = new Set(sets.map(goalOf)), mixed = goals.size > 1;
+    const goals = new Set(sets.map(goalOf)), mixed = goals.size > 1, has = (...g) => g.some(x => goals.has(x)), twice = has("D", "T", "M");
     return ["right", "left", "up", "down", "catch",
-      ...["1", "2", "3", "H"].filter(g => goals.has(g) || (g === "1" && goals.has("D"))).map(g => "to" + g), ...(goals.has("D") ? ["touch"] : []),
-      "repeat", "until-here", ...(goals.has("D") ? ["until-base"] : []), "if-right", "if-left", "if-up", "if-down",
-      ...(mixed ? [["H", "if-home"], ["2", "if-two"], ["3", "if-three"], ["D", "if-double"]].filter(([g]) => goals.has(g)).map(x => x[1]) : []), ...NAME];
+      ...["1", "2", "3", "H"].filter(g => twice || goals.has(g)).map(g => "to" + g), ...(twice ? ["touch"] : []),
+      "repeat", "until-here", ...(twice ? ["until-base"] : []), "if-right", "if-left", "if-up", "if-down",
+      ...(mixed ? [[has("H", "M"), "if-home"], [has("2", "D"), "if-two"], [has("3", "T"), "if-three"], [twice && has("1", "2", "3", "H"), "if-double"]].filter(x => x[0]).map(x => x[1]) : []), ...NAME];
   }
   return ["wait", ...(some(s => /[^2]/.test(s.pitch)) ? ["higher", "lower"] : []), ...(some(s => s.gap) ? ["swingL", "swing", "swingR"] : ["swing"]),
     "repeat", "until-near", ...(kinds(s => s.pitch) && some(s => /[^2]/.test(s.pitch)) ? ["if-high", "if-low"] : []), ...(some(s => /[04]$/.test(s.pitch)) ? ["if-out"] : []),
@@ -109,7 +110,7 @@ const ONE = {
   f: {
     to: s => [...s.at, ...s.ball].join("") + goalOf(s),
     from(text) {
-      const m = /^(\d)(\d)(\d)(\d)([123HD])$/.exec(text), [a, b, c, d] = m ? m.slice(1, 5).map(Number) : [];
+      const m = /^(\d)(\d)(\d)(\d)([123HDTM])$/.exec(text), [a, b, c, d] = m ? m.slice(1, 5).map(Number) : [];
       return m && a < FIELD.w && c < FIELD.w && b < FIELD.h && d < FIELD.h ? makeField([a, b], [c, d], m[5]) : null;
     },
   },
