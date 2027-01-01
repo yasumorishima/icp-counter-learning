@@ -545,7 +545,7 @@ async function init() {
   Object.keys(LAZY).forEach(name => $(name + "-retry").addEventListener("click", () => location.reload()));
   setupSameHashLinks();
   // 古い 画面は、つぎの 画面へ 移る ときに 新しく する
-  window.addEventListener("hashchange", () => { if (outdated) location.reload(); else route(); });
+  window.addEventListener("hashchange", () => { if (outdated || mixed) location.reload(); else route(); });
   document.addEventListener("visibilitychange", checkBuild);
   // 本番の ホストで、止めて いない ときだけ 読む（CI・ローカルでは 何も しない）
   setupAnalyticsToggle();
@@ -580,13 +580,16 @@ async function init() {
 function registerOffline() {
   if (!("serviceWorker" in navigator)) return;
   const build = process.env.BUILD_ID || "0";
-  navigator.serviceWorker.register("/sw.js?v=" + build).catch(error => {
+  // 配備の 途中で 古い ものが 混ざって いた。つぎの 画面へ 移る ときに 読み直す
+  navigator.serviceWorker.addEventListener("message", event => { if (event.data === "mixed") mixed = true; });
+  navigator.serviceWorker.startMessages();
+  navigator.serviceWorker.register("/sw.js?v=" + build + "&css=" + process.env.CSS_HASH).catch(error => {
     // 登録できなくても、通信できる間はふつうに使える
     console.warn("offline support is unavailable", error);
   });
 }
 
-let outdated = false;
+let outdated = false, mixed = false;
 
 /** 開いた ままの 画面が 古く なって いないか。こどもが 何か して いる 最中は 読み直さない */
 async function checkBuild() {

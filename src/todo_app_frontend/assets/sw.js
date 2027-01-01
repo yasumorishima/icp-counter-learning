@@ -8,7 +8,9 @@
  * いまは 小さい build.txt で 版を くらべ、同じ なら 貯めた もの、新しければ 取りに 行く。
  */
 
-const VERSION = new URL(self.location.href).searchParams.get("v") || "0";
+const ASKED = new URL(self.location.href).searchParams;
+const VERSION = ASKED.get("v") || "0";
+const CSS = ASKED.get("css");
 const CACHE = "drill-" + VERSION;
 
 // 最初に取っておくもの。ここに無いものも、いちど通ればあとから貯まる
@@ -34,10 +36,31 @@ function live() {
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(SHELL.map(path => new Request(path, { cache: "reload" }))))
+      .then(async cache => {
+        await cache.addAll(SHELL.map(path => new Request(path, { cache: "reload" })));
+        if (await matches(cache)) return;
+        // 貯めずに やめる。つぎに 開いた とき、また はじめから 取る
+        await caches.delete(CACHE);
+        const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        pages.forEach(page => page.postMessage("mixed"));
+        throw new Error("配備の途中で、古いものが混ざっている");
+      })
       .then(() => self.skipWaiting())
   );
 });
+
+/**
+ * 取った ものが ほんとうに この 版か。
+ * 配備の 途中は、新しい index.js と 古い style.css が いっしょに 返る ことが ある（2027-01-01 に 本番で 見つけた）。
+ * その まま 貯めると、つぎの 版が 出るまで 画面が 崩れた ままに なる。
+ */
+async function matches(cache) {
+  if (!CSS) return true;
+  const [script, style] = await Promise.all(["/index.js", "/style.css"].map(path => cache.match(path)));
+  if (!(await script.text()).includes(VERSION)) return false;
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", await style.arrayBuffer()));
+  return [...hash].map(n => n.toString(16).padStart(2, "0")).join("") === CSS;
+}
 
 self.addEventListener("activate", event => {
   event.waitUntil(

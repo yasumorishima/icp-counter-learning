@@ -32,6 +32,8 @@ module.exports = (env, argv) => {
   const network = process.env.DFX_NETWORK || "local";
   // 版が変わったら、貯めてある古い画面を捨てさせるための印。build.txt にも 書いて、開いて いる 画面と sw.js が くらべる
   const build = String(Date.now());
+  // 出して いる 途中は 新しい index.js に 古い style.css が 混ざる。sw.js が 中身を 確かめてから 貯める ための 印
+  const css = require("crypto").createHash("sha256").update(require("fs").readFileSync(path.join(__dirname, "src", "todo_app_frontend", "assets", "style.css"))).digest("hex");
 
   // アセットキャニスターのソースディレクトリ内の index.html
   const frontend_entry = path.join("src", "todo_app_frontend", "src", "index.html");
@@ -95,6 +97,7 @@ module.exports = (env, argv) => {
       new webpack.DefinePlugin({
         "process.env.DFX_NETWORK": JSON.stringify(network),
         "process.env.BUILD_ID": JSON.stringify(build),
+        "process.env.CSS_HASH": JSON.stringify(css),
         ...canisterIds
       }),
       {

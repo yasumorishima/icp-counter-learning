@@ -4,7 +4,9 @@
  *   1. 同じ 版なら 貯めた もの、新しい 版が 出て いたら 取りに 行く
  *   2. つながらない ときは 貯めた ものを 出す
  *   3. 古い 版の まま 開いて いる 画面を 読み直させる。その 終わりは 待たない（待つと 固まる）
+ *   4. 配備の 途中で 古い index.js や style.css が 混ざったら 貯めない
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
@@ -43,6 +45,31 @@ check("版の 印は 貯めない", (await same.get("/build.txt")) === undefined
 check("古い 画面が 開いて いても 固まらない", await old.activate());
 check("古い 画面を 読み直させる", old.moved.join() === "https://x.test/#/");
 for (const w of [same, off, html]) { await w.activate(); check("古く なければ 読み直さない", w.moved.length === 0); }
+
+
+// 配備の 途中: 取った ものが この 版と ちがえば、貯めずに やめて、画面に 知らせる
+async function install(script, style) {
+  const on = {}, out = { dropped: 0, told: [], skipped: false, ok: true };
+  const files = { "/index.js": script, "/style.css": style };
+  const self = {
+    location: { href: "https://x.test/sw.js?v=77&css=" + createHash("sha256").update("new css").digest("hex"), origin: "https://x.test" },
+    addEventListener: (name, f) => { on[name] = f; }, skipWaiting() { out.skipped = true; },
+    clients: { matchAll: async () => [{ postMessage: m => out.told.push(m) }] },
+  };
+  const cache = { addAll: async () => {}, match: async path => new Response(files[path]) };
+  class Req { constructor(path) { this.url = path; } }
+  vm.runInNewContext(code, { self, caches: { open: async () => cache, delete: async () => { out.dropped += 1; } }, URL, Request: Req, Response, Uint8Array, crypto, Promise });
+  let p; on.install({ waitUntil: x => { p = x; } });
+  await p.catch(() => { out.ok = false; });
+  return out;
+}
+const good = await install('b="77"', "new css");
+check("そろって いれば 貯める", good.ok && good.skipped && !good.dropped && !good.told.length);
+for (const [name, script, style] of [["style.css が 古い", 'b="77"', "old css"], ["index.js が 古い", 'b="76"', "new css"]]) {
+  const r = await install(script, style);
+  check(name + " なら 貯めない", !r.ok && r.dropped === 1 && !r.skipped);
+  check(name + " なら 画面に 知らせる", r.told.join() === "mixed");
+}
 
 console.log(`${done - bad}/${done} 項目`);
 process.exit(bad ? 1 : 0);
