@@ -28,7 +28,7 @@ for (let i = 0; i < 2000; i += 1) {
 }
 check("でたらめな 2,000 部屋が 元に もどり、いちばん 長くても QR に 入る", good > 100 && long < 520, `${good} / ${long}`);
 for (let i = 0; i < 2000; i += 1) {
-  const f = makeField([rnd(FIELD.w), rnd(FIELD.h)], [rnd(FIELD.w), rnd(FIELD.h)], "123HDTM"[rnd(7)]), b = makeBat(Array.from({ length: 3 + rnd(6) }, () => rnd(5)).join(""), "LCRN"[rnd(4)]);
+  const f = makeField([rnd(FIELD.w), rnd(FIELD.h)], [rnd(FIELD.w), rnd(FIELD.h)], "123HDTMUW"[rnd(9)]), b = makeBat(Array.from({ length: 3 + rnd(6) }, () => rnd(5)).join(""), "LCRN"[rnd(4)]);
   if (!same(unpack(pack("f", [f], 3))?.sets, [f]) || !same(unpack(pack("b", [b, b], 3))?.sets, [b, b])) { check("場面は 元に もどる", false, pack("f", [f], 3) + pack("b", [b], 3)); break; }
 }
 
@@ -53,8 +53,8 @@ for (let i = 0; i < 300; i += 1) {
   const p = [...WALK, ...pick(goals)], use = useFor("f", sets);
   if (ball(build(p), sets).end.why !== "clean" || !used(p).every(k => use.includes(k))) { check("作った 守備は 棚の ブロックで できる", false, JSON.stringify([sets, p, use])); break; }
 }
-for (const [g, first] of [["D", "to2"], ["T", "to3"], ["M", "toH"]]) for (let i = 0; i < 100; i += 1) {
-  const s = makeField([rnd(7), rnd(6)], [rnd(7), rnd(6)], g), p = [...WALK, first, "to1"], use = useFor("f", [s]);
+for (const [g, ...first] of [["D", "to2"], ["T", "to3"], ["M", "toH"], ["U", "to3", "to2"], ["W", "toH", "to3"]]) for (let i = 0; i < 100; i += 1) {
+  const s = makeField([rnd(7), rnd(6)], [rnd(7), rnd(6)], g), p = [...WALK, ...first, "to1"], use = useFor("f", [s]);
   if (ball(build(p), [s]).end.why !== "clean" || !["to1", "to2", "to3", "toH", ...used(p)].every(k => use.includes(k)) || goalOf(s) !== g) { check("投げて つなぐ ダブルプレーも 作れて、4 つの 塁が 棚に 出る", false, JSON.stringify([s, p])); break; }
 }
 for (let i = 0; i < 300; i += 1) {

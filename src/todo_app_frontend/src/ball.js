@@ -49,13 +49,13 @@ const screen = createCode({
     view: (k, set) => (k === "f" ? "" : `${batSpot(set, set.pitch.length - 1, 0)[0] - 75} 235 ${(set.pitch.length - 1) * 60 + 115} 300`),
     guide: (k, set) => (k === "f" ? "" : [...set.pitch].map((_, i) => [0, 1, 2, 3, 4].map(h => { const [x, y] = batSpot(set, i, h); return `<circle cx="${x}" cy="${y}" r="7" fill="#1f3a68" opacity="0.35"/>`; }).join("")).join("")),
     options: (k, set) => (k === "f"
-      ? [{ title: "goal", items: ["1", "2", "3", "H", "D", "T", "M"].map(g => ({ name: "t_" + g, on: goalOf(set) === g, to: () => makeField(set.at, set.ball, g) })) }]
+      ? [["goal", "123H"], ["twoOuts", "DTM"], ["threeOuts", "UW"]].map(([title, all]) => ({ title, items: [...all].map(g => ({ name: "t_" + g, on: goalOf(set) === g, to: () => makeField(set.at, set.ball, g) })) }))
       : [{ title: "len", items: [["nearer", -1], ["farther", 1]].map(([name, n]) => ({ name, on: false, to: () => lengthBat(set, Math.max(PITCH[0], Math.min(PITCH[1], set.pitch.length + n))) })) },
         { title: "gap", items: ["N", "L", "C", "R"].map(g => ({ name: "t_" + g, on: (set.gap || "N") === g, to: () => makeBat(set.pitch, g) })) }]),
     flaw: () => "",
   },
   sets: s => s.sets,
-  good: p => ["catch", "touch", "relay", "out", "hit", "take"].includes(p.kind),
+  good: p => ["catch", "touch", "relay", "more2", "more1", "out", "hit", "take"].includes(p.kind),
   draw,
   place,
   label(set, now) {

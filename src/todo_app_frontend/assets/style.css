@@ -3000,7 +3000,15 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cl-guide::after { height: 44px; }
   /* ブロックが 多い 棚は 2 列に して、下に かくれる ものを へらす（長い ことばの くり返しと もしは 1 列の まま） */
   .cl-shelf > div[data-many] { display: grid; grid-template-columns: repeat(2, auto); align-content: start; }
-  .cl[data-mode="edit"]:has([data-many]) { grid-template-columns: 37% fit-content(33%) minmax(0, 1fr); }
+  .cl[data-mode="edit"]:not([data-long]):has([data-many]) { grid-template: "tabs top top" auto "stage shelf prog" minmax(96px, 1fr) "stage shelf guide" auto "ctl shelf guide" 46px / 35% fit-content(33%) minmax(0, 1fr); }
+  .cl[data-mode="edit"]:not([data-long], :has(.cl-tabs)):has([data-many]) { grid-template-areas: "top top top" "stage shelf prog" "stage shelf guide" "ctl shelf guide"; }
+  .cl[data-mode="edit"]:not([data-long]):has([data-many]) .cl-guide { font-size: 0.86rem; line-height: 1.75; }
+  .cl[data-mode="edit"]:not([data-long]):has([data-many]) .cl-ctl { align-self: end; }
+  /* 作る 画面は、押す マスを 大きく する */
+  .cl[data-long]:has([data-many]) { grid-template-columns: 37% fit-content(33%) minmax(0, 1fr); }
+  .cl[data-make] { grid-template-rows: auto minmax(96px, 1fr) auto; grid-template-areas: "tabs top top" "stage shelf prog" "ctl guide guide"; }
+  .cl[data-make]:not(:has(.cl-tabs)) { grid-template-areas: "top top top" "stage shelf prog" "ctl guide guide"; }
+  .cl[data-make] .cl-pic { inset: 4px; }
   .cl-shelf > div[data-many] .cl-add { gap: 4px; padding-inline: 5px 6px; font-size: 0.86rem; text-align: start; }
   .cl-shelf > div[data-many] .cl-add svg { flex: none; width: 24px; height: 24px; padding: 3px; }
   .cl[data-make] .cl-ctl .cl-btn { white-space: normal; line-height: 1.25; }

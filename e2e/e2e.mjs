@@ -3523,7 +3523,7 @@ check("opening the same season again lays it out the same way",
 
 // ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----
 {
-  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye", "second", "third", "slant", "deep", "reach", "column", "both", "around", "choose", "three", "touch", "touchfirst", "double", "doubles", "name", "myself", "doublemix", "wide", "master", "low", "drop", "rise", "arrive", "ready", "chase", "leave", "toright", "toleft", "empty", "fields", "spot", "bname", "bfollow", "bmyself", "change", "pick", "bfull", "bmaster", "relay", "fromthird", "loaded", "wherefirst"];
+  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye", "second", "third", "slant", "deep", "reach", "column", "both", "around", "choose", "three", "touch", "touchfirst", "double", "doubles", "name", "myself", "doublemix", "wide", "master", "low", "drop", "rise", "arrive", "ready", "chase", "leave", "toright", "toleft", "empty", "fields", "spot", "bname", "bfollow", "bmyself", "change", "pick", "bfull", "bmaster", "relay", "fromthird", "loaded", "wherefirst", "triple", "tripleh", "triplemix"];
   const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
     await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
@@ -3703,7 +3703,11 @@ check("opening the same season again lays it out the same way",
     };
     const good = await play("left", "catch", "to2", "to1"), order = await play("left", "catch", "to1", "to2"), none = await play("left", "catch", "toH");
     check("throwing to second and on to first gets two outs, and a wrong base is explained", good[0].includes("できた") && order[0].includes("いちばん前") && none[0].includes("走っているランナーはいない"), [good, order, none].join(" / "));
-    check("no raw word key flashes when a move fails", good[1] + order[1] + none[1] === 0);
+    await press(lp, "rooms");
+    await lp.locator(`#ball-body [data-room="${PLAYS.indexOf("triple")}"]`).click();
+    const three = await play("left", "catch", "to3", "to2", "to1"), back = await play("left", "catch", "to3", "to1", "to2");
+    check("a triple play gets three outs from the front, and the order is explained", three[0].includes("できた") && back[0].includes("前から順に"), [three, back].join(" / "));
+    check("no raw word key flashes when a move fails", three[1] + back[1] + good[1] + order[1] + none[1] === 0);
     await context.close();
   }
   check("every play works with the answer it offers, and an answer earns no star", poor.length === 0 && Object.keys((await saved(p)).best).sort().join() === "front,side,timing", poor.join(" | "));
