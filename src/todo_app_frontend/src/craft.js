@@ -150,18 +150,31 @@ function card() {
  * かくれる ぶんだけ 絵を 低く して、それでも 文が ほとんど 見えない ときは、ボタンを 文の 後ろに もどす
  */
 const wide = matchMedia("(min-width: 900px)");
+/** 低い 横長（8 インチの タブレットを 横に）。絵は 左に あるので、右の 文が「次へ」に かくれない 大きさを さがす（2027-01-01。標準の 文字でも 手順の 文が かくれて いた） */
+const low = matchMedia("(min-width: 760px) and (max-height: 560px) and (orientation: landscape)");
+function fitCard(nav) {
+  const card = nav.parentElement, last = nav.previousElementSibling;
+  // 「できた」は 読む 画面。小さく しすぎず、入らない ぶんは 下へ 動かして 読む
+  const size = document.documentElement.dataset.size, least = (card.querySelector(".is-small") ? 75 : 65) - (size === "xl" ? 15 : size === "l" ? 10 : 0);
+  for (let z = 100; z >= least; z -= 5) {
+    card.style.setProperty("--cr-z", z / 100);
+    if (last.getBoundingClientRect().bottom + card.scrollTop <= card.getBoundingClientRect().bottom - nav.offsetHeight + 1) return;
+  }
+}
 function fit() {
   const pic = $("cr-pic"), nav = document.querySelector("#craft-body .cr-nav"), svg = pic?.querySelector("svg");
   if (!svg || !nav.getClientRects().length) return;
   pic.removeAttribute("style");
   nav.classList.remove("is-loose");
+  nav.parentElement.removeAttribute("style");
+  if (low.matches) { fitCard(nav); return; }
   if (wide.matches || !nav.querySelector(".is-main")) return;
   const top = window.innerHeight - nav.offsetHeight, y = el => el.getBoundingClientRect().top + window.scrollY;
   const rest = nav.previousElementSibling, end = y(rest) + rest.offsetHeight, tall = svg.getBoundingClientRect().height;
   if (end <= top) return;
-  const low = Math.max(window.innerHeight < 620 ? 84 : 118, tall - (end - top));
-  pic.style.setProperty("--cr-h", `${Math.floor(low)}px`);
-  if (end - (tall - low) <= top + 1) return;
+  const least = Math.max(window.innerHeight < 620 ? 84 : 118, tall - (end - top));
+  pic.style.setProperty("--cr-h", `${Math.floor(least)}px`);
+  if (end - (tall - least) <= top + 1) return;
   // 「できた」は 読む 画面なので、ボタンは いつも 文の 後ろ
   const words = document.querySelector("#craft-body .cr-card :is(.cr-text, h3)"), made = nav.querySelector(".is-main[data-set]");
   if (made) pic.removeAttribute("style");
