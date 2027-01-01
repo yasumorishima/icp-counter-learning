@@ -155,7 +155,7 @@ const low = matchMedia("(min-width: 760px) and (max-height: 560px) and (orientat
 function fitCard(nav) {
   const card = nav.parentElement, last = nav.previousElementSibling;
   // 「できた」は 読む 画面。小さく しすぎず、入らない ぶんは 下へ 動かして 読む
-  const size = document.documentElement.dataset.size, least = !card.querySelector(".is-small") ? 65 : size === "xl" ? 60 : size === "l" ? 65 : 75;
+  const size = document.documentElement.dataset.size, least = (card.querySelector(".is-small") ? 75 : 65) - (size === "xl" ? 15 : size === "l" ? 10 : 0);
   for (let z = 100; z >= least; z -= 5) {
     card.style.setProperty("--cr-z", z / 100);
     if (last.getBoundingClientRect().bottom + card.scrollTop <= card.getBoundingClientRect().bottom - nav.offsetHeight + 1) return;

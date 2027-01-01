@@ -3373,7 +3373,8 @@ body:not(.on-pick) { padding-bottom: 24px; }
   .cr .cr-btn { font-size: calc(1.1rem * var(--u)); }
   .cr .cr-btn.is-main { font-size: calc(1.25rem * var(--u)); }
   .cr .cr-groups button { padding-inline: 8px; gap: 4px; font-size: calc(1rem * var(--u)); }
-  html[lang="en"] .cr .cr-groups button { padding-inline: 4px; font-size: calc(0.84rem * var(--u)); }
+  html[lang="en"] .cr .cr-groups button { padding-inline: 2px; gap: 3px; font-size: calc(0.78rem * var(--u)); }
+  html[lang="en"] .cr .cr-groups small { font-size: 0.9em; }
   .cr .cr-tabs button { font-size: calc(0.98rem * var(--u)); }
   .cr .cr-rule { font-size: calc(0.92rem * var(--u)); }
 
@@ -3419,17 +3420,26 @@ body:not(.on-pick) { padding-bottom: 24px; }
     .solid-panel .seg-btn { font-size: calc(0.92rem * var(--u)); }
     .solid-put .solid-size-name { font-size: calc(0.86rem * var(--u)); }
     #solid-volume-box > .solid-sum { font-size: calc(0.86rem * var(--u)); }
+    /* 字の 幅は 端末の 字体で ちがう。広い 字体でも 式が 2 段に 折れない 大きさに */
+    .solid-sum .solid-answer { font-size: calc(1.1rem * var(--u)); }
     #asobi-body .as-title { line-height: 1.6; }
     #asobi-body:has(.as-stage) { --as-h: calc(100svh - 126px); }
     #asobi-body:has(.as-voice-note:not(:empty)) { --as-h: calc(100svh - 162px); }
+    /* 将棋 */
+    #shogi-play :is(.shogi-status, .shogi-help, .btn-ghost) { font-size: calc(1rem * var(--u)); }
     /* 自由に 作る */
     .pg:not(.is-big) .pg-guide-btns { gap: 6px; }
     .pg:not(.is-big) .pg-guide-btns button { padding-inline: 12px; font-size: calc(0.95rem * var(--u)); }
   }
+  html[lang="en"] .solid-sum .solid-answer { font-size: calc(0.9rem * var(--u)); }
+  html[lang="en"] .solid-put .solid-size-name { font-size: calc(0.76rem * var(--u)); letter-spacing: 0; }
+  html[lang="en"] #solid-volume-box > .solid-sum { font-size: calc(0.8rem * var(--u)); }
   html[lang="en"]:is([data-size="l"], [data-size="xl"]) {
     .solid-top .panel-title { font-size: 0.9rem; }
     .solid-panel .seg-btn { padding-inline: 7px; font-size: calc(0.82rem * var(--u)); }
-    .solid-put .solid-size-name { font-size: calc(0.8rem * var(--u)); line-height: 1.3; }
+    .solid-put .solid-size-name { font-size: calc(0.74rem * var(--u)); line-height: 1.25; }
+    .solid-sizes .solid-size-name { font-size: calc(0.84rem * var(--u)); letter-spacing: 0; white-space: nowrap; }
+    .pg:not(.is-big) .pg-guide-text p { line-height: 1.5; }
     #solid-volume-box .solid-sum p { line-height: 1.35; }
     .who-caret { flex-basis: 7em; }
     .pg:not(.is-big) .pg-guide-btns button { padding-inline: 9px; font-size: calc(0.84rem * var(--u)); }
