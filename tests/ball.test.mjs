@@ -30,7 +30,7 @@ for (const s of PLAYS) {
 }
 
 // センサーの 場面は、数を 決め打ちした プログラムでは できない（どの 1 つに 合わせても、ほかで しくじる）
-for (const id of ["which", "home", "every", "speed", "aim", "eye", "reach", "column", "both", "around", "choose", "three", "touchfirst", "doubles", "wide", "master", "arrive", "ready", "chase", "leave", "empty", "fields", "spot", "change", "pick", "bfull", "bmaster"]) {
+for (const id of ["which", "home", "every", "speed", "aim", "eye", "reach", "column", "both", "around", "choose", "three", "touchfirst", "doubles", "wherefirst", "wide", "master", "arrive", "ready", "chase", "leave", "empty", "fields", "spot", "change", "pick", "bfull", "bmaster"]) {
   const s = play(id), acts = s.use.filter(k => !/^(if-|repeat|forever|until|make|call)/.test(k));
   let won = 0, seed = 11;
   const rnd = k => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % k; };
@@ -48,8 +48,20 @@ check("1 歩ごとに 捕ろうと したら、歩数では なく 場所が ち
 check("はしから 出ない", why([["repeat", 5, ["up"]]], f) === "edge");
 check("投げずに 終わると のこる", why(["right", "catch"], f) === "left");
 const d = [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 9 }];
-check("場面は 守備 25・バッティング 25、名前は 1 つずつ", PLAYS.filter(s => s.group === "field").length === 25 && PLAYS.length === 50 && new Set(PLAYS.map(s => s.id)).size === 50);
+check("場面は 守備 29・バッティング 25、名前は 1 つずつ", PLAYS.filter(s => s.group === "field").length === 29 && PLAYS.length === 54 && new Set(PLAYS.map(s => s.id)).size === 54);
 check("ダブルプレーは、二塁を ふんでから 一塁へ", why(["left", "catch", "right", "right", "touch", "to1"], d) === "clean" && why(["left", "catch", "to1"], d) === "needtwo" && why(["left", "catch", "touch"], d) === "nobase");
+{
+  // ダブルプレー: 棚に 4 つの 塁が 全部 出て、いちばん 前の ランナーから なら どの 組でも できる。受けた 人が 次へ 投げる
+  const go = (two, ...to) => why(["left", "catch", ...to], [{ at: [2, 1], ball: [1, 1], to: "1", two, time: 9 }]), all = ["toH", "to3", "to2", "to1"];
+  for (const s of PLAYS.filter(x => x.sets[0].two)) check(s.id + ": 投げる 所を 4 つ とも 選べる", all.every(k => s.use.includes(k)));
+  for (const [two, from] of [["H", 0], ["3", 1], [true, 2]]) for (const a of all) for (const b of all) {
+    const want = all.indexOf(a) < from ? "norunner" : a !== all[from] ? "needtwo" : all.indexOf(b) < from ? "norunner" : a === b ? "already" : "clean", got = go(two, a, b);
+    check(`ダブルプレー ${two}: ${a} → ${b}`, got === want, got + " / " + want);
+  }
+  check("投げた あとは、ロボットは ボールを 持って いない", go(true, "to2", "touch") === "gone" && go(true, "to2", "catch") === "gone" && go(true, "to2") === "left");
+  check("ふんだ あとは、ロボットが 持った まま 投げる", why(["left", "catch", "right", "right", "touch", "to1"], [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 9 }]) === "clean");
+  check("つないでも、おそければ 間に 合わない", why(["left", "right", "left", "catch", "to2", "to1"], [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 5 }]) === "late");
+}
 check("ベースを ふんでも アウトに なる", why(["right", "catch", "right", "down", "touch"], [{ at: [3, 2], ball: [4, 2], to: "1", time: 9 }]) === "clean" && why(["touch"], d) === "noball");
 const b = [{ pitch: "222" }], g = [{ pitch: "222", gap: "R" }];
 check("守る 人の いる 所へ 打つと 捕られる", why(["wait", "wait", "swingR"], g) === "clean" && why(["wait", "wait", "swing"], g) === "caught" && why(["wait", "wait", "swingL"], g) === "caught" && why(["wait", "wait", "swingL"], b) === "clean");

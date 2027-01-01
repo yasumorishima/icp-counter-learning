@@ -1,9 +1,11 @@
 /**
- * 野球ロボットの 場面。守備 25・バッティング 25。順番 → くり返し → センサー → 〜まで → 動きに 名前 の 順に むずかしく なる。
+ * 野球ロボットの 場面。守備 29・バッティング 25。順番 → くり返し → センサー → 〜まで → 動きに 名前 の 順に むずかしく なる。
  * sets = 1 つの プログラムで できるように する 打球・投球（中身は ball-engine）
  * use = 棚の ブロック、par = 星 2 つに なる ブロックの 数、best = お手本、lead = 押す 所を 光らせる 場面、start = はじめから 入れて おく 形（前の 場面で 作った もの）
  */
 const RUN = ["right", "left", "up", "down", "catch", "to1"];
+/** ダブルプレーの 棚には、どこへ 投げるかを 考えられる ように、4 つの 塁を いつも 全部 出す（持ち主の 指摘。2027-01-01） */
+const THROW = ["to1", "to2", "to3", "toH"];
 const BAT = ["wait", "higher", "lower", "swing"];
 const side = last => ["forever", [["if", "right", ["right"], [["if", "left", ["left"], last]]]]];
 
@@ -74,10 +76,10 @@ export const PLAYS = [
   { id: "touchfirst", group: "field", use: ["right", "left", "up", "down", "catch", "touch", "until-here", "until-base"], par: 6,
     best: [["until", "here", ["down"]], "catch", ["until", "base", ["up"]], "touch"],
     sets: [{ at: [5, 2], ball: [5, 5], to: "1", time: 8 }, { at: [5, 2], ball: [5, 4], to: "1", time: 6 }] },
-  { id: "double", group: "field", lead: true, use: ["right", "left", "up", "down", "catch", "touch", "to1"], par: 6,
+  { id: "double", group: "field", lead: true, use: ["right", "left", "up", "down", "catch", "touch", ...THROW], par: 6,
     best: ["left", "catch", "right", "right", "touch", "to1"],
     sets: [{ at: [2, 1], ball: [1, 1], to: "1", two: true, time: 7 }] },
-  { id: "doubles", group: "field", use: ["right", "left", "catch", "touch", "to1", "until-here", "until-base"], par: 7,
+  { id: "doubles", group: "field", use: ["right", "left", "catch", "touch", ...THROW, "until-here", "until-base"], par: 7,
     best: [["until", "here", ["left"]], "catch", ["until", "base", ["right"]], "touch", "to1"],
     sets: [{ at: [2, 1], ball: [0, 1], to: "1", two: true, time: 9 }, { at: [2, 1], ball: [1, 1], to: "1", two: true, time: 7 }, { at: [3, 1], ball: [2, 1], to: "1", two: true, time: 6 }] },
   { id: "name", group: "field", lead: true, use: ["right", "down", "left", "catch", "to1", "make", "call"], par: 8,
@@ -86,7 +88,7 @@ export const PLAYS = [
   { id: "myself", group: "field", use: ["right", "left", "catch", "to1", "make", "call", "if-right", "if-left"], par: 10,
     best: [["make", [["if", "right", ["right", "call"], [["if", "left", ["left", "call"], []]]]]], "call", "catch", "to1"],
     sets: [{ at: [3, 2], ball: [6, 2], to: "1", time: 6 }, { at: [3, 2], ball: [1, 2], to: "1", time: 5 }, { at: [3, 2], ball: [2, 2], to: "1", time: 4 }] },
-  { id: "doublemix", group: "field", use: ["right", "left", "down", "up", "catch", "touch", "to1", "until-here", "until-base", "until-col", "if-right", "if-left"], par: 7,
+  { id: "doublemix", group: "field", use: ["right", "left", "down", "up", "catch", "touch", ...THROW, "until-here", "until-base", "until-col", "if-right", "if-left"], par: 7,
     best: [["until", "here", ["down"]], "catch", ["until", "base", ["up"]], "touch", "to1"],
     sets: [{ at: [3, 2], ball: [3, 3], to: "1", two: true, time: 7 }, { at: [3, 2], ball: [3, 4], to: "1", two: true, time: 9 }, { at: [3, 1], ball: [3, 2], to: "1", two: true, time: 6 }] },
   { id: "wide", group: "field", use: ["right", "left", "up", "down", "catch", "to1", "toH", "until-here", "if-right", "if-left", "if-up", "if-down", "if-home"], par: 12,
@@ -152,4 +154,15 @@ export const PLAYS = [
   { id: "bmaster", group: "bat", use: ["wait", "higher", "lower", "swingL", "swing", "swingR", "until-near", "if-high", "if-low", "if-gapR", "if-gapL", "if-out"], par: 13,
     best: [["until", "near", [["if", "high", ["higher"], [["if", "low", ["lower"], ["wait"]]]]]], ["if", "out", ["wait"], [["if", "gapR", ["swingR"], [["if", "gapL", ["swingL"], ["swing"]]]]]]],
     sets: [{ pitch: "11111", gap: "L" }, { pitch: "22333", gap: "C" }, { pitch: "2222444", gap: "R" }, { pitch: "3332211", gap: "R" }, { pitch: "22222222", gap: "L" }] },
+
+  // 2027-01-01 に 足した ダブルプレー。投げて つなぐ・三塁から・ホームから
+  { id: "relay", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 4, best: ["left", "catch", "to2", "to1"],
+    sets: [{ at: [2, 2], ball: [1, 2], to: "1", two: true, time: 5 }] },
+  { id: "fromthird", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 4, best: ["down", "catch", "to3", "to2"],
+    sets: [{ at: [2, 2], ball: [2, 3], to: "1", two: "3", time: 5 }] },
+  { id: "loaded", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW], par: 5, best: ["left", "down", "catch", "toH", "to1"],
+    sets: [{ at: [3, 3], ball: [2, 4], to: "1", two: "H", time: 6 }] },
+  { id: "wherefirst", group: "field", use: [...RUN.slice(0, 5), "touch", ...THROW, "until-here", "if-home", "if-three", "if-two"], par: 9,
+    best: [["until", "here", ["down"]], "catch", ["if", "home", ["toH"], [["if", "three", ["to3"], ["to2"]]]], "to1"],
+    sets: [{ at: [3, 2], ball: [3, 4], to: "1", two: "H", time: 6 }, { at: [3, 2], ball: [3, 3], to: "1", two: "3", time: 5 }, { at: [3, 1], ball: [3, 4], to: "1", two: true, time: 7 }] },
 ];

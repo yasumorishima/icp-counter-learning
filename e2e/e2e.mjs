@@ -3523,7 +3523,7 @@ check("opening the same season again lays it out the same way",
 
 // ---- 野球ロボット（守備と バッティングの 動きを プログラムする）----
 {
-  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye", "second", "third", "slant", "deep", "reach", "column", "both", "around", "choose", "three", "touch", "touchfirst", "double", "doubles", "name", "myself", "doublemix", "wide", "master", "low", "drop", "rise", "arrive", "ready", "chase", "leave", "toright", "toleft", "empty", "fields", "spot", "bname", "bfollow", "bmyself", "change", "pick", "bfull", "bmaster"];
+  const KEY = "ball-robot.v1", PLAYS = ["front", "side", "far", "which", "home", "every", "timing", "high", "slow", "speed", "aim", "eye", "second", "third", "slant", "deep", "reach", "column", "both", "around", "choose", "three", "touch", "touchfirst", "double", "doubles", "name", "myself", "doublemix", "wide", "master", "low", "drop", "rise", "arrive", "ready", "chase", "leave", "toright", "toleft", "empty", "fields", "spot", "bname", "bfollow", "bmyself", "change", "pick", "bfull", "bmaster", "relay", "fromthird", "loaded", "wherefirst"];
   const open = async (w, h, was = {}, more = {}) => {
     const one = await newPage(w, h, { hasTouch: true, ...more });
     await one.context.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, typeof was === "string" ? was : JSON.stringify({ speed: 4, ...was })]);
@@ -3686,6 +3686,25 @@ check("opening the same season again lays it out the same way",
     await press(p, "start");
     await finish(p);
     if (!(await words(p)).includes("これが答え")) poor.push(PLAYS[i] + (await words(p)));
+  }
+  // ダブルプレー: どこへ 投げるかを 自分で 選べる（持ち主の 指摘。2027-01-01）。棚が 2 列の 低い タブレットでも 切れない
+  {
+    const { context, page: lp } = await open(960, 415, { at: PLAYS.indexOf("relay"), speed: 1 });
+    const cut = await lp.evaluate(() => { const v = document.querySelector("#ball-body .cl-shelf").getBoundingClientRect(); return [...document.querySelectorAll('#ball-body [data-add^="to"]')].filter(e => /^to[123H]$/.test(e.dataset.add)).map(e => { const r = e.getBoundingClientRect(), x = e.querySelector("span").getBoundingClientRect(); return [e.dataset.add, r.right <= v.right + 1 && x.right <= r.right + 1 && r.bottom <= v.bottom + 1]; }); });
+    check("all four bases to throw to are in sight for a double play", cut.length === 4 && cut.every(x => x[1]), JSON.stringify(cut));
+    const play = async (...keys) => {
+      if (await lp.locator('#ball-body [data-act="back"]').count()) await press(lp, "back");
+      if (await lp.locator("#ball-body .cl-block").count()) await press(lp, "clear");
+      await add(lp, ...keys);
+      await lp.evaluate(() => { window.said = []; const g = document.querySelector("#ba-guide"); new MutationObserver(() => window.said.push(g.textContent)).observe(g, { childList: true, subtree: true, characterData: true }); });
+      await press(lp, "start");
+      await lp.waitForSelector('#ball-body[data-mode="end"]', { timeout: 20000 });
+      return [await words(lp), await lp.evaluate(() => window.said.filter(x => /[a-z]_[a-z]/.test(x)).length)];
+    };
+    const good = await play("left", "catch", "to2", "to1"), order = await play("left", "catch", "to1", "to2"), none = await play("left", "catch", "toH");
+    check("throwing to second and on to first gets two outs, and a wrong base is explained", good[0].includes("できた") && order[0].includes("いちばん前") && none[0].includes("走っているランナーはいない"), [good, order, none].join(" / "));
+    check("no raw word key flashes when a move fails", good[1] + order[1] + none[1] === 0);
+    await context.close();
   }
   check("every play works with the answer it offers, and an answer earns no star", poor.length === 0 && Object.keys((await saved(p)).best).sort().join() === "front,side,timing", poor.join(" | "));
 
