@@ -3623,7 +3623,7 @@ check("opening the same season again lays it out the same way",
     const best = id => ALL.find(x => x.id === id).best, code = pack("b", [{ pitch: "222222", gap: "L" }, { pitch: "2222", gap: "R" }], 9);
     const own = { now: ["mine", 0], mine: [{ code, prog: build(best("speed")) }] };
     const inView = qs => qs.filter(q => { const r = document.querySelector("#ball-body " + q).getBoundingClientRect(); return !(r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth); });
-    const wrong = [], spill = [], cut = [];
+    const wrong = [], spill = [], cut = [], hid = [];
     for (const [w, h] of [[960, 415], [1180, 740], [820, 1106]]) for (const [id, was] of [["own", own], ...["aim", "master", "bmaster"].map(id => [id, { at: ALL.findIndex(x => x.id === id), prog: { [id]: build(best(id)) } }])]) {
       const { context, page: p } = await open(w, h, { ...was, speed: 1 }), here = `${id} ${w}`;
       wrong.push(...(await p.evaluate(inView, [".cl-tabs", ".cl-top", ".cl-stage", ".cl-guide", ".cl-shelf", ".cl-prog", ".cl-ctl"])).map(x => here + x));
@@ -3632,16 +3632,50 @@ check("opening the same season again lays it out the same way",
         const t = range.getBoundingClientRect(), r = b.getBoundingClientRect();
         return t.left < r.left - 1 || t.right > r.right + 1;
       }).map(b => b.textContent))).map(x => here + x));
+      // 組んで いる 間も、組んだ もの 全部が スクロール なしで 見える（持ち主の 指摘。2027-01-01「全体が 見えないのが 困る」）
+      const whole = () => p.locator("#ball-body .cl-prog").evaluate(e => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1 && e.querySelector(".cl-body").scrollWidth <= e.querySelector(".cl-body").clientWidth + 1);
+      if (!(await whole())) hid.push(here);
       await press(p, "start");
       await p.waitForSelector("#ball-body .cl-block.is-on");
       wrong.push(...(await p.evaluate(inView, [".cl-stage", ".cl-guide", ".cl-prog", ".cl-ctl", ".cl-block.is-on .cl-main"])).map(x => `${here} running ${x}`));
       // 動いて いる 間は、プログラム 全部が スクロール なしで 見える
-      if (await p.locator("#ball-body .cl-prog").evaluate(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) cut.push(here);
+      if (!(await whole())) cut.push(here);
       await context.close();
     }
     check("on a low tablet and on taller ones, everything from the picture to the start button is on one screen", !wrong.length, wrong.join(" / "));
     check("no button label runs out of its button", !spill.length, spill.join(" / "));
     check("while it runs, the whole program is in view at once", !cut.length, cut.join(" / "));
+    check("while you build, the whole program is in view at once", !hid.length, hid.join(" / "));
+
+    // 流れ: 済んだ ものに しるし、いまの 番号は 文にも 出る。まだの ものは 番号の まま
+    const { context, page: p } = await open(960, 415, { at: ALL.findIndex(x => x.id === "triple"), prog: { triple: build(["left", "catch", "to3", "to2", "to1"]) }, speed: 1 });
+    const flow = () => p.evaluate(() => [...document.querySelectorAll("#ball-body .cl-prog .cl-block")].map(b => (b.classList.contains("is-done") ? "done" : b.classList.contains("is-on") ? "now" : "next") + b.querySelector(".cl-main").dataset.no).join());
+    const built = await flow();
+    for (let i = 0; i < 3; i += 1) await press(p, "step");
+    const mid = await flow(), no = await p.locator("#ball-body .cl-guide [data-no]").getAttribute("data-no");
+    check("the program is numbered, and shows what is done, what runs now and what comes next", built === "next1,next2,next3,next4,next5" && mid === "done1,done2,now3,next4,next5" && no === "3", `${built} / ${mid} / ${no}`);
+    await context.close();
+
+    // くり返しや もしの ある プログラム: 最初の 1 手から 最後の 1 手までが はじめから 全部 ならぶ
+    const loops = await open(960, 415, { at: ALL.findIndex(x => x.id === "speed"), prog: { speed: build(best("speed")) }, speed: 3 }), q = loops.page;
+    const cells = () => q.evaluate(() => { const n = c => document.querySelectorAll("#ball-body .cl-flow .cl-cell" + c).length; return [document.querySelectorAll("#ball-body .cl-flow .cl-turn-row").length, n(""), n(".is-past") + n(".is-now")]; });
+    await press(q, "step");
+    const first = await cells();
+    await press(q, "go");
+    await q.waitForSelector("#ball-body .cl-guide.is-good", { timeout: 60000 });
+    const last = await cells();
+    check("the whole flow is laid out from the first move, one row per ball, and fills up to the last move", first[0] === 3 && first[1] > 6 && first[2] <= 1 && last[1] === first[1] && last[2] === last[1], `${first} / ${last}`);
+    await loops.context.close();
+
+    // しくじった 所は、もどしても、つぎに 組みかえるまで 赤い まま
+    const bad = await open(960, 415, { at: ALL.findIndex(x => x.id === "triple"), prog: { triple: build(["catch", "to3"]) }, speed: 3 }), b = bad.page, reds = () => b.locator("#ball-body .cl-block.is-bad").count();
+    await press(b, "start");
+    await b.waitForSelector("#ball-body .cl-block.is-bad", { timeout: 20000 });
+    await press(b, "back");
+    const kept = [await reds(), (await b.locator("#ball-body .cl-guide").textContent()).length > 5];
+    await b.locator("#ball-body [data-add]").first().click();
+    check("the block that failed stays marked after going back, until the program changes", kept[0] === 1 && kept[1] && (await reds()) === 0, `${kept} ${await reds()}`);
+    await bad.context.close();
   }
 
   // はじめての 子: 光って いる 所を 押して いくだけで、守備も バッティングも できる
@@ -3781,7 +3815,7 @@ check("opening the same season again lays it out the same way",
   await sp.waitForTimeout(1500);
   check("pressing go on carries the baseball robot on", held !== (await where(sp)));
   await tool(sp, "#lang-select", "en");
-  check("changing the language halfway keeps the baseball program", (await words(sp, "#ball-body .cl-prog h3")) === "Program" && (await sp.locator("#ball-body .cl-block").count()) === 11);
+  check("changing the language halfway keeps the baseball program", (await words(sp, "#ball-body .cl-prog header h3")) === "Program" && (await sp.locator("#ball-body .cl-block").count()) === 11);
   await sp.reload({ waitUntil: "domcontentloaded" });
   await sp.waitForSelector("#ball-body .cl-ctl", { timeout: 30000 });
   check("the baseball program is still there after opening the page again", (await sp.locator("#ball-body .cl-block").count()) === 11 && (await mode(sp)) === "edit");
@@ -3929,7 +3963,7 @@ check("opening the same season again lays it out the same way",
   check("a block goes in right after the one you picked", (await kinds()).startsWith("fwd,left,fwd"), await kinds());
   await press(p, "undo");
   await p.locator(".cl-block .cl-main").first().click();
-  await p.locator(".cl-prog .cl-slot").first().click();
+  await p.locator(".cl-prog .cl-before").click();
   await add(p, "left");
   check("a block can also go in before the first one", (await kinds()).startsWith("left,fwd,fwd"), await kinds());
   await press(p, "undo");
@@ -3953,7 +3987,7 @@ check("opening the same season again lays it out the same way",
   await p.locator('[data-room="3"]').click();
   await press(p, "clear");
   await add(p, "repeat", "fwd");
-  check("a block goes inside the repeat you just put in", (await p.locator(".cl-block.is-repeat > .cl-list > .cl-block.is-fwd").count()) === 1);
+  check("a block goes inside the repeat you just put in", (await p.locator(".cl-block.is-repeat > .cl-arm > .cl-list > .cl-block.is-fwd").count()) === 1);
   for (let i = 0; i < 4; i += 1) await p.locator('.cl-num [data-num="1"]').click();
   await press(p, "step");
   await press(p, "step");
@@ -4012,7 +4046,7 @@ check("opening the same season again lays it out the same way",
   await sp.waitForTimeout(1500);
   check("pressing go on carries the robot vacuum on", held !== (await sp.locator(".cl-bot").getAttribute("style")));
   await tool(sp, "#lang-select", "en");
-  check("changing the language halfway keeps the program", (await words(sp, ".cl-prog h3")) === "Program" && (await sp.locator(".cl-block").count()) === 6);
+  check("changing the language halfway keeps the program", (await words(sp, ".cl-prog header h3")) === "Program" && (await sp.locator(".cl-block").count()) === 6);
   await sp.reload({ waitUntil: "domcontentloaded" });
   await sp.waitForSelector("#clean-body .cl-ctl", { timeout: 30000 });
   check("the program is still there after opening the page again", (await sp.locator(".cl-block").count()) === 6 && (await mode(sp)) === "edit");

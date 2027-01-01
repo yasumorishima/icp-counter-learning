@@ -44,7 +44,7 @@ export function find(list, id) {
 function runOne(prog, world, no, steps) {
   const loops = [], calls = [];
   let idle = 0, moves = 0, said = null, made = null;
-  const push = (b, kind, more) => steps.push({ room: no, id: b.id, kind, ...world.pose(), loops: loops.map(l => ({ ...l })), ...more });
+  const push = (b, kind, more) => steps.push({ room: no, id: b.id, kind, ...world.pose(), loops: loops.map(l => ({ ...l })), via: calls.map(c => c.id), ...more });
   /** 終わる わけを 返す。続く ときは null */
   function walk(list) {
     for (const b of list) {
@@ -56,7 +56,7 @@ function runOne(prog, world, no, steps) {
         const now = world.same(), back = calls.find(c => c.now === now);
         if (back) return back.moves === moves ? { why: "idle", id: said?.id || b.id, said } : { why: "round", id: 0 };
         if ((idle += 1) > IDLE || calls.length > DEEP) return { why: "idle", id: b.id };
-        calls.push({ now, moves });
+        calls.push({ now, moves, id: b.id });
         const end = walk(made.a);
         if (end) return end;
         calls.pop();
