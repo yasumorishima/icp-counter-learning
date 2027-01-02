@@ -108,8 +108,8 @@
                         <span class="pick-note" data-t="c_pickProgramNote">ブロックで動かす</span>
                     </a>
                     <a class="pick-card pick-shogi" href="#/shogi">
-                        <span class="pick-face pick-koma" aria-hidden="true">王</span>
-                        <b class="pick-name" data-t="c_pickShogi">将棋</b>
+                        <span class="pick-face pick-duo" aria-hidden="true"><span class="pick-koma">王</span><svg class="ch-pc" viewBox="0 0 48 48"><path d="M16 36.5c0-7 7-9.5 6.5-15-3 2.3-6 2.5-9 5.7-1.8 1.9-5 .6-4.5-2.2.9-4.5 4-7 5-11l.3-7 4.7 3.5c9.5-1.5 17 7 15.5 26z"/><path class="ch-line" d="M26 13.5c4 3 6 8 5.8 15"/><circle class="ch-dot" cx="18.8" cy="16.3" r="1.5"/><path d="M11 43v-3q0-3.5 4-3.5h18q4 0 4 3.5v3z"/></svg></span>
+                        <b class="pick-name" data-t="c_pickShogi">将棋・チェス</b>
                         <span class="pick-note" data-t="c_pickShogiNote">コンピューターと対局</span>
                     </a>
                     <a class="pick-card pick-sky" href="#/sky">
@@ -141,7 +141,7 @@
                         <li data-t="c_a11yProgram">プログラミング＝ブロックは矢印キーで移り、エンターで選んで動かせます。せりふは読み上げにも流れます</li>
                         <li data-t="c_a11yRobo">掃除ロボット＝ブロックは全部ボタンです。タブで移り、エンターで入れます。部屋の様子と結果は読み上げにも流れます</li>
                         <li data-t="c_a11yYakyu">野球ロボット＝ブロックは全部ボタンです。タブで移り、エンターで入れます。ボールの場所や高さと結果は読み上げにも流れます</li>
-                        <li data-t="c_a11yShogi">将棋＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
+                        <li data-t="c_a11yShogi">将棋とチェス＝マスは全部ボタンです。「５五 自分の歩」のように名前が付きます</li>
                         <li data-t="c_a11ySound">音は上の音符ボタンで切れます。文字の大きさは、そのとなりで3段階です</li>
                     </ul>
                 </details>
@@ -242,8 +242,9 @@
 
             <!-- ============ しょうぎ ============ -->
             <section id="view-shogi" class="view is-hidden">
+                <h2 class="sr-only" data-t="c_shogiTitle">将棋</h2>
                 <div id="shogi-setup" class="panel panel-center">
-                    <h2 class="panel-title" data-t="c_shogiTitle">将棋</h2>
+                    <nav class="game-tabs"><a href="#/shogi" aria-current="page" data-t="c_shogiTitle">将棋</a><a href="#/chess" data-t="ch_title">チェス</a></nav>
                     <p class="lede" data-t="c_shogiLede">相手の強さと、自分の手番を選んで始めます。</p>
                     <p class="shogi-field-label" data-t="c_shogiStrength">相手の強さ</p>
                     <div class="shogi-seg" id="shogi-level"></div>
@@ -300,6 +301,7 @@
                         <button type="button" id="shogi-hint" class="btn-ghost" data-t="c_shogiHint">ヒント</button>
                         <button type="button" id="shogi-undo" class="btn-ghost" data-t="c_shogiUndo">待った</button>
                         <button type="button" id="shogi-resign" class="btn-ghost" data-t="c_shogiResign">負けました</button>
+                        <button type="button" id="shogi-next" class="btn-ghost is-hidden" data-t="c_shogiAgain">もう一度</button>
                     </div>
 
                     <details class="shogi-kifu">
@@ -331,6 +333,16 @@
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <!-- ============ チェス ============ -->
+            <section id="view-chess" class="view is-hidden">
+                <h2 class="sr-only" data-t="ch_title">チェス</h2>
+                <div id="chess-wait" class="panel panel-center is-hidden" role="status">
+                    <p id="chess-wait-text"></p>
+                    <button type="button" id="chess-retry" class="btn-ghost is-hidden" data-t="pg_retry"></button>
+                </div>
+                <div id="chess-body"></div>
             </section>
 
             <!-- ============ ドリル（トップ） ============ -->

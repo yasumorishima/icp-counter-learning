@@ -93,7 +93,7 @@ check("the drill, the 3D shapes, programming, the shogi, the sky and the play ar
   (await page.locator("#view-pick .pick-card").evaluateAll(l => l.map(e => e.getAttribute("href")).join())) === "#/drill,#/rittai,#/program,#/shogi,#/sky,#/asobi");
 check("every link on the top page leads to a page that is still here",
   (await page.locator('a[href^="#/"]').evaluateAll(els => els.map(a => a.getAttribute("href"))))
-    .every(h => ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
+    .every(h => ["#/", "#/drill", "#/shogi", "#/chess", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support", "#/kiroku", "#/shoujou"].includes(h)));
 check("no developer wording in the footer", !(await page.locator(".site-footer").textContent()).includes("Internet Computer"));
 await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
 
@@ -1316,6 +1316,164 @@ for (const [file, want, ends] of [
 }
 
 
+// ---- チェス --------------------------------------------------------------------
+
+{
+  const rules = await import("../src/todo_app_frontend/src/chess-rules.mjs");
+  /** 書きかた（e4 など）の ならびを、保存に 入って いる 数に する */
+  const line = text => {
+    const st = rules.initialState();
+    return text.split(" ").map(want => {
+      const legal = rules.legalMoves(st), m = legal.find(x => rules.moveText(st, x, legal) === want);
+      if (m === undefined) throw new Error("指せない 手: " + want);
+      rules.doMove(st, m);
+      return m;
+    });
+  };
+  const { context: cx, page: cp } = await newPage(390, 844, { hasTouch: true });
+  await cp.goto(BASE, { waitUntil: "domcontentloaded" });
+  await cp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
+  await cp.click(".pick-shogi");
+  await cp.click('#view-shogi .game-tabs a[href="#/chess"]');
+  await cp.waitForSelector("#chess-start", { timeout: 20000 });
+  check("chess is one tap from the shogi screen, and shogi is one tap back",
+    (await cp.locator('#chess-setup [aria-current="page"]').getAttribute("href")) === "#/chess" && await cp.locator('#chess-setup a[href="#/shogi"]').isVisible());
+  check("a first visit shows how all six pieces move", await cp.locator("#chess-setup .ch-list li").last().isVisible() && (await cp.locator(".ch-list li").count()) === 6);
+  await cp.click('#chess-setup [data-level="1"]');
+  await cp.click("#chess-start");
+  await cp.waitForSelector(".csq");
+  check("the chess board has 64 squares and 32 pieces, with your white pieces below",
+    (await cp.locator(".csq").count()) === 64 && (await cp.locator(".csq .ch-pc").count()) === 32 && /^e1 自分のキング/.test(await cp.locator(".csq").nth(60).getAttribute("aria-label")));
+  await cp.waitForTimeout(1200);
+  check("nothing moves before you do", (await cp.locator("#chess-moves li").count()) === 0);
+  await cp.click('.csq[data-sq="4"]');
+  check("tapping an opponent's piece tells how it moves and moves nothing", /相手のキング：まわり8マス/.test(await cp.locator("#chess-help").textContent()) && (await cp.locator("#chess-moves li").count()) === 0);
+  const buttonsAt = () => cp.evaluate(() => Math.round(document.getElementById("chess-hint").getBoundingClientRect().top + scrollY));
+  const level = await buttonsAt();
+  await cp.click('.csq[data-sq="57"]');
+  check("a knight shows its two squares", (await cp.locator(".csq.is-go").evaluateAll(l => l.map(e => e.dataset.sq).join())) === "40,42");
+  check("the buttons stay put when the words get longer", level === (await buttonsAt()), `${level} -> ${await buttonsAt()}`);
+  await cp.click('.csq[data-sq="42"]');
+  const moved = n => cp.waitForFunction(k => document.querySelectorAll("#chess-moves li").length >= k && !document.getElementById("chess-hint").disabled, n, { timeout: 30000 });
+  await moved(2);
+  check("the move is written down and the opponent answers", (await cp.locator("#chess-moves li").first().textContent()) === "1Nc3" && (await cp.locator("#chess-moves li").count()) === 2);
+  check("you are told what the opponent just did", /^相手は.+(動かしました|取りました)/.test(await cp.locator("#chess-help").textContent()), await cp.locator("#chess-help").textContent());
+  await cp.click("#chess-hint");
+  await cp.waitForSelector(".csq.is-hint", { timeout: 30000 });
+  check("a chess hint lights up where from and where to", (await cp.locator(".csq.is-hint").count()) === 2);
+  await cp.click("#chess-undo");
+  check("taking back goes to your turn before the move", (await cp.locator("#chess-moves li").count()) === 0 && (await cp.locator("#chess-hint").isEnabled()));
+  await cp.click("#chess-flip");
+  check("the board turns round", (await cp.locator(".csq").first().getAttribute("aria-label")).startsWith("h1"));
+  const small = await cp.evaluate(() => [...document.querySelectorAll("#view-chess button:not(.csq), #view-chess a, #view-chess summary")].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 44 || r.height < 44)).map(([e]) => e.id || e.className));
+  check("the chess controls are big enough to tap", small.length === 0, small.join(" "));
+  const wide = [];
+  for (const width of [390, 320]) {
+    await cp.setViewportSize({ width, height: 844 });
+    await cp.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); // 盤が 大きさを 直して から 測る
+    wide.push(await cp.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("#chess-play button")].map(e => e.getBoundingClientRect().right)) - innerWidth));
+  }
+  check("the chess board and its buttons fit a phone", wide.every(n => n <= 0), wide.join(" "));
+  for (const theme of ["light", "dark"]) {
+    const bad = await contrastSweep(cp);
+    check(`every word on the chess screen is readable in the ${theme} theme`, bad.length === 0, bad.slice(0, 6).join(" "));
+    await tool(cp, "#theme-toggle");
+  }
+
+  /** 保存した 途中から 始める */
+  const from = async (text, me = 1) => {
+    await cp.goto("about:blank");
+    await cp.goto(`${BASE}manifest.json`);
+    await cp.evaluate(([moves, side]) => { localStorage.removeItem("chess.stats.v1"); localStorage.setItem("chess.game.v1", JSON.stringify({ level: 1, me: side, moves })); }, [line(text), me]);
+    await cp.goto(`${BASE}#/chess`, { waitUntil: "domcontentloaded" });
+    await cp.click("#chess-resume");
+    await cp.waitForSelector(".csq");
+  };
+  await cp.setViewportSize({ width: 390, height: 844 });
+  await from("e4 d5 exd5 c6 dxc6 Nf6 cxb7 Nd5");
+  await cp.click('.csq[data-sq="9"]');
+  await cp.click('.csq[data-sq="0"]');
+  check("a pawn that reaches the end asks which of four pieces to become", (await cp.locator("#chess-promote button:visible").count()) === 4);
+  await cp.keyboard.press("Escape");
+  check("backing out plays nothing and says so", (await cp.locator("#chess-moves li").count()) === 8 && /やめました/.test(await cp.locator("#chess-help").textContent()));
+  await cp.click('.csq[data-sq="9"]');
+  await cp.click('.csq[data-sq="0"]');
+  await cp.click('#chess-promote [data-promo="2"]');
+  check("the pawn becomes the piece you picked", (await cp.locator("#chess-moves li").nth(8).textContent()) === "9bxa8=N" && /自分のナイト/.test(await cp.locator('.csq[data-sq="0"]').getAttribute("aria-label")));
+
+  await from("e4 e5 Nf3 Nc6 Bc4 Bc5");
+  await cp.click('.csq[data-sq="60"]');
+  check("castling is offered and explained", /キャスリング/.test(await cp.locator("#chess-help").textContent()));
+  await cp.click('.csq[data-sq="62"]');
+  check("the king and the rook move together", /自分のキング/.test(await cp.locator('.csq[data-sq="62"]').getAttribute("aria-label")) && /自分のルーク/.test(await cp.locator('.csq[data-sq="61"]').getAttribute("aria-label")));
+  await from("e4 a6 e5 d5");
+  await cp.click('.csq[data-sq="28"]');
+  check("en passant is offered and explained", /アンパッサン/.test(await cp.locator("#chess-help").textContent()));
+  await cp.click('.csq[data-sq="19"]');
+  check("the pawn that was passed is taken", /空き/.test(await cp.locator('.csq[data-sq="27"]').getAttribute("aria-label")));
+  await from("e4 e5 Nc3 Bb4 d3 a6");
+  await cp.click('.csq[data-sq="42"]');
+  check("a piece that guards the king shows why it cannot move", (await cp.locator(".csq.is-no").count()) > 0 && (await cp.locator(".csq.is-go").count()) === 0 && /キングが取られて/.test(await cp.locator("#chess-help").textContent()));
+
+  // 終わりかた: 勝ち（自分で 最後の 手を 指す）・負け・ステイルメイト・同じ 盤面
+  const end = async (sq, to) => { await cp.click(`.csq[data-sq="${sq}"]`); await cp.click(`.csq[data-sq="${to}"]`); await cp.waitForSelector("#chess-over:not(.is-hidden)", { timeout: 20000 }); return cp.locator("#chess-over").textContent(); };
+  await from("e4 e5 Bc4 Nc6 Qh5 Nf6");
+  check("checkmate wins and is counted", /勝ちました.*チェックメイト.*1勝ち 0負け 0引き分け/.test(await end(31, 13)));
+  await cp.reload({ waitUntil: "domcontentloaded" });
+  await cp.waitForSelector("#chess-start");
+  check("a finished game is not offered again", (await cp.locator("#chess-resume").count()) === 0);
+  await from("e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6");
+  check("no move but no check is a draw, not a win", /引き分け.*ステイルメイト/.test(await end(2, 20)));
+  await from("Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1".split(" ").slice(0, 7).join(" "), -1);
+  check("the same board three times is a draw", /引き分け.*同じ盤面が3回/.test(await end(21, 6)));
+  await cp.click("#chess-see");
+  check("you can look at the board when it is over", !(await cp.locator("#chess-over").isVisible()) && await cp.locator("#chess-board").isVisible());
+
+  check("and you can play again from there", await cp.locator("#chess-next").isVisible() && !(await cp.locator("#chess-resign").isVisible()));
+
+  // 1 局を 2 回 数えない・窓から Tab で 抜けない・ほかの 画面で 決まっても もどると 見せる
+  await from("e4 e5 Bc4 Nc6 Qh5 Nf6");
+  await end(31, 13);
+  const inside = [];
+  for (let i = 0; i < 3; i++) { await cp.keyboard.press("Tab"); inside.push(await cp.evaluate(() => !!document.activeElement.closest("#chess-over"))); }
+  check("Tab stays inside the result window", inside.every(Boolean));
+  await cp.click("#chess-see");
+  await cp.click("#chess-undo");
+  check("taking back a won game and winning again counts once", /1勝ち 0負け 0引き分け/.test(await end(31, 13)));
+  await cp.evaluate(() => { location.hash = "#/"; });
+  await cp.waitForSelector("#view-pick:not(.is-hidden)");
+  await cp.evaluate(() => { location.hash = "#/chess"; });
+  check("the result is still there when you come back", await cp.waitForSelector("#chess-over:not(.is-hidden)", { timeout: 5000 }).then(() => true, () => false));
+  await from("e4 a6 e5 d5");
+  await cp.click('.csq[data-sq="28"]');
+  check("a picked piece says what to tap next, in words and for a screen reader", /緑の丸/.test(await cp.locator("#chess-status").textContent()) && /選んだ駒/.test(await cp.locator('.csq[data-sq="28"]').getAttribute("aria-label")) && /行けます/.test(await cp.locator('.csq[data-sq="19"]').getAttribute("aria-label")));
+  await cp.click('.csq[data-sq="28"]');
+  await cp.focus("#chess-hint");
+  await cp.keyboard.press("Enter");
+  await cp.waitForSelector(".csq.is-hint", { timeout: 30000 });
+  check("the hint button keeps the keyboard focus", (await cp.evaluate(() => document.activeElement.id)) === "chess-hint");
+
+  // こわれた 保存でも 始められる
+  await cp.evaluate(() => localStorage.setItem("chess.game.v1", JSON.stringify({ level: 2, me: 1, moves: [1, 2, 3] })));
+  await cp.reload({ waitUntil: "domcontentloaded" });
+  await cp.click("#chess-resume");
+  check("a broken saved game leads back to the start", await cp.locator("#chess-start").isVisible() && (await cp.locator("#chess-resume").count()) === 0);
+  // 黒を えらぶと、相手が 先に 動かし、自分の 駒は 下に 来る
+  await cp.click('#chess-setup [data-side="-1"]');
+  await cp.click("#chess-start");
+  await moved(1);
+  check("as black the opponent moves first and your pieces are below", (await cp.locator("#chess-moves li").count()) === 1 && /^d8 自分のクイーン/.test(await cp.locator(".csq").nth(60).getAttribute("aria-label")));
+  // 考えて いる 間に やめても、あとから 手が 入らない
+  await cp.click("#chess-flip");
+  await cp.locator(".csq.is-go").count();
+  await cp.click('.csq[data-sq="12"]');
+  await cp.click('.csq[data-sq="28"], .csq[data-sq="20"]');
+  await cp.click("#chess-quit");
+  await cp.waitForTimeout(900);
+  check("leaving while the opponent thinks brings no stray move", await cp.locator("#chess-start").isVisible());
+  await cx.close();
+}
+
 // ---- 12. そら ---------------------------------------------------------------
 
 {
@@ -2016,7 +2174,7 @@ for (const [file, want, ends] of [
 
   // 目が 見えない 人は 名前でしか 見わけられない。さわる ところ 全部に
   // 名前が 付いて いるかを 画面ごとに 総なめする（1 つでも 無ければ そこで 詰む）。
-  const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi",
+  const NAME_SCREENS = ["#/", "#/drill", "#/kiroku", "#/shogi", "#/chess", "#/sky", "#/asobi",
     "#/asobi/mogura", "#/asobi/fuusen", "#/asobi/kotoba", "#/asobi/sakana",
     "#/asobi/oekaki", "#/asobi/oto", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/shien"];
   let namedTotal = 0;
@@ -2124,7 +2282,7 @@ for (const [file, want, ends] of [
 
   // 画面ごとに 日本語の のこりを 総なめする（出しわすれは ここで 落ちる）
   for (const [name, hash] of [["choosing", "#/"], ["drill", "#/drill"], ["records", "#/kiroku"],
-    ["shogi", "#/shogi"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
+    ["shogi", "#/shogi"], ["chess", "#/chess"], ["sky", "#/sky"], ["play", "#/asobi"], ["moles", "#/asobi/mogura"],
     ["words", "#/asobi/kotoba"], ["drawing", "#/asobi/oekaki"], ["3D shapes", "#/rittai"], ["programming", "#/program"], ["the robot vacuum", "#/program/robot"], ["making your own", "#/program/free"], ["baseball", "#/program/yakyu"], ["contraptions", "#/program/craft"], ["support", "#/support"]]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.reload({ waitUntil: "domcontentloaded" });
@@ -2144,6 +2302,12 @@ for (const [file, want, ends] of [
   const playing = await japaneseLeftovers(ep);
   check("nothing is left in Japanese once a game is on",
     playing.length === 0, playing.slice(0, 6).join(" | "));
+
+  await ep.goto(BASE + "#/chess", { waitUntil: "domcontentloaded" });
+  await ep.click("#chess-start");
+  await ep.click('.csq[data-sq="57"]');
+  const chessLeft = await japaneseLeftovers(ep);
+  check("nothing is left in Japanese once a chess game is on", chessLeft.length === 0, chessLeft.slice(0, 6).join(" | "));
 
   // ことばを 変えると その場で 書き直る
   await ep.goto(BASE + "#/sky", { waitUntil: "domcontentloaded" });
@@ -2216,7 +2380,7 @@ for (const [file, want, ends] of [
 
   // ことばは 2 つ、どの 画面からでも 選べる
   check("both languages are offered", (await ep.locator("#lang-select option").count()) === 2);
-  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/kiroku", "#/shogi", "#/chess", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
     await ep.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await ep.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     // スマホの 幅と、掃除ロボット・野球ロボットでは「⋯」の 中。1 回 押せば 出る
@@ -2249,7 +2413,7 @@ for (const [file, want, ends] of [
 async function lineStarts(width) {
   const one = await newPage(width, 844);
   const out = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/chess", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/support"]) {
     await one.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await one.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (hash === "#/drill" && (await one.page.locator("#who-input").count())) {
@@ -2339,7 +2503,7 @@ for (const width of [320, 390]) {
   await noEmoji.page.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
   const seen = [];
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/chess", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou"]) {
     await noEmoji.page.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await noEmoji.page.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     const found = await noEmoji.page.evaluate(() => {
@@ -2449,7 +2613,7 @@ for (const width of [320, 390]) {
     if (got.marks.length) marks.push(name + ": " + got.marks.slice(0, 3).join(" / "));
     if (got.shown === 0) few.push(name);
   };
-  for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou", "#/support"]) {
+  for (const hash of ["#/", "#/drill", "#/shogi", "#/chess", "#/sky", "#/asobi", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/shoujou", "#/support"]) {
     await rp.goto(BASE + hash, { waitUntil: "domcontentloaded" });
     await rp.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     await rp.evaluate(() => document.querySelectorAll("details").forEach(d => { d.open = true; }));
@@ -2488,6 +2652,11 @@ for (const width of [320, 390]) {
   await rp.click("#shogi-hint");
   await rp.waitForFunction(() => document.getElementById("shogi-help").textContent.includes("どうかな"), null, { timeout: 30000 });
   await see("将棋のヒント");
+  await rp.goto(`${BASE}#/chess`, { waitUntil: "domcontentloaded" });
+  await rp.click("#chess-start");
+  await rp.waitForSelector(".csq");
+  await rp.click('.csq[data-sq="57"]');
+  await see("チェスの対局");
   await rp.goto(`${BASE}#/drill`, { waitUntil: "domcontentloaded" });
   await rp.waitForSelector("#drill-main:not(.is-hidden)", { timeout: 30000 });
 
@@ -2711,6 +2880,17 @@ for (const [w, h, rows] of [[820, 1106, 2], [1180, 820, 3]]) {
     if (low > h) cut.push(`${w}x${h}: ${low}px`);
   }
   check("on a tablet the whole shogi board and its buttons are in sight", cut.length === 0, cut.join(" / "));
+  const cut2 = [];
+  for (const [w, h] of [[1024, 768], [1180, 820], [768, 1024], [820, 1106]]) {
+    await wp.setViewportSize({ width: w, height: h });
+    await wp.goto(`${BASE}#/chess`);
+    if (await wp.locator("#chess-start").isVisible().catch(() => false) || !(await wp.locator("#chess-board").count())) await wp.click("#chess-start");
+    await wp.waitForSelector("#chess-board");
+    await wp.waitForTimeout(200);
+    const low = await wp.evaluate(() => Math.round(Math.max(...["chess-board", "chess-resign"].map(id => document.getElementById(id).getBoundingClientRect().bottom))));
+    if (low > h) cut2.push(`${w}x${h}: ${low}px`);
+  }
+  check("on a tablet the whole chess board and its buttons are in sight", cut2.length === 0, cut2.join(" / "));
   await wp.goto(`${BASE}#/kiroku`);
   await wp.waitForSelector(".person-use");
   check("the records show your face, not its code name",
@@ -3233,7 +3413,7 @@ check("opening the same season again lays it out the same way",
         }));
       if (out.length) wide.push(`${lang} ${size} ${width}px ${name} ${out[0]}`);
     };
-    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/shogi", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
+    for (const hash of ["#/", "#/drill", "#/rittai", "#/program", "#/program/robot", "#/program/free", "#/program/yakyu", "#/program/craft", "#/shogi", "#/chess", "#/sky", "#/asobi", "#/asobi/kotoba", "#/kiroku", "#/support"]) {
       await p.goto(BASE + hash, { waitUntil: "domcontentloaded" });
       await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
       // この 2 つは 開いた ときに 読む 別ファイル。出る 前に 測ると、はみ出しを 見のがす（2026-12-29 に 見のがした）
@@ -3338,6 +3518,20 @@ check("opening the same season again lays it out the same way",
   await lp.click("#shogi-setup .cta");
   await lp.waitForSelector("#shogi-board .sq");
   await fits("playing shogi", "#shogi-board", "#shogi-play .hand-row", "#shogi-hint", "#shogi-undo");
+  await go("#/chess", "#chess-start");
+  await fits("starting chess", "#chess-setup .game-tabs", "#chess-setup .shogi-seg", "#chess-start");
+  await lp.click("#chess-start");
+  await lp.waitForSelector(".csq");
+  await lp.click('.csq[data-sq="57"]');
+  await fits("playing chess", "#chess-board", "#chess-play .hand-row", "#chess-help", "#chess-hint", "#chess-resign");
+  // 数手 指して やめる。「続きから」が 下に かくれると、気づかずに 始めて 前の 対局を 消して しまう
+  await lp.click(".csq.is-go");
+  await lp.waitForFunction(() => document.querySelectorAll("#chess-moves li").length > 1);
+  await lp.click("#chess-quit");
+  await fits("going on with a chess game", "#chess-resume", "#chess-start");
+  await lp.evaluate(() => localStorage.setItem("shogi.game.v1", JSON.stringify({ level: 1, me: 1, moves: [1] })));
+  await go("#/shogi", "#shogi-setup .cta");
+  await fits("going on with a shogi game", "#shogi-resume", "#shogi-start");
   await low.context.close();
 }
 
@@ -3366,6 +3560,11 @@ await Promise.all(["m", "l", "xl"].map(async size => {
     await go("#/rittai", "#solid-toggle");
     await p.click('[data-mode="volume"]');
     await see("volume", "#solid-canvas", "#solid-layer-put", "#solid-volume", ".solid-turns button");
+    await go("#/chess", "#chess-start");
+    await see("starting chess", "#chess-setup .shogi-seg");
+    await p.click("#chess-start");
+    await p.click('.csq[data-sq="57"]');
+    await see("chess", "#chess-board", "#chess-help", "#chess-hint", "#chess-resign", "#chess-flip");
     await go("#/program/free", ".pg-guide");
     await see("free", ".pg-guide");
     for (const [hash, name] of [["#/program/robot", "robot"], ["#/program/yakyu", "baseball"]]) {
@@ -3484,7 +3683,7 @@ await Promise.all(["m", "l", "xl"].map(async size => {
     await p.goto(BASE, { waitUntil: "domcontentloaded" });
     await p.waitForSelector("body[data-ready='1']", { timeout: 30000 });
     if (big) await tool(p, "#size-toggle");
-    for (const hash of ["#/", "#/drill", "#/shogi", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/support", "#/program"]) {
+    for (const hash of ["#/", "#/drill", "#/shogi", "#/chess", "#/sky", "#/asobi", "#/rittai", "#/program/robot", "#/program/yakyu", "#/program/craft", "#/kiroku", "#/support", "#/program"]) {
       await p.evaluate(h => { location.hash = h; }, hash);
       // 掃除ロボット: いちばん 混む 部屋に 答えを 入れて、部屋の 一覧も 開いて 見る
       if (/robot/.test(hash)) {

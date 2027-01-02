@@ -466,7 +466,8 @@ function render() {
   renderKifu();
   $("shogi-undo").disabled = thinking || game.moves.length === 0;
   $("shogi-hint").disabled = thinking || Boolean(game.over) || game.st.turn !== game.me;
-  $("shogi-resign").disabled = Boolean(game.over);
+  $("shogi-resign").classList.toggle("is-hidden", Boolean(game.over));
+  $("shogi-next").classList.toggle("is-hidden", !game.over);
   if (game.over) showOver();
 }
 
@@ -623,6 +624,12 @@ function undo() {
     if ((moves.length % 2 === 0) === (game.me === R.SENTE)) break;
   }
   if (!popped) return;
+  // 終わった あとの 待ったは、その 勝ち負けを 取り消す（1 局を 2 回 数えない）
+  const stats = game.over && readJson(STATS_KEY);
+  if (stats) {
+    stats[game.over.result] = Math.max(0, (stats[game.over.result] || 0) - 1);
+    writeJson(STATS_KEY, stats);
+  }
   const level = game.level;
   const me = game.me;
   const st = R.initialState();
@@ -768,6 +775,7 @@ export function initShogi(options) {
     flipped = false;
     startGame(game ? game.level : setup.level, game ? game.me : setup.side);
   });
+  $("shogi-next").addEventListener("click", () => $("shogi-again").click());
   $("shogi-over-close").addEventListener("click", () => {
     $("shogi-over").classList.add("is-hidden");
   });

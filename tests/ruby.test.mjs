@@ -10,6 +10,7 @@ import { coreJa } from "../src/todo_app_frontend/src/i18n-core.js";
 import { drillJa } from "../src/todo_app_frontend/src/i18n-drill.js";
 import { drillWordJa } from "../src/todo_app_frontend/src/i18n-drill-word.js";
 import { shogiJa } from "../src/todo_app_frontend/src/i18n-shogi.js";
+import { chessJa } from "../src/todo_app_frontend/src/i18n-chess.js";
 import { skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
@@ -18,7 +19,7 @@ import { ballJa } from "../src/todo_app_frontend/src/i18n-ball.js";
 import { craftJa } from "../src/todo_app_frontend/src/i18n-craft.js";
 import { cleanJa } from "../src/todo_app_frontend/src/i18n-clean.js";
 
-const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...ballJa, ...craftJa, ...cleanJa };
+const JA = { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...chessJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...ballJa, ...craftJa, ...cleanJa };
 const bad = [];
 let marks = 0;
 

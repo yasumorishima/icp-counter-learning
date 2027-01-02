@@ -13,6 +13,7 @@ import { coreEn, coreJa } from "../src/todo_app_frontend/src/i18n-core.js";
 import { drillEn, drillJa } from "../src/todo_app_frontend/src/i18n-drill.js";
 import { drillWordEn, drillWordJa } from "../src/todo_app_frontend/src/i18n-drill-word.js";
 import { shogiEn, shogiJa } from "../src/todo_app_frontend/src/i18n-shogi.js";
+import { chessEn, chessJa } from "../src/todo_app_frontend/src/i18n-chess.js";
 import { skyEn, skyJa } from "../src/todo_app_frontend/src/i18n-sky.js";
 import { asobiEn, asobiJa } from "../src/todo_app_frontend/src/i18n-asobi.js";
 import { solidEn, solidJa } from "../src/todo_app_frontend/src/i18n-solid.js";
@@ -26,6 +27,7 @@ const PARTS = [
   ["drill", drillEn, drillJa],
   ["drill-word", drillWordEn, drillWordJa],
   ["shogi", shogiEn, shogiJa],
+  ["chess", chessEn, chessJa],
   ["sky", skyEn, skyJa],
   ["asobi", asobiEn, asobiJa],
   ["solid", solidEn, solidJa],
