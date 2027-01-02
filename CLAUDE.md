@@ -12,7 +12,8 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
   ことばは `i18n-*.js`（英語と日本語で同じキー）
   - チェス（`#/chess`。持ち主の 依頼。2027-01-02）: `chess-rules.mjs`（きまり）/ `chess-ai.mjs`（相手）/ `chess-view.js`（駒の 絵）/ `chess.js`（画面）/ `i18n-chess.js`（`ch_`。強さや ボタンの ことばは 将棋の `sg_`・`c_shogi*` を 使う）。
     トップの カードは 6 枚の まま「将棋・チェス」に まとめ、用意の 画面の 上で 切りかえる（7 枚は 960×415 の 1 画面に 入らない）。見た目の 部品（`shogi-*`）は 将棋と 共通なので、変えたら 両方 見る。
-    説明が 2 行に なっても 下の ボタンを 動かさない。暗い 画面では、盤の 外の 黒い 駒が 見えなく なるので 盤の 色を 敷く。きまりか 相手を 変えたら `tests/chess-rules.test.mjs` と `tests/chess-ai.test.mjs`（chess.js は 検査だけに 使い、配らない）
+    説明が 2 行に なっても 下の ボタンを 動かさない。**始めた ばかりの 盤だけで なく、駒を 12 個 以上 取り合った 盤でも 見る**（2027-01-02。スマホで 取った 駒が 3 段に なり、盤が 下がって ヒントが 画面の 外に 出るのを 見落とした）。
+    しるしを 色だけで 見分けさせない（取れる ますは 輪も 付ける）。ふりがなを またぐ 文は ブラウザの `auto-phrase` が 効かないので、文節で 折りたい 画面は `ruby-unit` を `nowrap` に する。暗い 画面では、盤の 外の 黒い 駒が 見えなく なるので 盤の 色を 敷く。きまりか 相手を 変えたら `tests/chess-rules.test.mjs` と `tests/chess-ai.test.mjs`（chess.js は 検査だけに 使い、配らない）
   - プログラミング: `program-vm.mjs`（動かす しくみ・画面なしで 動く）/ `program-blocks.mjs`（ブロックの 一覧）/ `program-levels.mjs`（段階ごとの 棚と お手本）/
     `program-lessons.mjs`（練習。短い 記法で 手順を 書く）/ `program-guide.js`（光と 手の 案内）/ `program-editor.js`（Blockly）/ `program-demo.js`（作る 前に できあがりを 動かして 見せる）/ `program.js`（画面）。
     この 画面だけ 別ファイル（`import()`）で、開いた ときに 読む。`program-cast.mjs` は `scripts/make-program-cast.mjs` が 作る（手で 直さない）。
@@ -73,7 +74,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
     **ボタンが 画面に 入るかだけで なく、読む 文が ボタンの 下に かくれて いないかも 数える**（しかけは 標準の 文字でも 手順の 文が「次へ」の 下に かくれて いたのに、「次へ」だけを 見て 見落とした）
     字体は 端末の ものを 使うので、**字の 幅は 端末で ちがう**。手元で ぎりぎり 入る 大きさに しない（手元は 通って、幅の 広い 字体の CI で 体積の 式が 2 段に 折れた）。`FONTCONFIG_FILE` で DejaVu Sans に 替えて 測ると 手元でも 分かる
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（666 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（673 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
@@ -114,6 +115,8 @@ bash scripts/cloud-check.sh --quick   # node の検算だけ（数十秒）
 - アクセス解析は GA4 だけ、本番ホストでだけ動く（`analytics.js`）。CI・ローカルでは 1 本も送らない
 - 見やすさは数で担保（押すところ 44px 以上・コントラスト基準・320〜1280px で横あふれ 0）。e2e が全数検査する
 - **プログラミングに Scratch の 絵・音・名前・ロゴを 使わない**（商標と 著作権）。絵は 自前か、条件の はっきりした もの（MIT など）だけ。足したら `THIRD-PARTY-NOTICES.txt` と 画面の 出典に 書く
+- **安全上の注意（脆弱性）は、気づいた ときに その 場で 対処する**（持ち主の 方針。2027-01-02）。push の ときの 知らせや `npm audit` で 見えたら、報告だけで 終わらせない。
+  直した 版が あれば Dependabot が 自動で 入れる。無ければ、外す・自前に する・別の 部品に する。HTML の 組み立ては `webpack.config.js` の 数行で して いるので、`html-webpack-plugin` に もどさない（中の `html-minifier-terser` は 直した 版が 無い）
 - TypeScript 7 は ts-loader が使えないので上げない（Dependabot で止めている）
 - **クラウドのセッションから強制 push しない**（自動承認で止められる）。PR がマージ済みのブランチを作り直すときは、古いリモートブランチを取り込んで（merge）から普通に push する
 

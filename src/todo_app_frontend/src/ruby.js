@@ -59,35 +59,57 @@ export function plain(marked) {
   return String(marked).replace(MARK, (_, wide, kanji) => wide || kanji);
 }
 
+/**
+ * ことばの切れ目（文節の頭）。<ruby> が間に入ると、ブラウザの auto-phrase は「動か／したい」のように途中で折る。
+ * かなの後ろに漢字・カタカナ・数字が来る所と、句読点の後ろを切れ目とみる。「お手本」「引き分け」「取り出す」の中では切らない。
+ */
+const PHRASE = /(?<=[ぁ-ん])(?<![おご])(?<!》[いきしちみりけれめびぎ])(?=[｜一-龥々〆ァ-ヴA-Za-z0-9✕])|(?<=を)(?=[ぁ-ん])|(?<=[、。！？：　])(?![、。！？：　」）])/;
+// 文節のまとまり。中で折らないのは style.css で決めた画面だけ（ほかでは何も変わらない）
+const UNIT = "ruby-unit";
+// これより長い文節は、せまい画面に入らないことがあるので、折ってよい
+const LONGEST = 12;
+
+/** 文を、まとまり [字, 中で折らないか] に分ける。タグの混ざった文は、タグをまたがないように分けない */
+function units(text) {
+  const parts = text.includes("<") ? [text] : text.split(PHRASE);
+  return parts.map(part => [part, parts.length > 1 && part.includes("《") && plain(part).length <= LONGEST]);
+}
+
 /** <ruby> にした HTML。わたす文は、辞書の文か、escape 済みのものだけにする */
 export function rubyHtml(marked) {
   const text = String(marked);
-  const html = text.replace(MARK, (_, wide, kanji, yomi) =>
-    "<ruby>" + (wide || kanji) + '<rt aria-hidden="true" data-r="' + yomi + '"></rt></ruby>');
-  return html === text ? text : "<" + BOX + ">" + html + "</" + BOX + ">";
+  if (text.search(MARK) < 0) return text;
+  return "<" + BOX + ">" + units(text).map(([part, whole]) => {
+    const html = part.replace(MARK, (_, wide, kanji, yomi) =>
+      "<ruby>" + (wide || kanji) + '<rt aria-hidden="true" data-r="' + yomi + '"></rt></ruby>');
+    return whole ? "<" + UNIT + ">" + html + "</" + UNIT + ">" : html;
+  }).join("<wbr>") + "</" + BOX + ">";
 }
 
 /** el の中身を、ルビ付きの文にする（textContent の代わり） */
 export function setRuby(el, marked) {
   const text = String(marked);
-  const parts = [];
-  let at = 0;
-  for (const m of text.matchAll(MARK)) {
-    if (m.index > at) parts.push(text.slice(at, m.index));
-    const ruby = document.createElement("ruby");
-    const rt = document.createElement("rt");
-    rt.setAttribute("aria-hidden", "true");
-    rt.dataset.r = m[3];
-    ruby.append(m[1] || m[2], rt);
-    parts.push(ruby);
-    at = m.index + m[0].length;
-  }
-  if (at < text.length) parts.push(text.slice(at));
-  if (!at) {
+  if (text.search(MARK) < 0) {
     el.textContent = text;
     return;
   }
   const box = document.createElement(BOX);
-  box.append(...parts);
+  units(text).forEach(([part, whole], n) => {
+    if (n) box.append(document.createElement("wbr"));
+    const to = whole ? document.createElement(UNIT) : box;
+    let at = 0;
+    for (const m of part.matchAll(MARK)) {
+      if (m.index > at) to.append(part.slice(at, m.index));
+      const ruby = document.createElement("ruby");
+      const rt = document.createElement("rt");
+      rt.setAttribute("aria-hidden", "true");
+      rt.dataset.r = m[3];
+      ruby.append(m[1] || m[2], rt);
+      to.append(ruby);
+      at = m.index + m[0].length;
+    }
+    if (at < part.length) to.append(part.slice(at));
+    if (whole) box.append(to);
+  });
   el.replaceChildren(box);
 }

@@ -944,6 +944,11 @@ rt {
 /* 上へずらして、読みと漢字の間を空ける。詰まるとくっついて見える（2026-12-21 持ち主の指摘）。
    行の高さでは変わらず、inline-block＋余白にすると文節での改行が「手番／を」のように崩れる */
 rt::before { content: attr(data-r); position: relative; top: -0.3em; }
+/* ことばの 切れ目の しるし（ruby.js）。将棋と チェスだけ、切れ目で だけ 折る。入らない ときは 中で 折る */
+ruby-text wbr { display: none; }
+:is(#view-shogi, #view-chess) ruby-text { word-break: keep-all; overflow-wrap: anywhere; }
+:is(#view-shogi, #view-chess) ruby-text wbr { display: inline; }
+:is(#view-shogi, #view-chess) ruby-unit { white-space: nowrap; }
 .lede { text-wrap: balance; }
 /* 2 行になる所は、上の行と読みがぶつからないように行間を足す */
 .unit-name:lang(ja), .unit-name:lang(ja) ruby-text { line-height: 1.9; }
@@ -1231,7 +1236,9 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
   .shogi-bar .btn-ghost { padding-inline: 10px; font-size: 0.9rem; }
   .shogi-bar .shogi-chip { padding-inline: 6px; font-size: 0.82rem; }
 }
-@media (max-width: 370px) { .shogi-bar { flex-wrap: wrap; } }
+/* スマホは 幅に 合わせて 字を 抑え、文字「とても大きい」でも 3 つを 1 段に 入れる（「盤面を回す」が 右へ はみ出して いた） */
+@media (min-width: 341px) and (max-width: 480px) { .shogi-bar .btn-ghost { padding-inline: 8px; font-size: min(0.9rem, 3.7vw); } .shogi-bar .shogi-chip { min-width: 0; padding-inline: 2px; letter-spacing: 0; font-size: min(0.82rem, 3.2vw); } }
+@media (max-width: 340px) { .shogi-bar { flex-wrap: wrap; } }
 .shogi-chip { text-align: center; text-wrap: balance; padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 .shogi-field-label { margin: 14px 0 6px; font-weight: 700; color: var(--muted); }
 .shogi-seg { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -1297,6 +1304,8 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .sq:focus-visible { outline: 3px solid var(--grape); outline-offset: -3px; z-index: 2; }
 .sq.is-last { background: var(--last-soft); }
 .sq.is-take { background: var(--take-soft); }
+/* 取れる 駒は 色だけに 頼らず 輪で 囲む（赤と 緑を 見分けにくい 目でも 分かる ように） */
+:is(.sq, .csq).is-take::after { content: ""; position: absolute; inset: 5%; border: 3px solid #8f0f2b; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1.5px #fff; pointer-events: none; }
 .sq.is-sel { background: var(--go-soft); }
 .sq.is-hint { box-shadow: inset 0 0 0 3px var(--sky); }
 .sq.is-check { box-shadow: inset 0 0 0 4px var(--err-fg); }
@@ -1430,6 +1439,19 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 /* 盤の 外の 駒にも 盤の 色を 敷く（暗い 画面で 黒い 駒が 見えなく なる） */
 .ch-taken, .shogi-seg-btn .ch-pc, .ch-list .ch-pc, .ch-promote .ch-pc { border-radius: 10px; background: #f3e2bd; }
 .ch-taken .ch-pc { width: 30px; height: 30px; margin-right: -7px; }
+.ch-kind { display: contents; }
+.ch-kind b { display: none; }
+@media (max-width: 560px) {
+  /* スマホ: 何個 取っても 1 段。盤も ボタンも 動かない */
+  #chess-play .hand-row { flex-wrap: nowrap; min-height: 44px; height: 44px; margin: 6px 0; padding-block: 2px; }
+  #chess-play .hand-owner { flex: 1 1 0; white-space: nowrap; font-size: min(0.8rem, 3.3vw); }
+  #chess-status { font-size: min(1.05rem, 4.8vw); }
+  .ch-taken { flex: none; flex-wrap: nowrap; padding: 0 6px 0 2px; }
+  .ch-kind { display: flex; align-items: center; }
+  .ch-kind .ch-pc { width: min(30px, 7.2vw); margin-right: -3px; }
+  .ch-kind .ch-pc ~ .ch-pc, .ch-kind .ch-pc:nth-last-child(2):first-child + b { display: none; }
+  .ch-kind b { display: block; color: #33230f; font-size: min(0.8rem, 3.3vw); line-height: 1; }
+}
 .shogi-seg-btn:has(.ch-pc) { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .shogi-seg-btn .ch-pc { flex: none; width: 34px; height: 34px; margin-block: -4px; }
 .ch-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; margin: 0 0 14px; padding: 0; list-style: none; line-height: 1.7; }
