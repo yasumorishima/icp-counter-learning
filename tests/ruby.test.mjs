@@ -35,6 +35,11 @@ assert.equal(plain("算数《さんすう》のお話《はなし》"), "算数�
 assert.equal(rubyHtml("算数《さんすう》"),
   '<ruby-text><ruby>算数<rt aria-hidden="true" data-r="さんすう"></rt></ruby></ruby-text>');
 assert.equal(rubyHtml("ドリル"), "ドリル");
+// ことばの切れ目（将棋とチェスの説明が「動か／したい駒」で折れていた）
+const cut = text => rubyHtml(text).replace(/<wbr>/g, "|").replace(/<[^>]+>/g, "");
+assert.equal(cut("動《うご》かしたい駒《こま》を押《お》してね。"), "動かしたい|駒を|押してね。");
+assert.equal(cut("あと1回《かい》で引《ひ》き分《わ》けです"), "あと|1回で|引き分けです");
+assert.equal(cut("お互《たが》いにお手本《てほん》を見《み》る"), "お互いにお手本を|見る");
 
 // 数で読みが変わるもの
 const reads = (text, want) => assert.equal(fitCounts(text), want);

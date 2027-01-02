@@ -232,10 +232,10 @@ function statusText() {
   return game.keys.filter(key => key === game.keys[game.keys.length - 1]).length === 2 ? text + tm("ch_rep2") : text;
 }
 
-/** 取った 駒。強い ものから ならべる */
+/** 取った 駒。強い ものから ならべる。スマホでは 種類ごとに 1 つと 数だけ 見せる（段が ふえて 盤が 下がらない ように） */
 function paintTaken(id, color, label) {
-  const list = game.taken.filter(p => p && C.colorOf(p) === -color).sort((a, b) => Math.abs(b) - Math.abs(a));
-  $(id).innerHTML = `<span class="hand-owner">${th(label)}</span>` + (list.length ? `<span class="ch-taken" role="img" aria-label="${list.map(p => plain(nameOf(p))).join(" ")}">${list.map(pieceSvg).join("")}</span>` : `<span class="hand-none">${th("sg_handNone")}</span>`);
+  const list = game.taken.filter(p => p && C.colorOf(p) === -color).sort((a, b) => Math.abs(b) - Math.abs(a)), kinds = [...new Set(list)];
+  $(id).innerHTML = `<span class="hand-owner">${th(label)}</span>` + (list.length ? `<span class="ch-taken" role="img" aria-label="${list.map(p => plain(nameOf(p))).join(" ")}">${kinds.map(p => `<span class="ch-kind">${list.filter(q => q === p).map(pieceSvg).join("")}<b>×${list.filter(q => q === p).length}</b></span>`).join("")}</span>` : `<span class="hand-none">${th("sg_handNone")}</span>`);
 }
 
 let away = ""; // 押せなく なって フォーカスが 消えた ボタン

@@ -1401,6 +1401,54 @@ for (const [file, want, ends] of [
   await cp.click('#chess-promote [data-promo="2"]');
   check("the pawn becomes the piece you picked", (await cp.locator("#chess-moves li").nth(8).textContent()) === "9bxa8=N" && /自分のナイト/.test(await cp.locator('.csq[data-sq="0"]').getAttribute("aria-label")));
 
+  // スマホで、いくつ 取っても 盤が 下がらず、ヒントまで 見える。取れる ますは 色だけで なく 輪でも 分かる（2027-01-02 に 取った 駒が 3 段に なって 盤が 55px 下がって いた）
+  const MANY = "a3 d5 b3 a5 e4 dxe4 d3 Qxd3 cxd3 Nf6 dxe4 Nxe4 Qd7+ Nxd7 h3 Nxf2 Kxf2 Rb8 Bb5 a4 bxa4 Rg8 Bxd7+ Kxd7 Bb2 Rh8 Bxg7 f6 Bxf8 Rxf8 g4 Ke8 Kf1 Bxg4 hxg4 Kf7 Rxh7+ Kg6 Rxe7 c6 Rxb7 Rxb7 Nh3 Ra8 g5 fxg5 Nxg5 Kxg5 Nd2 Rxa4 Re1 Rxa3 Ke2 Kh5 Nf3 Rxf3";
+  const spot = () => cp.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const box = id => document.getElementById(id).getBoundingClientRect();
+    const right = Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("#chess-play button")].map(e => e.getBoundingClientRect().right)) - innerWidth;
+    done({ top: Math.round(box("chess-board").top), end: Math.round(box("chess-hint").bottom - innerHeight), right });
+  }))));
+  const moves = [], outs = [], sides = [];
+  for (const [w, h] of [[390, 844], [360, 800]]) for (const size of ["m", "xl"]) {
+    await cp.setViewportSize({ width: w, height: h });
+    await cp.evaluate(z => localStorage.setItem("drill.size", z), size);
+    await from("e4 e5");
+    const few = await spot();
+    await from(MANY);
+    await cp.click('.csq[data-sq="52"]');
+    const many = await spot(), at = `${w} ${size} ${few.top}->${many.top} ${many.end} ${many.right}`;
+    if (few.top !== many.top) moves.push(at);
+    if (many.end > 0) outs.push(at);
+    if (few.right > 0 || many.right > 0) sides.push(at);
+  }
+  check("on a phone the board stays put however many pieces are taken", moves.length === 0, moves.join());
+  check("and the hint button is on the screen", outs.length === 0, outs.join());
+  check("and nothing sticks out to the side, even with the largest letters", sides.length === 0, sides.join());
+  check("the taken pieces are counted", /×\d/.test(await cp.locator("#chess-mine .ch-taken").innerText()));
+  await cp.evaluate(() => localStorage.setItem("drill.size", "m"));
+  await cp.setViewportSize({ width: 390, height: 844 });
+  check("a piece you can take has a ring, not only a colour", await cp.locator(".csq.is-take").first().evaluate(e => { const s = getComputedStyle(e, "::after"); return parseFloat(s.borderTopWidth) >= 3 && s.borderTopStyle === "solid"; }));
+  // 説明は ことばの 切れ目で 折る（「動か／したい駒」に なって いた）
+  const cutAt = sel => cp.evaluate(q => {
+    const walk = document.createTreeWalker(document.querySelector(q), NodeFilter.SHOW_TEXT), bad = [], range = document.createRange();
+    let was = null;
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) [...n.data].forEach((ch, i) => {
+      if (ch === "\u2060") return;
+      range.setStart(n, i); range.setEnd(n, i + 1);
+      const r = range.getBoundingClientRect();
+      if (was && r.top > was.top + 12 && r.left < was.left && !/[、。：！？　）」]/.test(was.ch) && !(/[ぁ-ん]/.test(was.ch) && !/[ぁ-ん]/.test(ch)) && was.ch !== "を") bad.push(was.ch + "/" + ch);
+      was = { top: r.top, left: r.left, ch };
+    });
+    return bad.join();
+  }, sel);
+  const cuts = [];
+  for (const [text, sq] of [["e4 a6 e5 d5", 28], ["e4 a6 e5 d5", 57], ["e4 a6 e5 d5", 4], ["e4 e5 Nf3 Nc6 Bc4 Bc5", 60], ["e4 e5 Nc3 Bb4 d3 a6", 42], [MANY, null], [MANY, 52]]) {
+    await from(text);
+    if (sq !== null) await cp.click(`.csq[data-sq="${sq}"]`);
+    cuts.push(await cutAt("#chess-help"));
+  }
+  check("the words under the board break between phrases", cuts.every(c => !c), cuts.join("|"));
+
   await from("e4 e5 Nf3 Nc6 Bc4 Bc5");
   await cp.click('.csq[data-sq="60"]');
   check("castling is offered and explained", /キャスリング/.test(await cp.locator("#chess-help").textContent()));
