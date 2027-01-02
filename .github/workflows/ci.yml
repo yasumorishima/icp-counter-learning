@@ -138,7 +138,8 @@ jobs:
       # いまの画面は .ts を 1 本も持たないので、上の本番ビルドでは ts-loader の規則が一度も走らない。
       # そのため TypeScript のメジャー更新で ts-loader の経路が壊れても配布物は変わらず緑になる
       # （2026-09-14 実測＝TS 7.0.2 は JS API が無く ts-loader が TypeError、TS 6.0.3 は
-      # tsconfig の moduleResolution=node が TS5107 で止まる）。小さな .ts を通して確かめる。
+      # tsconfig の moduleResolution=node が TS5107 で止まる。2027-01-02 に ts-loader 10 と
+      # TS 7.1.2 の組で通るのを確かめて上げた）。小さな .ts を通して確かめる。
       # 通るだけでは「型検査が黙って止まった」（transpileOnly など）と区別できないので、
       # 型の誤りを入れた .ts が TS2322 で落ちることも見る。
       - name: ts-loader が .ts を通せるか

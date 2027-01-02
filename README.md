@@ -431,7 +431,7 @@ push と PR のたびに 上を すべて実行します（鍵は 使いませ�
 
 依存の 更新は 毎週 月曜に Dependabot が 取りに 行きます。**パッチと マイナーは CI が 緑に なった ものだけ 自動で 入り、メジャーは 開いた まま 残ります**（`.github/dependabot.yml` と `.github/workflows/dependabot-auto-merge.yml`）。
 メジャーは **配布物が 1 バイトも 変わらないか**（ビルド時刻だけ 伏せて 比べる）と、上の 2 つの 経路で 1 本ずつ 決めます。
-TypeScript 7 は ts-loader が まだ 使えない（コンパイラの JS API が 無い）ので、Dependabot で 止めて います。
+ts-loader 10 は TypeScript 7.1.2 以上が 要るので、この 2 つは 組で 上げます。
 
 ## デプロイ
 
