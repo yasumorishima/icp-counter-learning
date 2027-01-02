@@ -1461,7 +1461,7 @@ for (const [file, want, ends] of [
   check("the pawn that was passed is taken", /空き/.test(await cp.locator('.csq[data-sq="27"]').getAttribute("aria-label")));
   await from("e4 e5 Nc3 Bb4 d3 a6");
   await cp.click('.csq[data-sq="42"]');
-  check("a piece that guards the king shows why it cannot move", (await cp.locator(".csq.is-no").count()) > 0 && (await cp.locator(".csq.is-go").count()) === 0 && /キングが取られて/.test(await cp.locator("#chess-help").textContent()));
+  check("a piece that guards the king shows why it cannot move", (await cp.locator(".csq.is-no").count()) > 0 && (await cp.locator(".csq.is-go").count()) === 0 && /キングが取られます/.test(await cp.locator("#chess-help").textContent()));
 
   // 終わりかた: 勝ち（自分で 最後の 手を 指す）・負け・ステイルメイト・同じ 盤面
   const end = async (sq, to) => { await cp.click(`.csq[data-sq="${sq}"]`); await cp.click(`.csq[data-sq="${to}"]`); await cp.waitForSelector("#chess-over:not(.is-hidden)", { timeout: 20000 }); return cp.locator("#chess-over").textContent(); };
@@ -1477,6 +1477,7 @@ for (const [file, want, ends] of [
   await cp.click("#chess-see");
   check("you can look at the board when it is over", !(await cp.locator("#chess-over").isVisible()) && await cp.locator("#chess-board").isVisible());
 
+  check("when it is over the line above is short and the reason is below", /^引き分け/.test(await cp.locator("#chess-status").textContent()) && /同じ盤面が3回/.test(await cp.locator("#chess-help").textContent()));
   check("and you can play again from there", await cp.locator("#chess-next").isVisible() && !(await cp.locator("#chess-resign").isVisible()));
 
   // 1 局を 2 回 数えない・窓から Tab で 抜けない・ほかの 画面で 決まっても もどると 見せる

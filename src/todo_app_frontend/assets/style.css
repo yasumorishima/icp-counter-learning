@@ -1445,6 +1445,7 @@ ruby-text wbr { display: none; }
   /* スマホ: 何個 取っても 1 段。盤も ボタンも 動かない */
   #chess-play .hand-row { flex-wrap: nowrap; min-height: 44px; height: 44px; margin: 6px 0; padding-block: 2px; }
   #chess-play .hand-owner { flex: 1 1 0; white-space: nowrap; font-size: min(0.8rem, 3.3vw); }
+  #chess-status { font-size: min(1.05rem, 4.8vw); }
   .ch-taken { flex: none; flex-wrap: nowrap; padding: 0 6px 0 2px; }
   .ch-kind { display: flex; align-items: center; }
   .ch-kind .ch-pc { width: min(30px, 7.2vw); margin-right: -3px; }

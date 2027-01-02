@@ -23,6 +23,8 @@ const write = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* 保存できない 端末でも 遊べる */ }
 };
 
+const OVER = { win: "sg_overWin", lose: "sg_overLose", draw: "sg_overDraw" };
+
 let game = null; // { st, level, me, moves, texts, keys, taken, flipped, over, said }
 let legal = [], picked = -1, peek = -1, hint = null, asking = null, thinking = false;
 let setup = { level: 2, side: C.WHITE };
@@ -88,7 +90,7 @@ function finish(result, note, silent) {
 function showOver() {
   const { result, note } = game.over, stats = record();
   $("chess-over-face").innerHTML = markSvg({ win: "party", lose: "sprout", draw: "draw" }[result]);
-  setRuby($("chess-over-title"), tm({ win: "sg_overWin", lose: "sg_overLose", draw: "sg_overDraw" }[result]));
+  setRuby($("chess-over-title"), tm(OVER[result]));
   setRuby($("chess-over-note"), tm("sg_noteRecord", tm(note), stats.win, stats.lose, stats.draw));
   $("chess-over").classList.remove("is-hidden");
   $("chess-over").querySelector(".cta").focus();
@@ -203,7 +205,9 @@ function helpText() {
   if (hint) return tm("ch_hint", nameOf(st.board[C.moveFrom(hint)]), C.squareName(C.moveTo(hint)));
   if (peek >= 0) return tm("ch_theirHow", nameOf(st.board[peek]), howOf(st.board[peek]));
   if (picked < 0) {
-    const said = game.said && tm(game.said[0], game.said[1] && nameOf(game.said[1]), typeof game.said[2] === "number" ? nameOf(game.said[2]) : game.said[2]);
+    if (game.over) return tm(game.over.note);
+    const twice = game.keys.filter(key => key === game.keys[game.keys.length - 1]).length === 2;
+    const said = twice ? tm("ch_rep2") : game.said && tm(game.said[0], game.said[1] && nameOf(game.said[1]), typeof game.said[2] === "number" ? nameOf(game.said[2]) : game.said[2]);
     return canPlay() ? (said ? tm("sg_join", said, tm("sg_pickPiece")) : tm("sg_pickPiece")) : said || "";
   }
   const p = st.board[picked], king = C.typeOf(p) === C.K, { ok, no } = reach();
@@ -219,17 +223,17 @@ function helpText() {
   return more ? tm("ch_howMore", nameOf(p), howOf(p), more) : tm("sg_howLine", nameOf(p), howOf(p));
 }
 
+/** いまの ようすを 1 行で。2 行に なると 下の ボタンが 動くので、長い ことは helpText に 出す */
 function statusText() {
   const { st, over, me } = game, my = st.turn === me;
-  if (over) return tm(over.note);
+  if (over) return tm(OVER[over.result]); // わけは 長いので 下の 説明に 出す
   if (thinking) return tm(my ? "sg_hintThinking" : "sg_thinking");
   const { ok } = reach();
   if (ok.length) { // 駒を 選んだら、次に 押す 所を 言う
     const take = ok.filter(sq => st.board[sq]).length;
     return tm(!take ? "ch_tapGo" : take < ok.length ? "ch_tapBoth" : "ch_tapTake");
   }
-  const text = C.inCheck(st, st.turn) ? tm(my ? "ch_check" : "ch_gaveCheck") : tm(my ? "sg_yourTurn" : "sg_theirTurn");
-  return game.keys.filter(key => key === game.keys[game.keys.length - 1]).length === 2 ? text + tm("ch_rep2") : text;
+  return C.inCheck(st, st.turn) ? tm(my ? "ch_check" : "ch_gaveCheck") : tm(my ? "sg_yourTurn" : "sg_theirTurn");
 }
 
 /** 取った 駒。強い ものから ならべる。スマホでは 種類ごとに 1 つと 数だけ 見せる（段が ふえて 盤が 下がらない ように） */
