@@ -1225,11 +1225,17 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
   align-items: center;
 }
 
-.shogi-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.shogi-chip { padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 0.9rem; font-weight: 700; }
+.shogi-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.shogi-bar .btn-ghost { flex: none; }
+@media (max-width: 480px) {
+  .shogi-bar .btn-ghost { padding-inline: 10px; font-size: 0.9rem; }
+  .shogi-bar .shogi-chip { padding-inline: 6px; font-size: 0.82rem; }
+}
+@media (max-width: 370px) { .shogi-bar { flex-wrap: wrap; } }
+.shogi-chip { text-align: center; text-wrap: balance; padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 .shogi-field-label { margin: 14px 0 6px; font-weight: 700; color: var(--muted); }
 .shogi-seg { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-#shogi-start { margin-top: 16px; }
+#shogi-start, #chess-start { margin-top: 16px; }
 .shogi-seg-btn {
   flex: 1 1 auto;
   min-height: 50px;
@@ -1389,6 +1395,56 @@ rt::before { content: attr(data-r); position: relative; top: -0.3em; }
 .kifu-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 4px; }
 .kifu-list li { background: var(--soft); border-radius: 8px; padding: 6px 10px; font-size: 0.92rem; }
 .kifu-list li span { color: var(--muted); margin-right: 6px; font-size: 0.8rem; }
+
+/* 将棋と チェスの 切りかえ（用意の 画面の 上） */
+.game-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 420px; margin: 0 auto 14px; padding: 4px; border-radius: 18px; background: var(--chip); }
+.game-tabs a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; color: var(--ink); font-size: 1.15rem; font-weight: 800; text-decoration: none; }
+.game-tabs a[aria-current] { background: var(--card); box-shadow: var(--shadow); }
+.game-tabs a:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
+
+/* チェス。盤の 色は 明るい 画面でも 暗い 画面でも 同じ（白い 駒と 黒い 駒が いつも 見える） */
+.chess-board { --light: #f3e2bd; --dark: #bd9161; display: grid; grid-template-columns: repeat(8, var(--cell, 42px)); grid-auto-rows: var(--cell, 42px); border: 4px solid var(--ban-edge); border-radius: 6px; overflow: hidden; box-shadow: var(--shadow); }
+.csq { --over: transparent; position: relative; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; border: 0; background: linear-gradient(var(--over), var(--over)), var(--tile); cursor: pointer; }
+.csq { --tile: var(--light); }
+.csq:is(:nth-child(16n + 2), :nth-child(16n + 4), :nth-child(16n + 6), :nth-child(16n + 8), :nth-child(16n + 9), :nth-child(16n + 11), :nth-child(16n + 13), :nth-child(16n + 15)) { --tile: var(--dark); }
+.csq .ch-pc { width: 90%; height: 90%; }
+.csq i { position: absolute; color: #33230f; font: 700 0.7rem/1 var(--font); pointer-events: none; }
+.ch-rank { top: 2px; left: 3px; }
+.ch-file { right: 3px; bottom: 2px; }
+.csq.is-last { --over: rgba(255, 214, 51, 0.5); }
+.csq.is-sel { --over: rgba(46, 190, 120, 0.55); }
+.csq.is-take { --over: rgba(228, 52, 84, 0.55); }
+.csq.is-hint { box-shadow: inset 0 0 0 4px #1769d2; }
+.csq.is-check { box-shadow: inset 0 0 0 4px #c4122f; }
+.csq:focus-visible { outline: 3px solid var(--grape); outline-offset: -3px; z-index: 2; }
+.csq:is(.is-go, .is-no)::after { position: absolute; pointer-events: none; }
+.csq.is-go::after { content: ""; width: 36%; height: 36%; border-radius: 50%; background: #0c8a52; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); }
+.csq.is-no::after { content: "✕"; top: 1px; right: 4px; color: #a30d26; font: 800 calc(var(--cell, 42px) * 0.34)/1 var(--font); }
+.ch-pc { display: block; fill: #fffdf7; stroke: #2b2433; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ch-pc .ch-line { fill: none; }
+.ch-pc .ch-dot { fill: #2b2433; stroke: none; }
+.ch-pc.is-black { fill: #3b3350; stroke: #15101f; }
+.ch-pc.is-black .ch-line { stroke: #d9cff0; }
+.ch-pc.is-black .ch-dot { fill: #d9cff0; }
+.ch-taken { display: flex; flex-wrap: wrap; padding: 0 9px 0 3px; }
+/* 盤の 外の 駒にも 盤の 色を 敷く（暗い 画面で 黒い 駒が 見えなく なる） */
+.ch-taken, .shogi-seg-btn .ch-pc, .ch-list .ch-pc, .ch-promote .ch-pc { border-radius: 10px; background: #f3e2bd; }
+.ch-taken .ch-pc { width: 30px; height: 30px; margin-right: -7px; }
+.shogi-seg-btn:has(.ch-pc) { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.shogi-seg-btn .ch-pc { flex: none; width: 34px; height: 34px; margin-block: -4px; }
+.ch-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; margin: 0 0 14px; padding: 0; list-style: none; line-height: 1.7; }
+.ch-list li { display: flex; align-items: center; gap: 10px; }
+.ch-list .ch-pc { flex: none; width: 46px; height: 46px; }
+.ch-promote { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.ch-promote button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; border: 2px solid var(--line-strong); border-radius: 16px; background: var(--field); color: var(--ink); font: 700 1rem var(--font); cursor: pointer; }
+.ch-promote button:focus-visible { outline: 3px solid var(--grape); outline-offset: 2px; }
+.ch-promote .ch-pc { width: 56px; height: 56px; }
+/* 説明が 1 行でも 2 行でも、下の ボタンが 動かない ように 2 行ぶん 空けて おく */
+#chess-help { line-height: 1.9; min-height: 4em; }
+@media (max-width: 480px) { #chess-help { min-height: 5.8em; } }
+.pick-duo { gap: 2px; }
+.pick-duo > * { zoom: 0.8; }
+#view-pick .pick-duo .ch-pc { margin-inline: -4px; }
 
 .shogi-modal {
   position: fixed;
@@ -2820,15 +2876,15 @@ button.cl-main { touch-action: pan-y; user-select: none; -webkit-user-select: no
 }
 @media (min-width: 900px) and (orientation: landscape) {
   /* 横向きの タブレット: 左に 問題・盤、右に 押す 所。どちらも 送らずに 見える */
-  body:has(:is(#view-quiz, #shogi-play):not(.is-hidden)) .wrap { max-width: 1080px; }
+  body:has(:is(#view-quiz, #shogi-play, #chess-play):not(.is-hidden)) .wrap { max-width: 1080px; }
   #view-quiz { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 360px; gap: 12px 18px; align-items: start; }
   #view-quiz .quiz-bar { grid-column: 1 / -1; margin: 0; }
   #view-quiz .quiz-card { margin: 0; padding: 22px 20px; }
   #view-quiz .pad { min-height: 64px; }
   #view-quiz .quiz-choices { grid-template-columns: 1fr; }
-  #shogi-play { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; gap: 0 20px; align-items: start; }
-  #shogi-play > * { grid-column: 2; }
-  #shogi-play .board-wrap { grid-area: 1 / 1 / -1 / 2; }
+  :is(#shogi-play, #chess-play) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: repeat(7, auto) 1fr; gap: 0 20px; align-items: start; }
+  :is(#shogi-play, #chess-play) > * { grid-column: 2; }
+  :is(#shogi-play, #chess-play) .board-wrap { grid-area: 1 / 1 / -1 / 2; }
 }
 
 /* 今の ままの ときは ボタンが「今」と 言って いる。横の 字は 動かした ときだけ */
@@ -3294,19 +3350,24 @@ button.cl-main { touch-action: pan-y; user-select: none; -webkit-user-select: no
   #sky-date { width: 100%; height: 46px; min-height: 46px; padding-block: 4px; }
 
   /* 将棋（盤の 大きさは shogi.js の sizeBoard） */
-  #shogi-setup:not(.is-hidden) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; align-items: center; margin: 0; padding: 20px 28px; text-align: start; }
-  #shogi-setup > * { grid-column: 1 / -1; margin: 0; }
-  #shogi-setup > :is(.panel-title, .shogi-field-label) { grid-column: 1; }
-  #shogi-setup > .panel-title { font-size: 1.3rem; letter-spacing: 0.02em; color: var(--ink); }
-  #shogi-setup > :is(.lede, .shogi-seg, .cta) { grid-column: 2; }
-  #shogi-setup .shogi-seg { flex-wrap: nowrap; }
-  #shogi-setup .shogi-seg-btn { flex: 1 1 0; }
-  #shogi-play { gap: 0 24px; }
-  #shogi-play .shogi-bar { margin: 0; flex-wrap: nowrap; }
-  #view-shogi .btn-ghost { min-height: 46px; }
-  #shogi-play .hand-row { min-height: 50px; margin: 5px 0; padding: 2px 10px; }
-  #shogi-play .shogi-status { margin: 4px 0 0; }
-  #shogi-play .shogi-help { margin: 0 0 6px; }
+  :is(#shogi-setup, #chess-setup):not(.is-hidden) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 20px; align-items: center; margin: 0; padding: 20px 28px; text-align: start; }
+  :is(#shogi-setup, #chess-setup) > * { grid-column: 1 / -1; margin: 0; }
+  :is(#shogi-setup, #chess-setup) > :is(.panel-title, .shogi-field-label) { grid-column: 1; }
+  :is(#shogi-setup, #chess-setup) > .panel-title { font-size: 1.3rem; letter-spacing: 0.02em; color: var(--ink); }
+  :is(#shogi-setup, #chess-setup) > :is(.lede, .shogi-seg, .cta) { grid-column: 2; }
+  /* 「続きから」は 下に かくれると、気づかずに 始めて 前の 対局を 消して しまう。切りかえの 右に 置く */
+  :is(#shogi-setup, #chess-setup) > .game-tabs { grid-row: 1; width: 420px; }
+  :is(#shogi-setup, #chess-setup) > .shogi-resume { grid-row: 1; grid-column: 2; justify-self: end; }
+  :is(#shogi-setup, #chess-setup) .shogi-seg { flex-wrap: nowrap; }
+  :is(#shogi-setup, #chess-setup) .shogi-seg-btn { flex: 1 1 0; }
+  :is(#shogi-play, #chess-play) { gap: 0 24px; }
+  :is(#shogi-play, #chess-play) .shogi-bar { margin: 0; flex-wrap: nowrap; }
+  #chess-body .btn-ghost, #view-shogi .btn-ghost { min-height: 46px; }
+  :is(#shogi-play, #chess-play) .hand-row { min-height: 50px; margin: 5px 0; padding: 2px 10px; }
+  #chess-play .hand-row { min-height: 40px; padding-block: 0; }
+  #view-pick .pick-duo > * { zoom: 0.7; }
+  :is(#shogi-play, #chess-play) .shogi-status { margin: 4px 0 0; }
+  :is(#shogi-play, #chess-play) .shogi-help { margin: 0 0 6px; }
 
   /* 名前を 決める */
   #who-empty:not(.is-hidden) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 24px; margin: 0; padding: 22px 28px 20px; }
@@ -3433,7 +3494,7 @@ button.cl-main { touch-action: pan-y; user-select: none; -webkit-user-select: no
     #asobi-body:has(.as-stage) { --as-h: calc(100svh - 126px); }
     #asobi-body:has(.as-voice-note:not(:empty)) { --as-h: calc(100svh - 162px); }
     /* 将棋 */
-    #shogi-play :is(.shogi-status, .shogi-help, .btn-ghost) { font-size: calc(1rem * var(--u)); }
+    :is(#shogi-play, #chess-play) :is(.shogi-status, .shogi-help, .btn-ghost) { font-size: calc(1rem * var(--u)); }
     /* 自由に 作る */
     .pg:not(.is-big) .pg-guide-btns { gap: 6px; }
     .pg:not(.is-big) .pg-guide-btns button { padding-inline: 12px; font-size: calc(0.95rem * var(--u)); }

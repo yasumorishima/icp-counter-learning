@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-学習サイト（さんすうドリル・立体・しょうぎ・そら・あそび・プログラミング・掃除ロボット・野球ロボット・しかけ作り）。
+学習サイト（さんすうドリル・立体・しょうぎ・チェス・そら・あそび・プログラミング・掃除ロボット・野球ロボット・しかけ作り）。
 サイトの 名前は「学習サイト」。前の 名前（日程調整アプリの ころの もの）は 画面にも 文書にも コードにも 書かない（持ち主の 方針。2026-12-27）。
 Internet Computer 上で動く。バックエンドは Motoko、フロントは素の JS（webpack）。
 詳しい設計と方針は README.md。応答・コミットメッセージ・コメントは日本語。
@@ -10,6 +10,9 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
 - `src/todo_app_backend/main.mo` — バックエンド（カウンターなど。保存量が増えない作り）
 - `src/todo_app_frontend/src/` — 画面。機能ごとに `drill*.js` `shogi*.js/.mjs` `sky*.js/.mjs` `asobi*.js` `solid*.js/.mjs`（立体）、`program*.js/.mjs`（プログラミング）、
   ことばは `i18n-*.js`（英語と日本語で同じキー）
+  - チェス（`#/chess`。持ち主の 依頼。2027-01-02）: `chess-rules.mjs`（きまり）/ `chess-ai.mjs`（相手）/ `chess-view.js`（駒の 絵）/ `chess.js`（画面）/ `i18n-chess.js`（`ch_`。強さや ボタンの ことばは 将棋の `sg_`・`c_shogi*` を 使う）。
+    トップの カードは 6 枚の まま「将棋・チェス」に まとめ、用意の 画面の 上で 切りかえる（7 枚は 960×415 の 1 画面に 入らない）。見た目の 部品（`shogi-*`）は 将棋と 共通なので、変えたら 両方 見る。
+    説明が 2 行に なっても 下の ボタンを 動かさない。暗い 画面では、盤の 外の 黒い 駒が 見えなく なるので 盤の 色を 敷く。きまりか 相手を 変えたら `tests/chess-rules.test.mjs` と `tests/chess-ai.test.mjs`（chess.js は 検査だけに 使い、配らない）
   - プログラミング: `program-vm.mjs`（動かす しくみ・画面なしで 動く）/ `program-blocks.mjs`（ブロックの 一覧）/ `program-levels.mjs`（段階ごとの 棚と お手本）/
     `program-lessons.mjs`（練習。短い 記法で 手順を 書く）/ `program-guide.js`（光と 手の 案内）/ `program-editor.js`（Blockly）/ `program-demo.js`（作る 前に できあがりを 動かして 見せる）/ `program.js`（画面）。
     この 画面だけ 別ファイル（`import()`）で、開いた ときに 読む。`program-cast.mjs` は `scripts/make-program-cast.mjs` が 作る（手で 直さない）。

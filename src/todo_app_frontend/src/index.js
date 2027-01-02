@@ -136,6 +136,18 @@ function setupTools() {
   window.addEventListener("hashchange", () => open(false));
 }
 
+/** 対局の 窓が 開いて いる 間は、Tab で 後ろへ 抜けない（将棋・チェス） */
+function setupModals() {
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Tab") return;
+    const open = [...document.querySelectorAll(".shogi-modal:not(.is-hidden)")].find(box => box.getClientRects().length);
+    if (!open) return;
+    const buttons = [...open.querySelectorAll("button")], at = buttons.indexOf(document.activeElement);
+    event.preventDefault();
+    buttons[(at < 0 ? 0 : at + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+  });
+}
+
 function setupTheme() {
   const stored = readPref("theme");
   applyTheme(stored === "dark" || stored === "light" ? stored : DEFAULT_THEME);
@@ -304,10 +316,10 @@ async function setupLegacyCounter() {
 // --- 画面切り替え -----------------------------------------------------------
 
 const VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft", "view-support"];
+  "view-shogi", "view-chess", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft", "view-support"];
 
 const KIDS_VIEWS = ["view-pick", "view-drill", "view-quiz", "view-result", "view-kiroku", "view-award",
-  "view-shogi", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft"];
+  "view-shogi", "view-chess", "view-sky", "view-asobi", "view-rittai", "view-program-pick", "view-program", "view-clean", "view-ball", "view-craft"];
 
 // --- 拡大の とめかた ---------------------------------------------------------
 
@@ -379,6 +391,10 @@ function showView(id) {
 // --- 重い 画面（開いた ときに はじめて 読み込む） -------------------------------------
 
 const LAZY = {
+  chess: {
+    load: () => import(/* webpackChunkName: "chess" */ "./chess"),
+    show: part => part.renderChess(), loading: "ch_loading", part: null,
+  },
   program: {
     load: () => import(/* webpackChunkName: "program" */ "./program"),
     show: part => part.renderProgram(), loading: "pg_loading", part: null,
@@ -451,6 +467,12 @@ async function route() {
   if (hash === "#/shogi") {
     showView("view-shogi");
     renderShogi();
+    return;
+  }
+
+  if (hash === "#/chess") {
+    showView("view-chess");
+    await openLazy("chess");
     return;
   }
 
@@ -534,6 +556,7 @@ async function init() {
   setupZoomLock();
   setupTheme();
   setupTools();
+  setupModals();
   setupTextSize();
   setupRuby();
   setupLangSelect();

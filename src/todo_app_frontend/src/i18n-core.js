@@ -11,7 +11,7 @@ export const coreEn = {
   // --- サイト全体 ---
   c_siteName: "Learning Site",
   c_metaDesc:
-    "Math drills for grades 1-6, programming with blocks, a robot vacuum and a baseball robot to program, shogi you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
+    "Math drills for grades 1-6, programming with blocks, a robot vacuum and a baseball robot to program, shogi and chess you can play on your own, and the real night sky for any place and time. No ads, no sign-up. Your records stay on your device.",
   c_ogDesc: "No ads, no sign-up. Your records stay on your device.",
 
   // --- ヘッダー ---
@@ -36,7 +36,7 @@ export const coreEn = {
   c_pickCraftNote: "Make them on your Switch, one step at a time",
   c_pickYakyu: "Baseball robot",
   c_pickYakyuNote: "Program how it fields and bats",
-  c_pickShogi: "Shogi",
+  c_pickShogi: "Shogi & chess",
   c_pickShogiNote: "Play against the computer",
   c_pickSolidNote: "Turn and unfold",
   c_pickSky: "Sky",
@@ -109,7 +109,7 @@ export const coreEn = {
   c_a11yProgram: "Programming: move through the blocks with the arrow keys and press Enter to choose. What the characters say is read aloud too",
   c_a11yRobo: "Robot vacuum: every block is a button. Move with Tab, add with Enter. The room and the result are also announced",
   c_a11yYakyu: "Baseball robot: every block is a button. Move with Tab, add with Enter. Where the ball is and the result are also announced",
-  c_a11yShogi: "Shogi: every square is a button, named like \"5e black pawn\".",
+  c_a11yShogi: "Shogi and chess: every square is a button, named like \"5e black pawn\".",
   c_a11ySound: "The note button at the top turns sound off. Next to it, text size has three steps.",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
   c_walk: "Walk the city with a seagull",
@@ -228,7 +228,7 @@ export const coreJa = {
   c_pickCraftNote: "Switchで、1つずつまねして作《つく》る",
   c_pickYakyu: "野球《やきゅう》ロボット",
   c_pickYakyuNote: "守備《しゅび》とバッティングの動《うご》きを組《く》む",
-  c_pickShogi: "将棋《しょうぎ》",
+  c_pickShogi: "将棋《しょうぎ》・チェス",
   c_pickShogiNote: "コンピューターと対局《たいきょく》",
   c_pickSolidNote: "回《まわ》して、開《ひら》く",
   c_pickSky: "空《そら》",
@@ -294,7 +294,7 @@ export const coreJa = {
   c_a11yProgram: "プログラミング＝ブロックは矢印《やじるし》キーで移《うつ》り、エンターで選《えら》んで動《うご》かせます。せりふは読《よ》み上《あ》げにも流《なが》れます",
   c_a11yRobo: "掃除《そうじ》ロボット＝ブロックは全部《ぜんぶ》ボタンです。タブで移《うつ》り、エンターで入《い》れます。部屋《へや》の様子《ようす》と結果《けっか》は読《よ》み上《あ》げにも流《なが》れます",
   c_a11yYakyu: "野球《やきゅう》ロボット＝ブロックは全部《ぜんぶ》ボタンです。タブで移《うつ》り、エンターで入《い》れます。ボールの場所《ばしょ》や高《たか》さと結果《けっか》は読《よ》み上《あ》げにも流《なが》れます",
-  c_a11yShogi: "将棋《しょうぎ》＝マスは全部《ぜんぶ》ボタンです。「｜５五《ごご》 自分《じぶん》の歩《ふ》」のように名前《なまえ》が付《つ》きます",
+  c_a11yShogi: "将棋《しょうぎ》とチェス＝マスは全部《ぜんぶ》ボタンです。「｜５五《ごご》 自分《じぶん》の歩《ふ》」のように名前《なまえ》が付《つ》きます",
   c_a11ySound: "音《おと》は上《うえ》の音符《おんぷ》ボタンで切《き》れます。文字《もじ》の大《おお》きさは、そのとなりで3段階《だんかい》です",
   // えらぶ 画面の いちばん下：日記アプリ（Android だけ）
   c_walk: "カモメと歩《ある》く街《まち》さんぽ",

@@ -1,7 +1,7 @@
 /**
  * 表示言語。いまは 英語と 日本語 の 2 つ。
  *
- * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / sky / asobi / solid / program / clean / ball / craft）。
+ * 辞書は 画面ごとに 別ファイルへ 分けてある（core / drill / drill-word / shogi / chess / sky / asobi / solid / program / clean / ball / craft）。
  * 新しい言語を 足すときは LANGS に 1 行、各辞書に 1 ブロック 足す。
  *
  * 使いかた:
@@ -19,6 +19,7 @@ import { coreEn, coreJa } from "./i18n-core";
 import { drillEn, drillJa } from "./i18n-drill";
 import { drillWordEn, drillWordJa } from "./i18n-drill-word";
 import { shogiEn, shogiJa } from "./i18n-shogi";
+import { chessEn, chessJa } from "./i18n-chess";
 import { skyEn, skyJa } from "./i18n-sky";
 import { asobiEn, asobiJa } from "./i18n-asobi";
 import { solidEn, solidJa } from "./i18n-solid";
@@ -38,8 +39,8 @@ export const LANGS = [
 export const RTL = [];
 
 const DICT = {
-  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...skyEn, ...asobiEn, ...solidEn, ...programEn, ...cleanEn, ...ballEn, ...craftEn },
-  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...cleanJa, ...ballJa, ...craftJa },
+  en: { ...coreEn, ...drillEn, ...drillWordEn, ...shogiEn, ...chessEn, ...skyEn, ...asobiEn, ...solidEn, ...programEn, ...cleanEn, ...ballEn, ...craftEn },
+  ja: { ...coreJa, ...drillJa, ...drillWordJa, ...shogiJa, ...chessJa, ...skyJa, ...asobiJa, ...solidJa, ...programJa, ...cleanJa, ...ballJa, ...craftJa },
 };
 
 export function detectLang() {

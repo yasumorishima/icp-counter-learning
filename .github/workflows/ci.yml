@@ -42,6 +42,8 @@ jobs:
           node tests/shogi-rules.test.mjs
           node tests/shogi-ai.test.mjs
           node tests/shogi-endings.test.mjs
+          node tests/chess-rules.test.mjs
+          node tests/chess-ai.test.mjs
           node tests/sky-astro.test.mjs
           node tests/sky-names.test.mjs
           node tests/solid-math.test.mjs

@@ -74,6 +74,7 @@ export const shogiEn = {
 
   // --- いまの ようす ---
   sg_thinking: "Your opponent is thinking…",
+  sg_hintThinking: "Looking for a good move…",
   sg_checkYou: "Check! Save your king.",
   sg_checkThem: "You gave check.",
   sg_yourTurn: "Your turn",
@@ -190,6 +191,7 @@ export const shogiJa = {
 
   // --- いまの ようす ---
   sg_thinking: "相手《あいて》が考《かんが》えています…",
+  sg_hintThinking: "いい手《て》を探《さが》しています…",
   sg_checkYou: "王手《おうて》！ 逃《に》げてください",
   sg_checkThem: "王手《おうて》をかけました",
   sg_yourTurn: "あなたの番《ばん》です",
