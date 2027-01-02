@@ -1370,6 +1370,7 @@ for (const [file, want, ends] of [
   const wide = [];
   for (const width of [390, 320]) {
     await cp.setViewportSize({ width, height: 844 });
+    await cp.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))); // 盤が 大きさを 直して から 測る
     wide.push(await cp.evaluate(() => Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll("#chess-play button")].map(e => e.getBoundingClientRect().right)) - innerWidth));
   }
   check("the chess board and its buttons fit a phone", wide.every(n => n <= 0), wide.join(" "));

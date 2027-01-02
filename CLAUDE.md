@@ -73,7 +73,7 @@ Internet Computer 上で動く。バックエンドは Motoko、フロントは�
     **ボタンが 画面に 入るかだけで なく、読む 文が ボタンの 下に かくれて いないかも 数える**（しかけは 標準の 文字でも 手順の 文が「次へ」の 下に かくれて いたのに、「次へ」だけを 見て 見落とした）
     字体は 端末の ものを 使うので、**字の 幅は 端末で ちがう**。手元で ぎりぎり 入る 大きさに しない（手元は 通って、幅の 広い 字体の CI で 体積の 式が 2 段に 折れた）。`FONTCONFIG_FILE` で DejaVu Sans に 替えて 測ると 手元でも 分かる
 - `src/todo_app_frontend/assets/` — CSS・SW・manifest・アイコン（そのまま配る）
-- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（621 項目）
+- `tests/*.test.mjs` — node だけで回る検算。`e2e/e2e.mjs` — 実ブラウザの通しテスト（666 項目）
 - `.github/workflows/ci.yml` — CI。何を確かめているかの正はここ
 
 ## 検査の回しかた
