@@ -90,6 +90,12 @@ sha = page({}, "dependabot[bot]");
 r = await run(); ok("Dependabot だけでは 出さない", !r.called && /Dependabot/.test(r.out), r);
 sha = page();
 r = await run(); ok("つぎの 変更と 一緒に 出る", !!r.called && readFileSync(join(box, "live"), "utf8").trim() === sha, r);
+page();
+sha = page({}, "dependabot[bot]");
+r = await run(); ok("人の 変更の あとに Dependabot が 入っても 出す", !!r.called && readFileSync(join(box, "live"), "utf8").trim() === sha, r);
+commit({ "README.md": "3" });
+page({}, "dependabot[bot]");
+r = await run(); ok("文書と Dependabot だけでは 出さない", !r.called && /Dependabot/.test(r.out), r);
 
 page({ "scripts/deploy.sh": deploy(true) });
 r = await run(); ok("失敗を 知らせる", !!r.called && r.code === 1 && /失敗/.test(r.out), r);

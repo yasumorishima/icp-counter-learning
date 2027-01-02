@@ -86,7 +86,8 @@ run() {
     once "本番の 版が main に 無い（${now:0:45}）。人が bash scripts/deploy.sh で 出し直す まで 触らない"; exit 0
   fi
   # 画面に 関わる ものが 変わって いなければ 出さない（文書だけの 変更で cycles を 使わない）
-  if [ -z "$again" ] && git diff --quiet "$now" "$new" -- src package.json package-lock.json webpack.config.js tsconfig.json dfx.json canister_ids.json scripts/deploy.sh; then
+  local screen=(src package.json package-lock.json webpack.config.js tsconfig.json dfx.json canister_ids.json scripts/deploy.sh)
+  if [ -z "$again" ] && git diff --quiet "$now" "$new" -- "${screen[@]}"; then
     # この スクリプトの 直しは 写しに 入れて おく（つぎの 回から 新しい 方が 動く）
     if [ "$(git rev-parse HEAD)" != "$new" ] && [ "$(ci "$new" || echo wait)" = green ]; then git checkout -q --force --detach "$new"; fi
     exit 0
@@ -94,7 +95,8 @@ run() {
   if ! git diff --quiet "$now" "$new" -- src/todo_app_backend dfx.json canister_ids.json; then
     once "${new:0:7}: バックエンドか 配備の 設定が 変わって いる。自動では 出さない（人が 出す）"; exit 0
   fi
-  if [ "$(git log -1 --format=%an "$new")" = "dependabot[bot]" ]; then
+  # 先頭の 1 つだけを 見ない。人の 変更の すぐ あとに Dependabot が 入ると、人の 変更まで 止まる（2027-01-02）
+  if [ -z "$again" ] && [ -z "$(git log --format=%an "$now..$new" -- "${screen[@]}" | grep -vxF 'dependabot[bot]' || true)" ]; then
     once "${new:0:7}: Dependabot の 更新だけでは 出さない（つぎの 変更と 一緒に 出る）"; exit 0
   fi
   case "$(ci "$new" || echo wait)" in
